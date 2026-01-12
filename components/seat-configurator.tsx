@@ -1,9 +1,27 @@
 "use client"
 
 import { useState } from "react"
+import { motion } from "framer-motion"
+import {
+  Box,
+  IconButton,
+  Typography,
+  Drawer,
+  AppBar,
+  Toolbar,
+  useMediaQuery,
+  useTheme,
+  Tooltip,
+} from "@mui/material"
+import MenuIcon from "@mui/icons-material/Menu"
+import PaletteIcon from "@mui/icons-material/Palette"
+import CloseIcon from "@mui/icons-material/Close"
+import LightModeIcon from "@mui/icons-material/LightMode"
+import DarkModeIcon from "@mui/icons-material/DarkMode"
 import { BrandSidebar } from "./brand-sidebar"
 import { SeatPreview } from "./seat-preview"
 import { PartSelector } from "./part-selector"
+import { useThemeMode } from "./mui-provider"
 
 export type SeatPart = "center" | "side" | "thread"
 export type Step = "brand" | "model" | "year"
@@ -15,6 +33,11 @@ export interface ColorOption {
 }
 
 export default function SeatConfigurator() {
+  const theme = useTheme()
+  const { mode, toggleTheme } = useThemeMode()
+  const isMobile = useMediaQuery(theme.breakpoints.down("lg"))
+  const isTablet = useMediaQuery(theme.breakpoints.down("md"))
+  
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null)
   const [selectedModel, setSelectedModel] = useState<string | null>(null)
   const [selectedYear, setSelectedYear] = useState<string | null>(null)
@@ -25,38 +48,204 @@ export default function SeatConfigurator() {
     side: "#e0e0e0",
     thread: "#cccccc",
   })
+  const [showBrandSidebar, setShowBrandSidebar] = useState(false)
+  const [showPartSelector, setShowPartSelector] = useState(false)
 
   const handleBrandSelect = (brand: string) => {
     setSelectedBrand(brand)
     setActiveStep("model")
+    setShowBrandSidebar(false)
   }
 
   const handlePartColorChange = (part: SeatPart, color: string) => {
     setPartColors((prev) => ({ ...prev, [part]: color }))
   }
 
+  const sidebarWidth = isTablet ? 280 : 320
+  const partSelectorWidth = isTablet ? 260 : 300
+
   return (
-    <div className="flex h-screen overflow-hidden">
-      {/* Left Sidebar - Brand Selection */}
-      <BrandSidebar
-        selectedBrand={selectedBrand}
-        onBrandSelect={handleBrandSelect}
-        activeStep={activeStep}
-        setActiveStep={setActiveStep}
-      />
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden", bgcolor: "background.default" }}>
+      {/* App Bar */}
+      <AppBar 
+        position="static" 
+        elevation={0}
+        sx={{ 
+          bgcolor: "background.paper",
+          borderBottom: 1,
+          borderColor: "divider",
+        }}
+      >
+        <Toolbar sx={{ justifyContent: "space-between", minHeight: { xs: 56, sm: 64 } }}>
+          {/* Left: Menu (mobile) or Logo */}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+            {isMobile && (
+              <IconButton
+                onClick={() => setShowBrandSidebar(true)}
+                size="small"
+                sx={{ color: "text.primary" }}
+              >
+                <MenuIcon />
+              </IconButton>
+            )}
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                fontWeight: 700, 
+                color: "text.primary",
+                fontSize: { xs: "1rem", sm: "1.25rem" },
+              }}
+            >
+              SeatConfig
+            </Typography>
+          </Box>
 
-      {/* Main Content - Seat Preview */}
-      <div className="flex-1 flex flex-col bg-muted/30">
-        <SeatPreview partColors={partColors} activePart={activePart} />
-      </div>
+          {/* Right: Theme toggle + Palette (mobile) */}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Tooltip title={mode === "light" ? "Dark mode" : "Light mode"}>
+              <IconButton onClick={toggleTheme} size="small" sx={{ color: "text.primary" }}>
+                {mode === "light" ? <DarkModeIcon /> : <LightModeIcon />}
+              </IconButton>
+            </Tooltip>
+            {isMobile && (
+              <IconButton
+                onClick={() => setShowPartSelector(true)}
+                size="small"
+                sx={{ color: "text.primary" }}
+              >
+                <PaletteIcon />
+              </IconButton>
+            )}
+          </Box>
+        </Toolbar>
+      </AppBar>
 
-      {/* Right Sidebar - Part Selector */}
-      <PartSelector
-        activePart={activePart}
-        setActivePart={setActivePart}
-        partColors={partColors}
-        onColorChange={handlePartColorChange}
-      />
-    </div>
+      <Box sx={{ display: "flex", flex: 1, overflow: "hidden" }}>
+        {/* Left Sidebar - Desktop */}
+        {!isMobile && (
+          <motion.div
+            initial={{ x: -20, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ duration: 0.3 }}
+          >
+            <Box
+              sx={{
+                width: sidebarWidth,
+                height: "100%",
+                borderRight: 1,
+                borderColor: "divider",
+                bgcolor: "background.paper",
+                overflow: "hidden",
+              }}
+            >
+              <BrandSidebar
+                selectedBrand={selectedBrand}
+                onBrandSelect={handleBrandSelect}
+                activeStep={activeStep}
+                setActiveStep={setActiveStep}
+              />
+            </Box>
+          </motion.div>
+        )}
+
+        {/* Mobile Left Drawer */}
+        <Drawer
+          anchor="left"
+          open={showBrandSidebar}
+          onClose={() => setShowBrandSidebar(false)}
+          PaperProps={{
+            sx: {
+              width: sidebarWidth,
+              maxWidth: "90vw",
+              bgcolor: "background.paper",
+            },
+          }}
+        >
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", p: 2, borderBottom: 1, borderColor: "divider" }}>
+            <Typography variant="subtitle1" fontWeight={600}>Select Brand</Typography>
+            <IconButton onClick={() => setShowBrandSidebar(false)} size="small">
+              <CloseIcon />
+            </IconButton>
+          </Box>
+          <BrandSidebar
+            selectedBrand={selectedBrand}
+            onBrandSelect={handleBrandSelect}
+            activeStep={activeStep}
+            setActiveStep={setActiveStep}
+          />
+        </Drawer>
+
+        {/* Main Content */}
+        <Box
+          component={motion.div}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.1 }}
+          sx={{ 
+            flex: 1, 
+            display: "flex", 
+            flexDirection: "column",
+            bgcolor: mode === "light" ? "#f0f0f0" : "#0a0a0a",
+            minWidth: 0,
+          }}
+        >
+          <SeatPreview partColors={partColors} activePart={activePart} />
+        </Box>
+
+        {/* Right Sidebar - Desktop */}
+        {!isMobile && (
+          <motion.div
+            initial={{ x: 20, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ duration: 0.3 }}
+          >
+            <Box
+              sx={{
+                width: partSelectorWidth,
+                height: "100%",
+                borderLeft: 1,
+                borderColor: "divider",
+                bgcolor: "background.paper",
+                overflow: "hidden",
+              }}
+            >
+              <PartSelector
+                activePart={activePart}
+                setActivePart={setActivePart}
+                partColors={partColors}
+                onColorChange={handlePartColorChange}
+              />
+            </Box>
+          </motion.div>
+        )}
+
+        {/* Mobile Right Drawer */}
+        <Drawer
+          anchor="right"
+          open={showPartSelector}
+          onClose={() => setShowPartSelector(false)}
+          PaperProps={{
+            sx: {
+              width: partSelectorWidth,
+              maxWidth: "90vw",
+              bgcolor: "background.paper",
+            },
+          }}
+        >
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", p: 2, borderBottom: 1, borderColor: "divider" }}>
+            <Typography variant="subtitle1" fontWeight={600}>Customize Colors</Typography>
+            <IconButton onClick={() => setShowPartSelector(false)} size="small">
+              <CloseIcon />
+            </IconButton>
+          </Box>
+          <PartSelector
+            activePart={activePart}
+            setActivePart={setActivePart}
+            partColors={partColors}
+            onColorChange={handlePartColorChange}
+          />
+        </Drawer>
+      </Box>
+    </Box>
   )
 }

@@ -1,16 +1,15 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Inter } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
+import { MuiProvider } from "@/components/mui-provider"
 import "./globals.css"
 
-const _geist = Geist({ subsets: ["latin"] })
-const _geistMono = Geist_Mono({ subsets: ["latin"] })
+const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "Otomid - Car Seat Cover Customizer",
-  description: "Customize your car seat covers with our interactive configurator",
-  generator: "v0.app",
+  title: "SeatConfig - Car Seat Cover Customizer",
+  description: "Customize your car seat covers with our interactive 3D configurator",
 }
 
 export default function RootLayout({
@@ -19,9 +18,11 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="tr">
-      <body className={`font-sans antialiased`}>
-        {children}
+    <html lang="en">
+      <body className={inter.className}>
+        <MuiProvider>
+          {children}
+        </MuiProvider>
         <Analytics />
       </body>
     </html>
