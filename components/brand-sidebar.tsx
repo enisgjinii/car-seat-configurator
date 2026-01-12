@@ -1,6 +1,7 @@
 "use client"
 
-import { motion } from "framer-motion"
+import { useState, useEffect, useMemo } from "react"
+import { motion, AnimatePresence } from "framer-motion"
 import {
   Box,
   Typography,
@@ -9,8 +10,13 @@ import {
   Card,
   CardActionArea,
   Avatar,
+  CircularProgress,
+  TextField,
+  InputAdornment,
 } from "@mui/material"
 import CheckCircleIcon from "@mui/icons-material/CheckCircle"
+import DirectionsCarIcon from "@mui/icons-material/DirectionsCar"
+import SearchIcon from "@mui/icons-material/Search"
 import type { Step } from "./seat-configurator"
 
 interface BrandSidebarProps {
@@ -20,45 +26,15 @@ interface BrandSidebarProps {
   setActiveStep: (step: Step) => void
 }
 
-const carBrands = [
-  { id: "alfa-romeo", name: "Alfa Romeo", logo: "/alfa-romeo-car-logo.jpg" },
-  { id: "audi", name: "Audi", logo: "/audi-car-logo-rings.jpg" },
-  { id: "bmw", name: "BMW", logo: "/bmw-car-logo-blue-white.jpg" },
-  { id: "buick", name: "Buick", logo: "/buick-car-logo.jpg" },
-  { id: "chery", name: "Chery", logo: "/chery-car-logo.jpg" },
-  { id: "chevrolet", name: "Chevrolet", logo: "/chevrolet-car-logo-bowtie.jpg" },
-  { id: "citroen", name: "Citroën", logo: "/citroen-car-logo.jpg" },
-  { id: "cupra", name: "Cupra", logo: "/cupra-car-logo.jpg" },
-  { id: "dacia", name: "Dacia", logo: "/dacia-car-logo.jpg" },
-  { id: "daewoo", name: "Daewoo", logo: "/daewoo-car-logo.jpg" },
-  { id: "daf", name: "DAF", logo: "/daf-trucks-logo.jpg" },
-  { id: "daihatsu", name: "Daihatsu", logo: "/daihatsu-car-logo.jpg" },
-  { id: "dfm", name: "DFM", logo: "/dfm-dongfeng-car-logo.jpg" },
-  { id: "dodge", name: "Dodge", logo: "/dodge-car-logo-red.jpg" },
-  { id: "ds", name: "DS", logo: "/ds-automobiles-car-logo.jpg" },
-  { id: "fiat", name: "Fiat", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "ford", name: "Ford", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "honda", name: "Honda", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "hyundai", name: "Hyundai", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "jeep", name: "Jeep", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "kia", name: "Kia", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "land-rover", name: "Land Rover", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "mazda", name: "Mazda", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "mercedes", name: "Mercedes", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "nissan", name: "Nissan", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "opel", name: "Opel", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "peugeot", name: "Peugeot", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "porsche", name: "Porsche", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "renault", name: "Renault", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "seat", name: "SEAT", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "skoda", name: "Skoda", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "subaru", name: "Subaru", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "suzuki", name: "Suzuki", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "tesla", name: "Tesla", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "toyota", name: "Toyota", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "volkswagen", name: "Volkswagen", logo: "/placeholder.svg?height=40&width=40" },
-  { id: "volvo", name: "Volvo", logo: "/placeholder.svg?height=40&width=40" },
-]
+interface Make {
+  Make_ID: number
+  Make_Name: string
+}
+
+interface Model {
+  Model_ID: number
+  Model_Name: string
+}
 
 const steps: { id: Step; label: string }[] = [
   { id: "brand", label: "Brand" },
@@ -66,116 +42,263 @@ const steps: { id: Step; label: string }[] = [
   { id: "year", label: "Year" },
 ]
 
+// Priority car brands to show first
+const PRIORITY_BRANDS = [
+  "TOYOTA", "AUDI", "BMW", "MERCEDES-BENZ", "VOLKSWAGEN", "FORD", "HONDA", "HYUNDAI",
+  "KIA", "NISSAN", "CHEVROLET", "TESLA", "MAZDA", "VOLVO", "PORSCHE", "LAND ROVER",
+  "JEEP", "SUBARU", "LEXUS", "FERRARI", "LAMBORGHINI", "BENTLEY", "ASTON MARTIN"
+]
+
+// Slugify function for jsDelivr car-logos-dataset
+const getLogoSlug = (name: string) => {
+  return name.toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "") // remove special chars but keep hyphens
+    .replace(/\s+/g, "-")        // spaces to hyphens
+}
+
+// Helper to Title Case brand names
+const toTitleCase = (str: string) => {
+  return str.replace(
+    /\w\S*/g,
+    (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase()
+  )
+}
+
 export function BrandSidebar({ selectedBrand, onBrandSelect, activeStep, setActiveStep }: BrandSidebarProps) {
+  const [makes, setMakes] = useState<Make[]>([])
+  const [models, setModels] = useState<Model[]>([])
+  const [loading, setLoading] = useState(false)
+  const [search, setSearch] = useState("")
+  const [failedLogos, setFailedLogos] = useState<Set<number>>(new Set())
   const stepIndex = steps.findIndex((s) => s.id === activeStep)
+
+  // Fetch Makes
+  useEffect(() => {
+    const fetchMakes = async () => {
+      const cacheKey = "nhtsa_makes_dynamic_v10"
+      const cached = localStorage.getItem(cacheKey)
+      if (cached) {
+        setMakes(JSON.parse(cached))
+        return
+      }
+
+      setLoading(true)
+      try {
+        const response = await fetch("https://vpic.nhtsa.dot.gov/api/vehicles/GetMakesForVehicleType/passenger%20car?format=json")
+        const data = await response.json()
+        
+        if (data?.Results) {
+          const uniqueIds = new Set<number>()
+          const allMakes: Make[] = data.Results
+            .map((r: any) => ({
+              Make_ID: Number(r.MakeId || r.Make_ID),
+              Make_Name: toTitleCase(r.MakeName || r.Make_Name || "")
+            }))
+            .filter((m: Make) => {
+              if (!m.Make_ID || !m.Make_Name) return false
+              if (uniqueIds.has(m.Make_ID)) return false
+              uniqueIds.add(m.Make_ID)
+
+              const name = m.Make_Name.toUpperCase()
+              return !name.includes("TRAILER") && 
+                     !name.includes("EQUIPMENT") && 
+                     !name.includes("INCOMPLETE") && 
+                     !name.includes("BUS")
+            })
+            .sort((a: Make, b: Make) => {
+              const aPop = PRIORITY_BRANDS.includes(a.Make_Name.toUpperCase())
+              const bPop = PRIORITY_BRANDS.includes(b.Make_Name.toUpperCase())
+              if (aPop && !bPop) return -1
+              if (!aPop && bPop) return 1
+              return a.Make_Name.localeCompare(b.Make_Name)
+            })
+
+          setMakes(allMakes)
+          localStorage.setItem(cacheKey, JSON.stringify(allMakes))
+        }
+      } catch (error) {
+        console.error("Error fetching makes:", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (activeStep === "brand") {
+      fetchMakes()
+    }
+  }, [activeStep])
+
+  // Fetch Models
+  useEffect(() => {
+    const fetchModels = async () => {
+      if (!selectedBrand) return
+      const cacheKey = `nhtsa_models_${selectedBrand}`
+      const cached = localStorage.getItem(cacheKey)
+      if (cached) {
+        setModels(JSON.parse(cached))
+        return
+      }
+
+      setLoading(true)
+      try {
+        const response = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/getmodelsformake/${selectedBrand}?format=json`)
+        const data = await response.json()
+        if (data?.Results) {
+          setModels(data.Results)
+          localStorage.setItem(cacheKey, JSON.stringify(data.Results))
+        }
+      } catch (error) {
+        console.error("Error fetching models:", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (activeStep === "model") {
+      fetchModels()
+    }
+  }, [selectedBrand, activeStep])
+
+  const filteredMakes = useMemo(() => {
+    return makes.filter(m => {
+      // Always show priority brands, even if logo failed
+      if (PRIORITY_BRANDS.includes(m.Make_Name.toUpperCase().trim())) return true
+      
+      return m.Make_Name.toLowerCase().includes(search.toLowerCase())
+    }).slice(0, 400)
+  }, [makes, search, failedLogos])
 
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", bgcolor: "background.paper" }}>
-      {/* Navigation Tabs */}
       <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
-        <Tabs
-          value={stepIndex}
-          onChange={(_, val) => setActiveStep(steps[val].id)}
-          variant="fullWidth"
-          sx={{
-            minHeight: 48,
-            "& .MuiTab-root": {
-              minHeight: 48,
-              fontWeight: 500,
-              fontSize: "0.875rem",
-            },
-          }}
-        >
+        <Tabs value={stepIndex} onChange={(_, val) => setActiveStep(steps[val].id)} variant="fullWidth">
           {steps.map((step, idx) => (
-            <Tab
-              key={step.id}
-              icon={idx < stepIndex ? <CheckCircleIcon sx={{ fontSize: 16 }} /> : undefined}
-              iconPosition="start"
-              label={step.label}
-              sx={{ gap: 0.5 }}
-            />
+            <Tab key={step.id} label={step.label} icon={idx < stepIndex ? <CheckCircleIcon sx={{ fontSize: 16 }} /> : undefined} iconPosition="start" />
           ))}
         </Tabs>
       </Box>
 
-      {/* Section Header */}
-      <Box sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: "divider" }}>
-        <Typography variant="caption" color="text.secondary" fontWeight={500}>
-          SELECT VEHICLE BRAND
-        </Typography>
+      <Box sx={{ p: 1.5, borderBottom: 1, borderColor: "divider" }}>
+        <TextField fullWidth size="small" placeholder={`Search ${activeStep}...`} value={search} onChange={(e) => setSearch(e.target.value)}
+          InputProps={{ startAdornment: (<InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment>) }}
+        />
       </Box>
 
-      {/* Brand Grid */}
-      <Box sx={{ flex: 1, overflow: "auto", p: 1.5 }}>
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: 1,
-          }}
-        >
-          {carBrands.map((brand, index) => (
-            <motion.div
-              key={brand.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.015 }}
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.97 }}
-            >
-              <Card
-                elevation={selectedBrand === brand.id ? 3 : 0}
-                sx={{
-                  border: 1,
-                  borderColor: selectedBrand === brand.id ? "primary.main" : "divider",
-                  bgcolor: selectedBrand === brand.id ? "primary.main" : "background.paper",
-                  transition: "all 0.15s ease",
-                  "&:hover": {
-                    borderColor: selectedBrand === brand.id ? "primary.main" : "primary.light",
-                  },
-                }}
+      <Box sx={{ flex: 1, overflow: "auto", p: 2 }}>
+        {loading && makes.length === 0 ? (
+          <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", height: "100%", gap: 2 }}>
+            <CircularProgress size={32} />
+            <Typography variant="caption">Loading database...</Typography>
+          </Box>
+        ) : (
+          <Box 
+            sx={{ 
+              display: "grid", 
+              gridTemplateColumns: "repeat(auto-fill, minmax(85px, 1fr))", 
+              gap: 1.5,
+            }}
+          >
+            {activeStep === "brand" && filteredMakes.map((make, index) => (
+              <motion.div 
+                key={`${make.Make_ID}-${index}`} 
+                initial={{ opacity: 0, y: 10 }} 
+                animate={{ opacity: 1, y: 0 }} 
+                transition={{ duration: 0.2, delay: Math.min(index * 0.01, 0.5) }}
               >
-                <CardActionArea
-                  onClick={() => onBrandSelect(brand.id)}
+                <Card 
+                  elevation={selectedBrand === make.Make_Name ? 4 : 0} 
                   sx={{ 
-                    p: 1, 
-                    display: "flex", 
-                    flexDirection: "column", 
-                    alignItems: "center",
-                    minHeight: 70,
+                    border: 2, 
+                    borderColor: selectedBrand === make.Make_Name ? "primary.main" : "divider", 
+                    bgcolor: selectedBrand === make.Make_Name ? "primary.main" : "background.paper",
+                    borderRadius: 2,
+                    transition: "all 0.15s ease",
+                    "&:hover": {
+                      borderColor: "primary.light",
+                      transform: "translateY(-2px)",
+                      boxShadow: 2,
+                    }
                   }}
                 >
-                  <Avatar
-                    src={brand.logo}
-                    alt={brand.name}
-                    variant="rounded"
-                    sx={{ 
-                      width: 36, 
-                      height: 36, 
-                      mb: 0.5, 
-                      bgcolor: selectedBrand === brand.id ? "rgba(255,255,255,0.2)" : "grey.100",
-                    }}
-                  />
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      fontWeight: 500,
-                      textAlign: "center",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      width: "100%",
-                      fontSize: "0.7rem",
-                      color: selectedBrand === brand.id ? "primary.contrastText" : "text.primary",
-                    }}
+                  <CardActionArea 
+                    onClick={() => { onBrandSelect(make.Make_Name); setSearch("") }} 
+                    sx={{ p: 1.5, display: "flex", flexDirection: "column", alignItems: "center", minHeight: 90 }}
                   >
-                    {brand.name}
-                  </Typography>
-                </CardActionArea>
-              </Card>
-            </motion.div>
-          ))}
-        </Box>
+                    <Avatar
+                      src={`https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/thumb/${getLogoSlug(make.Make_Name)}.png`}
+                      variant="rounded"
+                      imgProps={{ 
+                        loading: "lazy",
+                        onError: () => {
+                          setFailedLogos(prev => {
+                            if (prev.has(make.Make_ID)) return prev
+                            const next = new Set(prev)
+                            next.add(make.Make_ID)
+                            return next
+                          })
+                        }
+                      }}
+                      sx={{ 
+                        width: 40, 
+                        height: 40, 
+                        mb: 1, 
+                        bgcolor: "white",
+                        border: 1,
+                        borderColor: "divider",
+                        p: 0.5,
+                        "& img": { objectFit: "contain" }
+                      }}
+                    >
+                      {/* Fallback: Show Icon */}
+                      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", bgcolor: "grey.100", borderRadius: 1 }}>
+                        <DirectionsCarIcon sx={{ fontSize: 22, color: "text.disabled" }} />
+                      </Box>
+                    </Avatar>
+                    <Typography 
+                      variant="caption" 
+                      sx={{ 
+                        fontWeight: 600, 
+                        textAlign: "center", 
+                        fontSize: "0.7rem", 
+                        color: selectedBrand === make.Make_Name ? "primary.contrastText" : "text.primary", 
+                        overflow: "hidden", 
+                        textOverflow: "ellipsis", 
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical",
+                        lineHeight: 1.2,
+                        width: "100%" 
+                      }}
+                    >
+                      {make.Make_Name}
+                    </Typography>
+                  </CardActionArea>
+                </Card>
+              </motion.div>
+            ))}
+
+            {activeStep === "model" && models.filter(m => m.Model_Name.toLowerCase().includes(search.toLowerCase())).map((model) => (
+              <motion.div key={model.Model_ID} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <Card variant="outlined">
+                  <CardActionArea onClick={() => { setActiveStep("year"); setSearch("") }} sx={{ p: 1.5, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 50 }}>
+                    <Typography variant="caption" sx={{ fontWeight: 600, textAlign: "center", fontSize: "0.7rem" }}>{model.Model_Name}</Typography>
+                  </CardActionArea>
+                </Card>
+              </motion.div>
+            ))}
+
+            {activeStep === "year" && Array.from({ length: 30 }, (_, i) => new Date().getFullYear() - i).map((year) => (
+              <motion.div key={year} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <Card variant="outlined">
+                  <CardActionArea sx={{ p: 1.5, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40 }}>
+                    <Typography variant="body2" fontWeight={600}>{year}</Typography>
+                  </CardActionArea>
+                </Card>
+              </motion.div>
+            ))}
+          </Box>
+        )}
       </Box>
     </Box>
   )

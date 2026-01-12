@@ -2,8 +2,8 @@
 
 import { Suspense, useRef } from "react"
 import { Canvas } from "@react-three/fiber"
-import { useGLTF, Stage, OrbitControls, Center } from "@react-three/drei"
-import { Box, Typography } from "@mui/material"
+import { useGLTF, Stage, OrbitControls, Center, Html } from "@react-three/drei"
+import { Box, Typography, CircularProgress } from "@mui/material"
 import type { SeatPart } from "./seat-configurator"
 
 interface SeatPreviewProps {
@@ -13,6 +13,19 @@ interface SeatPreviewProps {
     thread: string
   }
   activePart: SeatPart
+}
+
+function Loader() {
+  return (
+    <Html center>
+      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+        <CircularProgress size={40} thickness={4} sx={{ color: "primary.main" }} />
+        <Typography variant="caption" sx={{ color: "text.primary", fontWeight: 600, bgcolor: "background.paper", px: 1, py: 0.5, borderRadius: 1 }}>
+          Loading 3D Model...
+        </Typography>
+      </Box>
+    </Html>
+  )
 }
 
 function Model() {
@@ -48,14 +61,14 @@ export function SeatPreview({ partColors, activePart }: SeatPreviewProps) {
         shadows 
         dpr={[1, 2]} 
         camera={{ 
-          fov: 45, 
-          position: [0, 0.5, 5],
+          fov: 35, 
+          position: [1.3, 0.4, 2.2],
           near: 0.1,
           far: 100,
         }} 
         style={{ width: "100%", height: "100%" }}
       >
-        <Suspense fallback={null}>
+        <Suspense fallback={<Loader />}>
           <Stage 
             environment="city" 
             intensity={0.5}
