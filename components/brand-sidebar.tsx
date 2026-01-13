@@ -166,7 +166,7 @@ export function BrandSidebar({ selectedBrand, onBrandSelect, activeStep, setActi
       if (PRIORITY_BRANDS.includes(m.Make_Name.toUpperCase().trim())) return true
       
       return m.Make_Name.toLowerCase().includes(search.toLowerCase())
-    }).slice(0, 400)
+    }).slice(0, 15)
   }, [makes, search, failedLogos])
 
   return (
@@ -195,7 +195,7 @@ export function BrandSidebar({ selectedBrand, onBrandSelect, activeStep, setActi
           <Box 
             sx={{ 
               display: "grid", 
-              gridTemplateColumns: "repeat(auto-fill, minmax(85px, 1fr))", 
+              gridTemplateColumns: "repeat(3, 1fr)", 
               gap: 1.5,
             }}
           >
@@ -223,7 +223,15 @@ export function BrandSidebar({ selectedBrand, onBrandSelect, activeStep, setActi
                 >
                   <CardActionArea 
                     onClick={() => { onBrandSelect(make.Make_Name); setSearch("") }} 
-                    sx={{ p: 1.5, display: "flex", flexDirection: "column", alignItems: "center", minHeight: 90 }}
+                    sx={{ 
+                      p: 1, 
+                      display: "flex", 
+                      flexDirection: "column", 
+                      alignItems: "center", 
+                      justifyContent: "center",
+                      aspectRatio: "1 / 1",
+                      minHeight: 0
+                    }}
                   >
                     <Avatar
                       src={`https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/thumb/${getLogoSlug(make.Make_Name)}.png`}
@@ -240,39 +248,17 @@ export function BrandSidebar({ selectedBrand, onBrandSelect, activeStep, setActi
                         }
                       }}
                       sx={{ 
-                        width: 40, 
-                        height: 40, 
-                        mb: 1, 
-                        bgcolor: "white",
-                        border: 1,
-                        borderColor: "divider",
-                        p: 0.5,
+                        width: "80%", 
+                        height: "80%", 
+                        bgcolor: "transparent",
                         "& img": { objectFit: "contain" }
                       }}
                     >
                       {/* Fallback: Show Icon */}
                       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", bgcolor: "grey.100", borderRadius: 1 }}>
-                        <DirectionsCarIcon sx={{ fontSize: 22, color: "text.disabled" }} />
+                        <DirectionsCarIcon sx={{ fontSize: 32, color: "text.disabled" }} />
                       </Box>
                     </Avatar>
-                    <Typography 
-                      variant="caption" 
-                      sx={{ 
-                        fontWeight: 600, 
-                        textAlign: "center", 
-                        fontSize: "0.7rem", 
-                        color: selectedBrand === make.Make_Name ? "primary.contrastText" : "text.primary", 
-                        overflow: "hidden", 
-                        textOverflow: "ellipsis", 
-                        display: "-webkit-box",
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: "vertical",
-                        lineHeight: 1.2,
-                        width: "100%" 
-                      }}
-                    >
-                      {make.Make_Name}
-                    </Typography>
                   </CardActionArea>
                 </Card>
               </motion.div>
