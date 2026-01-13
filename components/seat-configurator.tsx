@@ -221,7 +221,7 @@ export default function SeatConfigurator() {
                       width: "auto",
                       px: 2,
                       height: 36,
-                      borderRadius: 0.5,
+                      borderRadius: 1.5,
                       bgcolor: activePart === part.id ? "primary.main" : "background.paper",
                       color: activePart === part.id ? "primary.contrastText" : "text.primary",
                       border: 1,
