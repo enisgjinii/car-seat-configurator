@@ -200,7 +200,7 @@ export default function SeatConfigurator() {
               sx={{
                 position: "absolute",
                 right: 0,
-                top: "50%",
+                top: "40%",
                 transform: "translateY(-50%)",
                 display: "flex",
                 flexDirection: "column",
@@ -209,26 +209,28 @@ export default function SeatConfigurator() {
               }}
             >
               {[
-                { id: "center" as SeatPart, label: "C", tooltip: "Center" },
-                { id: "side" as SeatPart, label: "S", tooltip: "Sides" },
-                { id: "thread" as SeatPart, label: "T", tooltip: "Thread" },
-                { id: "head" as SeatPart, label: "H", tooltip: "Head" },
-                { id: "ai" as SeatPart, label: "AI", tooltip: "AI Patterns" },
+                { id: "center" as SeatPart, label: "Center", tooltip: "Center" },
+                { id: "side" as SeatPart, label: "Sides", tooltip: "Sides" },
+                { id: "thread" as SeatPart, label: "Thread", tooltip: "Thread" },
+                { id: "head" as SeatPart, label: "Head", tooltip: "Head" },
+                { id: "ai" as SeatPart, label: "AI Pattern", tooltip: "AI Patterns" },
               ].map((part) => (
                 <Tooltip key={part.id} title={part.tooltip} placement="left" arrow>
                   <IconButton
                     onClick={() => setActivePart(part.id)}
                     sx={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: "8px 0 0 8px",
+                      width: "auto",
+                      px: 2,
+                      height: 36,
+                      borderRadius: "4px 0 0 4px",
                       bgcolor: activePart === part.id ? "primary.main" : "background.paper",
                       color: activePart === part.id ? "primary.contrastText" : "text.primary",
                       border: 1,
                       borderRight: 0,
                       borderColor: activePart === part.id ? "primary.main" : "divider",
-                      fontWeight: 700,
-                      fontSize: 12,
+                      fontWeight: 600,
+                      fontSize: 11,
+                      whiteSpace: "nowrap",
                       "&:hover": {
                         bgcolor: activePart === part.id ? "primary.dark" : "action.hover",
                       },
