@@ -23,7 +23,7 @@ import { SeatPreview } from "./seat-preview"
 import { PartSelector } from "./part-selector"
 import { useThemeMode } from "./mui-provider"
 
-export type SeatPart = "center" | "side" | "thread"
+export type SeatPart = "center" | "side" | "thread" | "head" | "ai"
 export type Step = "brand" | "model" | "year"
 
 export interface ColorOption {
@@ -47,6 +47,8 @@ export default function SeatConfigurator() {
     center: "#f5f5f5",
     side: "#e0e0e0",
     thread: "#cccccc",
+    head: "#f5f5f5",
+    ai: "#d4c4a8",
   })
   const [showBrandSidebar, setShowBrandSidebar] = useState(false)
   const [showPartSelector, setShowPartSelector] = useState(false)
@@ -187,9 +189,57 @@ export default function SeatConfigurator() {
             flexDirection: "column",
             bgcolor: mode === "light" ? "#f0f0f0" : "#0a0a0a",
             minWidth: 0,
+            position: "relative",
           }}
         >
           <SeatPreview partColors={partColors} activePart={activePart} />
+          
+          {/* Floating Part Selector Tabs - Outside Right */}
+          {!isMobile && (
+            <Box
+              sx={{
+                position: "absolute",
+                right: 0,
+                top: "50%",
+                transform: "translateY(-50%)",
+                display: "flex",
+                flexDirection: "column",
+                gap: 0.5,
+                zIndex: 10,
+              }}
+            >
+              {[
+                { id: "center" as SeatPart, label: "C", tooltip: "Center" },
+                { id: "side" as SeatPart, label: "S", tooltip: "Sides" },
+                { id: "thread" as SeatPart, label: "T", tooltip: "Thread" },
+                { id: "head" as SeatPart, label: "H", tooltip: "Head" },
+                { id: "ai" as SeatPart, label: "AI", tooltip: "AI Patterns" },
+              ].map((part) => (
+                <Tooltip key={part.id} title={part.tooltip} placement="left" arrow>
+                  <IconButton
+                    onClick={() => setActivePart(part.id)}
+                    sx={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: "8px 0 0 8px",
+                      bgcolor: activePart === part.id ? "primary.main" : "background.paper",
+                      color: activePart === part.id ? "primary.contrastText" : "text.primary",
+                      border: 1,
+                      borderRight: 0,
+                      borderColor: activePart === part.id ? "primary.main" : "divider",
+                      fontWeight: 700,
+                      fontSize: 12,
+                      "&:hover": {
+                        bgcolor: activePart === part.id ? "primary.dark" : "action.hover",
+                      },
+                    }}
+                  >
+                    {part.label}
+                  </IconButton>
+                </Tooltip>
+              ))}
+            </Box>
+          )}
         </Box>
 
         {/* Right Sidebar - Desktop */}

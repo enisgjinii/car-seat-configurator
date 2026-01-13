@@ -11,6 +11,8 @@ interface SeatPreviewProps {
     center: string
     side: string
     thread: string
+    head: string
+    ai: string
   }
   activePart: SeatPart
 }

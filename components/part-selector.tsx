@@ -22,6 +22,8 @@ interface PartSelectorProps {
     center: string
     side: string
     thread: string
+    head: string
+    ai: string
   }
   onColorChange: (part: SeatPart, color: string) => void
 }
@@ -45,6 +47,8 @@ const parts: { id: SeatPart; label: string; description: string }[] = [
   { id: "center", label: "Center", description: "Main seating area" },
   { id: "side", label: "Side", description: "Bolsters and edges" },
   { id: "thread", label: "Thread", description: "Stitching color" },
+  { id: "head", label: "Head", description: "Headrest area" },
+  { id: "ai", label: "AI", description: "AI-generated patterns" },
 ]
 
 export function PartSelector({ activePart, setActivePart, partColors, onColorChange }: PartSelectorProps) {
