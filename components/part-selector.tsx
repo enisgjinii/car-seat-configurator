@@ -171,42 +171,6 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
         </Box>
       </Box>
 
-      {/* Summary */}
-      <Box sx={{ p: 2, borderTop: 1, borderColor: "divider" }}>
-        <Typography variant="caption" color="text.secondary" fontWeight={500} sx={{ mb: 1, display: "block" }}>
-          CURRENT SELECTION
-        </Typography>
-        <Box sx={{ display: "flex", gap: 0.75 }}>
-          {parts.map((part) => (
-            <Box
-              key={part.id}
-              sx={{
-                flex: 1,
-                p: 1,
-                borderRadius: 1,
-                bgcolor: "action.hover",
-                textAlign: "center",
-              }}
-            >
-              <Box
-                sx={{
-                  width: 20,
-                  height: 20,
-                  borderRadius: 0.5,
-                  bgcolor: partColors[part.id],
-                  border: 1,
-                  borderColor: "divider",
-                  mx: "auto",
-                  mb: 0.5,
-                }}
-              />
-              <Typography variant="caption" fontWeight={500} color="text.secondary">
-                {part.label}
-              </Typography>
-            </Box>
-          ))}
-        </Box>
-      </Box>
     </Box>
   )
 }
