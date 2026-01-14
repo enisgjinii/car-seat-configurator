@@ -22,6 +22,8 @@ import type { Step } from "./seat-configurator"
 interface BrandSidebarProps {
   selectedBrand: string | null
   onBrandSelect: (brand: string) => void
+  onModelSelect: (model: string) => void
+  onYearSelect: (year: string) => void
   activeStep: Step
   setActiveStep: (step: Step) => void
 }
@@ -65,7 +67,7 @@ const toTitleCase = (str: string) => {
   )
 }
 
-export function BrandSidebar({ selectedBrand, onBrandSelect, activeStep, setActiveStep }: BrandSidebarProps) {
+export function BrandSidebar({ selectedBrand, onBrandSelect, onModelSelect, onYearSelect, activeStep, setActiveStep }: BrandSidebarProps) {
   const [makes, setMakes] = useState<Make[]>([])
   const [models, setModels] = useState<Model[]>([])
   const [loading, setLoading] = useState(false)
@@ -267,7 +269,7 @@ export function BrandSidebar({ selectedBrand, onBrandSelect, activeStep, setActi
             {activeStep === "model" && models.filter(m => m.Model_Name.toLowerCase().includes(search.toLowerCase())).map((model) => (
               <motion.div key={model.Model_ID} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <Card variant="outlined">
-                  <CardActionArea onClick={() => { setActiveStep("year"); setSearch("") }} sx={{ p: 1.5, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 50 }}>
+                  <CardActionArea onClick={() => { onModelSelect(model.Model_Name); setActiveStep("year"); setSearch("") }} sx={{ p: 1.5, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 50 }}>
                     <Typography variant="caption" sx={{ fontWeight: 600, textAlign: "center", fontSize: "0.7rem" }}>{model.Model_Name}</Typography>
                   </CardActionArea>
                 </Card>
@@ -277,7 +279,7 @@ export function BrandSidebar({ selectedBrand, onBrandSelect, activeStep, setActi
             {activeStep === "year" && Array.from({ length: 30 }, (_, i) => new Date().getFullYear() - i).map((year) => (
               <motion.div key={year} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <Card variant="outlined">
-                  <CardActionArea sx={{ p: 1.5, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40 }}>
+                  <CardActionArea onClick={() => { onYearSelect(year.toString()); setSearch("") }} sx={{ p: 1.5, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40 }}>
                     <Typography variant="body2" fontWeight={600}>{year}</Typography>
                   </CardActionArea>
                 </Card>

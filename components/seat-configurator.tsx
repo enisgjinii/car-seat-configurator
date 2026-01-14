@@ -55,13 +55,25 @@ export default function SeatConfigurator() {
 
   const handleBrandSelect = (brand: string) => {
     setSelectedBrand(brand)
+    setSelectedModel(null)
+    setSelectedYear(null)
     setActiveStep("model")
     setShowBrandSidebar(false)
+  }
+
+  const handleModelSelect = (model: string) => {
+    setSelectedModel(model)
+  }
+
+  const handleYearSelect = (year: string) => {
+    setSelectedYear(year)
   }
 
   const handlePartColorChange = (part: SeatPart, color: string) => {
     setPartColors((prev) => ({ ...prev, [part]: color }))
   }
+
+  const isSelectionComplete = !!selectedBrand && !!selectedModel && !!selectedYear
 
   const sidebarWidth = isTablet ? 280 : 320
   const partSelectorWidth = isTablet ? 260 : 300
@@ -109,7 +121,7 @@ export default function SeatConfigurator() {
                 {mode === "light" ? <DarkModeIcon /> : <LightModeIcon />}
               </IconButton>
             </Tooltip>
-            {isMobile && (
+            {isMobile && isSelectionComplete && (
               <IconButton
                 onClick={() => setShowPartSelector(true)}
                 size="small"
@@ -143,6 +155,8 @@ export default function SeatConfigurator() {
               <BrandSidebar
                 selectedBrand={selectedBrand}
                 onBrandSelect={handleBrandSelect}
+                onModelSelect={handleModelSelect}
+                onYearSelect={handleYearSelect}
                 activeStep={activeStep}
                 setActiveStep={setActiveStep}
               />
@@ -172,6 +186,8 @@ export default function SeatConfigurator() {
           <BrandSidebar
             selectedBrand={selectedBrand}
             onBrandSelect={handleBrandSelect}
+            onModelSelect={handleModelSelect}
+            onYearSelect={handleYearSelect}
             activeStep={activeStep}
             setActiveStep={setActiveStep}
           />
@@ -195,7 +211,7 @@ export default function SeatConfigurator() {
           <SeatPreview partColors={partColors} activePart={activePart} />
           
           {/* Floating Part Selector Tabs - Outside Right */}
-          {!isMobile && (
+          {!isMobile && isSelectionComplete && (
             <Box
               sx={{
                 position: "absolute",
@@ -244,7 +260,7 @@ export default function SeatConfigurator() {
         </Box>
 
         {/* Right Sidebar - Desktop */}
-        {!isMobile && (
+        {!isMobile && isSelectionComplete && (
           <motion.div
             initial={{ x: 20, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
@@ -271,31 +287,33 @@ export default function SeatConfigurator() {
         )}
 
         {/* Mobile Right Drawer */}
-        <Drawer
-          anchor="right"
-          open={showPartSelector}
-          onClose={() => setShowPartSelector(false)}
-          PaperProps={{
-            sx: {
-              width: partSelectorWidth,
-              maxWidth: "90vw",
-              bgcolor: "background.paper",
-            },
-          }}
-        >
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", p: 2, borderBottom: 1, borderColor: "divider" }}>
-            <Typography variant="subtitle1" fontWeight={600}>Customize Colors</Typography>
-            <IconButton onClick={() => setShowPartSelector(false)} size="small">
-              <CloseIcon />
-            </IconButton>
-          </Box>
-          <PartSelector
-            activePart={activePart}
-            setActivePart={setActivePart}
-            partColors={partColors}
-            onColorChange={handlePartColorChange}
-          />
-        </Drawer>
+        {isSelectionComplete && (
+          <Drawer
+            anchor="right"
+            open={showPartSelector}
+            onClose={() => setShowPartSelector(false)}
+            PaperProps={{
+              sx: {
+                width: partSelectorWidth,
+                maxWidth: "90vw",
+                bgcolor: "background.paper",
+              },
+            }}
+          >
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", p: 2, borderBottom: 1, borderColor: "divider" }}>
+              <Typography variant="subtitle1" fontWeight={600}>Customize Colors</Typography>
+              <IconButton onClick={() => setShowPartSelector(false)} size="small">
+                <CloseIcon />
+              </IconButton>
+            </Box>
+            <PartSelector
+              activePart={activePart}
+              setActivePart={setActivePart}
+              partColors={partColors}
+              onColorChange={handlePartColorChange}
+            />
+          </Drawer>
+        )}
       </Box>
     </Box>
   )
