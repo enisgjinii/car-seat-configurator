@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { motion } from "framer-motion"
+import { motion, AnimatePresence } from "framer-motion"
 import {
   Box,
   IconButton,
@@ -51,7 +51,7 @@ export default function SeatConfigurator() {
     head: "#f5f5f5",
     ai: "#d4c4a8",
   })
-  const [showBrandSidebar, setShowBrandSidebar] = useState(false)
+  const [showBrandSidebar, setShowBrandSidebar] = useState(true)
   const [showPartSelector, setShowPartSelector] = useState(false)
 
   const handleBrandSelect = (brand: string) => {
@@ -60,7 +60,6 @@ export default function SeatConfigurator() {
     setSelectedYear(null)
     setSelectedConfig(null)
     setActiveStep("model")
-    setShowBrandSidebar(false)
   }
 
   const handleModelSelect = (model: string) => {
@@ -105,15 +104,13 @@ export default function SeatConfigurator() {
         <Toolbar sx={{ justifyContent: "space-between", minHeight: { xs: 56, sm: 64 } }}>
           {/* Left: Menu (mobile) or Logo */}
           <Box sx={{ display: "flex", alignItems: "center", gap: 2, pointerEvents: "auto" }}>
-            {isMobile && (
-              <IconButton
-                onClick={() => setShowBrandSidebar(true)}
-                size="small"
-                sx={{ color: "text.primary", bgcolor: "rgba(255,255,255,0.1)", backdropFilter: "blur(4px)" }}
-              >
-                <MenuIcon />
-              </IconButton>
-            )}
+            <IconButton
+              onClick={() => setShowBrandSidebar(true)}
+              size="small"
+              sx={{ color: "text.primary", bgcolor: "rgba(255,255,255,0.1)", backdropFilter: "blur(4px)" }}
+            >
+              <MenuIcon />
+            </IconButton>
             <Typography 
               variant="h6" 
               sx={{ 
@@ -144,39 +141,43 @@ export default function SeatConfigurator() {
 
       <Box sx={{ display: "flex", flex: 1, overflow: "hidden" }}>
         {/* Left Sidebar - Desktop */}
-        {!isMobile && (
-          <motion.div
-            initial={{ x: -20, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ duration: 0.3 }}
-          >
-            <Box
-              sx={{
-                width: sidebarWidth,
-                height: "100%",
-                borderRight: 1,
-                borderColor: "divider",
-                bgcolor: "background.paper",
-                overflow: "hidden",
-              }}
+        <AnimatePresence mode="popLayout">
+          {!isMobile && showBrandSidebar && (
+            <motion.div
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: sidebarWidth, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease: "easeInOut" }}
+              style={{ overflow: "hidden" }}
             >
-              <BrandSidebar
-                selectedBrand={selectedBrand}
-                onBrandSelect={handleBrandSelect}
-                onModelSelect={handleModelSelect}
-                onYearSelect={handleYearSelect}
-                onConfigSelect={handleConfigSelect}
-                activeStep={activeStep}
-                setActiveStep={setActiveStep}
-              />
-            </Box>
-          </motion.div>
-        )}
+              <Box
+                sx={{
+                  width: sidebarWidth,
+                  height: "100%",
+                  borderRight: 1,
+                  borderColor: "divider",
+                  bgcolor: "background.paper",
+                  overflow: "hidden",
+                }}
+              >
+                <BrandSidebar
+                  selectedBrand={selectedBrand}
+                  onBrandSelect={handleBrandSelect}
+                  onModelSelect={handleModelSelect}
+                  onYearSelect={handleYearSelect}
+                  onConfigSelect={handleConfigSelect}
+                  activeStep={activeStep}
+                  setActiveStep={setActiveStep}
+                />
+              </Box>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Mobile Left Drawer */}
         <Drawer
           anchor="left"
-          open={showBrandSidebar}
+          open={isMobile && showBrandSidebar}
           onClose={() => setShowBrandSidebar(false)}
           PaperProps={{
             sx: {
@@ -271,31 +272,35 @@ export default function SeatConfigurator() {
         </Box>
 
         {/* Right Sidebar - Desktop */}
-        {!isMobile && isSelectionComplete && (
-          <motion.div
-            initial={{ x: 20, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ duration: 0.3 }}
-          >
-            <Box
-              sx={{
-                width: partSelectorWidth,
-                height: "100%",
-                borderLeft: 1,
-                borderColor: "divider",
-                bgcolor: "background.paper",
-                overflow: "hidden",
-              }}
+        <AnimatePresence mode="popLayout">
+          {!isMobile && isSelectionComplete && (
+            <motion.div
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: partSelectorWidth, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease: "easeInOut" }}
+              style={{ overflow: "hidden" }}
             >
-              <PartSelector
-                activePart={activePart}
-                setActivePart={setActivePart}
-                partColors={partColors}
-                onColorChange={handlePartColorChange}
-              />
-            </Box>
-          </motion.div>
-        )}
+              <Box
+                sx={{
+                  width: partSelectorWidth,
+                  height: "100%",
+                  borderLeft: 1,
+                  borderColor: "divider",
+                  bgcolor: "background.paper",
+                  overflow: "hidden",
+                }}
+              >
+                <PartSelector
+                  activePart={activePart}
+                  setActivePart={setActivePart}
+                  partColors={partColors}
+                  onColorChange={handlePartColorChange}
+                />
+              </Box>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Mobile Right Drawer */}
         {isSelectionComplete && (

@@ -54,26 +54,6 @@ const parts: { id: SeatPart; label: string; description: string }[] = [
 export function PartSelector({ activePart, setActivePart, partColors, onColorChange }: PartSelectorProps) {
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", bgcolor: "background.paper" }}>
-      {/* Part Selection */}
-      <Box sx={{ p: 2, borderBottom: 1, borderColor: "divider" }}>
-        <Typography variant="caption" color="text.secondary" fontWeight={500} sx={{ mb: 1.5, display: "block" }}>
-          SELECT PART
-        </Typography>
-        <ToggleButtonGroup
-          value={activePart}
-          exclusive
-          onChange={(_, val) => val && setActivePart(val)}
-          fullWidth
-          size="small"
-        >
-          {parts.map((part) => (
-            <ToggleButton key={part.id} value={part.id} sx={{ fontWeight: 500 }}>
-              {part.label}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-      </Box>
-
       {/* Part Preview Cards */}
       <Box sx={{ p: 2, flex: 1, overflow: "auto" }}>
         <Typography variant="caption" color="text.secondary" fontWeight={500} sx={{ mb: 1.5, display: "block" }}>
