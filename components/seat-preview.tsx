@@ -1,9 +1,10 @@
 "use client"
 
-import { Suspense, useRef } from "react"
+import { Suspense, useRef, useEffect, useState } from "react"
 import { Canvas } from "@react-three/fiber"
 import { useGLTF, Stage, OrbitControls, Center, Html } from "@react-three/drei"
 import { Box, Typography, CircularProgress } from "@mui/material"
+import * as THREE from "three"
 import type { SeatPart } from "./seat-configurator"
 
 interface SeatPreviewProps {
@@ -30,8 +31,68 @@ function Loader() {
   )
 }
 
-function Model() {
+interface ModelProps {
+  partColors: SeatPreviewProps["partColors"]
+}
+
+function Model({ partColors }: ModelProps) {
   const gltf = useGLTF("/models/Car Seat 3D Model.glb")
+  const textureLoader = useRef(new THREE.TextureLoader())
+  // Debug state to see mesh names
+  const [meshNames, setMeshNames] = useState<string[]>([])
+
+  useEffect(() => {
+    const names: string[] = []
+    gltf.scene.traverse((child) => {
+      if ((child as any).isMesh) {
+        const mesh = child as THREE.Mesh
+        const material = mesh.material as THREE.MeshStandardMaterial
+        const name = mesh.name
+        names.push(name)
+
+        // Reset
+        material.map = null
+        material.needsUpdate = true
+
+        // DEBUG: If AI texture is present, apply it to EVERYTHING to verify pipeline
+        if (partColors.ai && partColors.ai.startsWith("data:")) {
+           textureLoader.current.load(partColors.ai, (texture) => {
+             texture.flipY = false
+             texture.colorSpace = THREE.SRGBColorSpace
+             material.map = texture
+             material.color.setHex(0xffffff) 
+             material.needsUpdate = true
+           })
+           return 
+        }
+
+        // HEURISTIC FALLBACK (If no AI texture)
+        let targetColor = ""
+        const lowerName = name.toLowerCase()
+        if (lowerName.includes("center") || lowerName.includes("cushion") || lowerName.includes("main")) {
+          targetColor = partColors.center
+        } else if (lowerName.includes("side") || lowerName.includes("bolster")) {
+          targetColor = partColors.side
+        } else if (lowerName.includes("head") || lowerName.includes("rest")) {
+          targetColor = partColors.head
+        } else if (lowerName.includes("thread") || lowerName.includes("stitch")) {
+          targetColor = partColors.thread
+        } else {
+          targetColor = "#808080" 
+        }
+
+        if (targetColor && !material.map) {
+           material.color.set(targetColor)
+        }
+      }
+    })
+    // Update ref log (using alert purely for local dev immediate feedback if desired, but let's just log)
+    console.log("Mesh Names:", names)
+    // We can't easily render from inside Model without state, but logging is a good start.
+    // Let's also attach them to window for easy debug if needed? No.
+    
+    // Actually, let's just apply to ALL for now.
+  }, [gltf, partColors])
   
   return (
     <Center>
@@ -39,6 +100,13 @@ function Model() {
         object={gltf.scene} 
         rotation={[0, 0, 0]}
       />
+      {/* 
+      <Html position={[0, 2, 0]}>
+         <div style={{ background: 'white', padding: 10, fontSize: 10 }}>
+           {meshNames.current.join(', ')}
+         </div>
+      </Html> 
+      */}
     </Center>
   )
 }
@@ -76,7 +144,7 @@ export function SeatPreview({ partColors, activePart }: SeatPreviewProps) {
             intensity={0.5}
             adjustCamera={false}
           >
-            <Model />
+            <Model partColors={partColors} />
           </Stage>
         </Suspense>
         <OrbitControls 
