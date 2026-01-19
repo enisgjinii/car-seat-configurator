@@ -37,7 +37,7 @@ export default function SeatConfigurator() {
   const { mode, toggleTheme } = useThemeMode()
   const isMobile = useMediaQuery(theme.breakpoints.down("lg"))
   const isTablet = useMediaQuery(theme.breakpoints.down("md"))
-  
+
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null)
   const [selectedModel, setSelectedModel] = useState<string | null>(null)
   const [selectedYear, setSelectedYear] = useState<string | null>(null)
@@ -64,7 +64,7 @@ export default function SeatConfigurator() {
 
   const handleModelSelect = (model: string) => {
     setSelectedModel(model)
-    setSelectedConfig(null) 
+    setSelectedConfig(null)
     // Usually invalidates year too, but logic here implies purely sequential forward progress
   }
 
@@ -82,19 +82,28 @@ export default function SeatConfigurator() {
     setPartColors((prev) => ({ ...prev, [part]: color }))
   }
 
-  const isSelectionComplete = !!selectedBrand && !!selectedModel && !!selectedYear && !!selectedConfig
+  const isSelectionComplete =
+    !!selectedBrand && !!selectedModel && !!selectedYear && !!selectedConfig
 
   const sidebarWidth = isTablet ? 280 : 320
   const partSelectorWidth = isTablet ? 260 : 300
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden", bgcolor: "background.default" }}>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100vh",
+        overflow: "hidden",
+        bgcolor: "background.default",
+      }}
+    >
       {/* App Bar */}
       {/* App Bar */}
-      <AppBar 
-        position="absolute" 
+      <AppBar
+        position="absolute"
         elevation={0}
-        sx={{ 
+        sx={{
           bgcolor: "transparent",
           borderBottom: 0,
           zIndex: (theme) => theme.zIndex.drawer + 1,
@@ -107,14 +116,18 @@ export default function SeatConfigurator() {
             <IconButton
               onClick={() => setShowBrandSidebar(true)}
               size="small"
-              sx={{ color: "text.primary", bgcolor: "rgba(255,255,255,0.1)", backdropFilter: "blur(4px)" }}
+              sx={{
+                color: "text.primary",
+                bgcolor: "rgba(255,255,255,0.1)",
+                backdropFilter: "blur(4px)",
+              }}
             >
               <MenuIcon />
             </IconButton>
-            <Typography 
-              variant="h6" 
-              sx={{ 
-                fontWeight: 700, 
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 700,
                 color: "text.primary",
                 fontSize: { xs: "1rem", sm: "1.25rem" },
                 textShadow: "0 2px 4px rgba(0,0,0,0.1)", // Better visibility on transparent bg
@@ -130,7 +143,11 @@ export default function SeatConfigurator() {
               <IconButton
                 onClick={() => setShowPartSelector(true)}
                 size="small"
-                sx={{ color: "text.primary", bgcolor: "rgba(255,255,255,0.1)", backdropFilter: "blur(4px)" }}
+                sx={{
+                  color: "text.primary",
+                  bgcolor: "rgba(255,255,255,0.1)",
+                  backdropFilter: "blur(4px)",
+                }}
               >
                 <PaletteIcon />
               </IconButton>
@@ -187,8 +204,19 @@ export default function SeatConfigurator() {
             },
           }}
         >
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", p: 2, borderBottom: 1, borderColor: "divider" }}>
-            <Typography variant="subtitle1" fontWeight={600}>Select Brand</Typography>
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              p: 2,
+              borderBottom: 1,
+              borderColor: "divider",
+            }}
+          >
+            <Typography variant="subtitle1" fontWeight={600}>
+              Select Brand
+            </Typography>
             <IconButton onClick={() => setShowBrandSidebar(false)} size="small">
               <CloseIcon />
             </IconButton>
@@ -210,9 +238,9 @@ export default function SeatConfigurator() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.1 }}
-          sx={{ 
-            flex: 1, 
-            display: "flex", 
+          sx={{
+            flex: 1,
+            display: "flex",
             flexDirection: "column",
             bgcolor: mode === "light" ? "#f0f0f0" : "#0a0a0a",
             minWidth: 0,
@@ -221,7 +249,7 @@ export default function SeatConfigurator() {
           }}
         >
           <SeatPreview partColors={partColors} activePart={activePart} />
-          
+
           {/* Floating Part Selector Tabs - Outside Right */}
           {!isMobile && isSelectionComplete && (
             <Box
@@ -316,8 +344,19 @@ export default function SeatConfigurator() {
               },
             }}
           >
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", p: 2, borderBottom: 1, borderColor: "divider" }}>
-              <Typography variant="subtitle1" fontWeight={600}>Customize Colors</Typography>
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                p: 2,
+                borderBottom: 1,
+                borderColor: "divider",
+              }}
+            >
+              <Typography variant="subtitle1" fontWeight={600}>
+                Customize Colors
+              </Typography>
               <IconButton onClick={() => setShowPartSelector(false)} size="small">
                 <CloseIcon />
               </IconButton>

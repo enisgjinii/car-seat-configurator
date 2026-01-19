@@ -1,8 +1,8 @@
-'use client';
+"use client"
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
 import {
   Box,
   Button,
@@ -12,50 +12,50 @@ import {
   TextField,
   Typography,
   Alert,
-  Link as MuiLink
-} from '@mui/material';
-import { PersonAdd } from '@mui/icons-material';
+  Link as MuiLink,
+} from "@mui/material"
+import { PersonAdd } from "@mui/icons-material"
 
 export default function AdminSignup() {
-  const router = useRouter();
-  const [formData, setFormData] = useState({ name: '', email: '', password: '' });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const router = useRouter()
+  const [formData, setFormData] = useState({ name: "", email: "", password: "" })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
+    e.preventDefault()
+    setLoading(true)
+    setError("")
 
     try {
-      const res = await fetch('/api/auth/signup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
-      });
+      })
 
-      const data = await res.json();
+      const data = await res.json()
 
       if (!res.ok) {
-        throw new Error(data.error || 'Something went wrong');
+        throw new Error(data.error || "Something went wrong")
       }
 
-      router.push('/admin/login');
+      router.push("/admin/login")
     } catch (err) {
-      setError((err as Error).message);
+      setError((err as Error).message)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
-    <Card sx={{ maxWidth: 400, width: '100%', mx: 'auto', p: 2 }}>
-      <CardContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-        <Box sx={{ p: 1.5, bgcolor: 'primary.main', borderRadius: '50%', display: 'flex' }}>
-          <PersonAdd sx={{ color: 'primary.contrastText', fontSize: 32 }} />
+    <Card sx={{ maxWidth: 400, width: "100%", mx: "auto", p: 2 }}>
+      <CardContent sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+        <Box sx={{ p: 1.5, bgcolor: "primary.main", borderRadius: "50%", display: "flex" }}>
+          <PersonAdd sx={{ color: "primary.contrastText", fontSize: 32 }} />
         </Box>
-        
-        <Box sx={{ textAlign: 'center', mb: 1 }}>
+
+        <Box sx={{ textAlign: "center", mb: 1 }}>
           <Typography variant="h5" component="h1" fontWeight="bold">
             Create Account
           </Typography>
@@ -65,18 +65,22 @@ export default function AdminSignup() {
         </Box>
 
         {error && (
-          <Alert severity="error" sx={{ width: '100%' }}>
+          <Alert severity="error" sx={{ width: "100%" }}>
             {error}
           </Alert>
         )}
 
-        <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+        <Box
+          component="form"
+          onSubmit={handleSubmit}
+          sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 2.5 }}
+        >
           <TextField
             label="Full Name"
             required
             fullWidth
             value={formData.name}
-            onChange={(e) => setFormData({...formData, name: e.target.value})}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           />
 
           <TextField
@@ -85,22 +89,22 @@ export default function AdminSignup() {
             required
             fullWidth
             value={formData.email}
-            onChange={(e) => setFormData({...formData, email: e.target.value})}
+            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
           />
-          
+
           <TextField
             label="Password"
             type="password"
             required
             fullWidth
             value={formData.password}
-            onChange={(e) => setFormData({...formData, password: e.target.value})}
+            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
           />
 
-          <Button 
-            type="submit" 
-            variant="contained" 
-            fullWidth 
+          <Button
+            type="submit"
+            variant="contained"
+            fullWidth
             size="large"
             disabled={loading}
             startIcon={loading ? <CircularProgress size={20} color="inherit" /> : null}
@@ -109,7 +113,7 @@ export default function AdminSignup() {
           </Button>
 
           <Typography variant="body2" align="center" color="text.secondary">
-            Already have an account?{' '}
+            Already have an account?{" "}
             <MuiLink component={Link} href="/admin/login" underline="hover" fontWeight="medium">
               Login
             </MuiLink>
@@ -117,5 +121,5 @@ export default function AdminSignup() {
         </Box>
       </CardContent>
     </Card>
-  );
+  )
 }

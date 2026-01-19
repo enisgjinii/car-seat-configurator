@@ -1,11 +1,11 @@
-import { sql } from '@vercel/postgres';
-import { NextResponse } from 'next/server';
-import bcrypt from 'bcryptjs';
+import { sql } from "@vercel/postgres"
+import { NextResponse } from "next/server"
+import bcrypt from "bcryptjs"
 
 export async function GET() {
   try {
     // 0. Enable UUID extension
-    await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`;
+    await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`
 
     // 1. Create Users Table
     await sql`
@@ -16,7 +16,7 @@ export async function GET() {
         password VARCHAR(255) NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
-    `;
+    `
 
     // 2. Create Brands Table
     await sql`
@@ -27,7 +27,7 @@ export async function GET() {
         image_url TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
-    `;
+    `
 
     // 3. Create Models Table
     await sql`
@@ -39,7 +39,7 @@ export async function GET() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(brand_id, slug)
       );
-    `;
+    `
 
     // 4. Create Years Table
     await sql`
@@ -48,20 +48,20 @@ export async function GET() {
         year INTEGER NOT NULL UNIQUE,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
-    `;
+    `
 
     // 5. Seed Initial Admin User if not exists
-    const hashedPassword = await bcrypt.hash('admin123', 10);
+    const hashedPassword = await bcrypt.hash("admin123", 10)
     // We used to use ON CONFLICT DO NOTHING, but let's check first to avoid issues if needed
     // Actually ON CONFLICT is fine for UNIQUE email
     await sql`
       INSERT INTO users (name, email, password)
       VALUES ('Admin', 'admin@example.com', ${hashedPassword})
       ON CONFLICT (email) DO NOTHING;
-    `;
+    `
 
-    return NextResponse.json({ message: 'Database initialized successfully' });
+    return NextResponse.json({ message: "Database initialized successfully" })
   } catch (error) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
+    return NextResponse.json({ error: (error as Error).message }, { status: 500 })
   }
 }

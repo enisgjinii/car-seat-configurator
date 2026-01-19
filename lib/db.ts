@@ -1,12 +1,12 @@
-import { sql } from '@vercel/postgres';
+import { sql } from "@vercel/postgres"
 
 export async function query(queryString: string, values: any[] = []) {
   try {
-    return await sql.query(queryString, values);
+    return await sql.query(queryString, values)
   } catch (error) {
-    console.error('Database Error:', error);
-    throw new Error('Failed to fetch data from database.');
+    console.error("Database Error:", error)
+    throw new Error("Failed to fetch data from database.")
   }
 }
 
-export { sql };
+export { sql }

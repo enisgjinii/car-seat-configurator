@@ -58,8 +58,12 @@ const parts: { id: SeatPart; label: string; description: string }[] = [
   { id: "ai", label: "AI", description: "AI-generated patterns" },
 ]
 
-export function PartSelector({ activePart, setActivePart, partColors, onColorChange }: PartSelectorProps) {
-
+export function PartSelector({
+  activePart,
+  setActivePart,
+  partColors,
+  onColorChange,
+}: PartSelectorProps) {
   const [prompt, setPrompt] = useState("")
   const [isGenerating, setIsGenerating] = useState(false)
   const [generatedImage, setGeneratedImage] = useState<string | null>(null)
@@ -85,8 +89,8 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
       }
 
       setGeneratedImage(data.image)
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An unknown error occurred")
     } finally {
       setIsGenerating(false)
     }
@@ -112,18 +116,28 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
   const handleDelete = () => {
     setGeneratedImage(null)
     setPrompt("")
-    // Optionally reset the part color if it was the AI image? 
+    // Optionally reset the part color if it was the AI image?
     // For now just clear the preview.
   }
 
   return (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", bgcolor: "background.paper" }}>
+    <Box
+      sx={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        bgcolor: "background.paper",
+      }}
+    >
       {activePart === "ai" ? (
-        <Box sx={{ p: 2, display: "flex", flexDirection: "column", gap: 2, overflow: "auto", flex: 1 }}>
+        <Box
+          sx={{ p: 2, display: "flex", flexDirection: "column", gap: 2, overflow: "auto", flex: 1 }}
+        >
           <Typography variant="subtitle2" fontWeight={600}>
             AI Texture Generator
           </Typography>
-          
+
           <Box>
             <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: "block" }}>
               Describe the pattern or texture you want
@@ -136,19 +150,21 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               disabled={isGenerating}
-              sx={{ 
+              sx={{
                 "& .MuiOutlinedInput-root": { fontSize: 13 },
-                bgcolor: "background.default" 
+                bgcolor: "background.default",
               }}
             />
           </Box>
 
-          <Button 
-            variant="contained" 
-            fullWidth 
-            onClick={handleGenerate} 
+          <Button
+            variant="contained"
+            fullWidth
+            onClick={handleGenerate}
             disabled={!prompt || isGenerating}
-            startIcon={isGenerating ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />}
+            startIcon={
+              isGenerating ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />
+            }
             sx={{ textTransform: "none" }}
           >
             {isGenerating ? "Generating..." : "Generate Texture"}
@@ -165,20 +181,23 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
               <Typography variant="caption" fontWeight={600} color="text.secondary">
                 PREVIEW
               </Typography>
-              <Card variant="outlined" sx={{ position: "relative", aspectRatio: "1/1", overflow: "hidden" }}>
-                <img 
-                  src={generatedImage || ""} 
-                  alt="Generated Texture" 
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }} 
+              <Card
+                variant="outlined"
+                sx={{ position: "relative", aspectRatio: "1/1", overflow: "hidden" }}
+              >
+                <img
+                  src={generatedImage || ""}
+                  alt="Generated Texture"
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               </Card>
 
               <Box sx={{ display: "flex", gap: 1 }}>
-                <Button 
-                  variant="contained" 
-                  color="primary" 
-                  size="small" 
-                  fullWidth 
+                <Button
+                  variant="contained"
+                  color="primary"
+                  size="small"
+                  fullWidth
                   onClick={handleApply}
                   startIcon={<CheckIcon />}
                   sx={{ textTransform: "none" }}
@@ -186,12 +205,21 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
                   Apply
                 </Button>
                 <Tooltip title="Download">
-                  <IconButton size="small" onClick={handleDownload} sx={{ border: 1, borderColor: "divider" }}>
+                  <IconButton
+                    size="small"
+                    onClick={handleDownload}
+                    sx={{ border: 1, borderColor: "divider" }}
+                  >
                     <DownloadIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
                 <Tooltip title="Delete">
-                  <IconButton size="small" onClick={handleDelete} color="error" sx={{ border: 1, borderColor: "divider" }}>
+                  <IconButton
+                    size="small"
+                    onClick={handleDelete}
+                    color="error"
+                    sx={{ border: 1, borderColor: "divider" }}
+                  >
                     <DeleteIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
@@ -202,7 +230,12 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
       ) : (
         /* Standard Color Picker */
         <Box sx={{ p: 2 }}>
-          <Typography variant="caption" color="text.secondary" fontWeight={500} sx={{ mb: 1.5, display: "block" }}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            fontWeight={500}
+            sx={{ mb: 1.5, display: "block" }}
+          >
             SELECT COLOR
           </Typography>
           <Box
@@ -221,7 +254,8 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
                     height: 48,
                     bgcolor: option.color,
                     border: 2,
-                    borderColor: partColors[activePart] === option.color ? "primary.main" : "divider",
+                    borderColor:
+                      partColors[activePart] === option.color ? "primary.main" : "divider",
                     borderRadius: 1.5,
                     transition: "all 0.15s ease",
                     "&:hover": {
@@ -231,12 +265,19 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
                   }}
                 >
                   {partColors[activePart] === option.color && (
-                    <CheckIcon 
-                      sx={{ 
+                    <CheckIcon
+                      sx={{
                         fontSize: 24,
-                        color: option.color === "#1a1a1a" || option.color === "#36454f" || option.color === "#800020" || option.color === "#8b0000" || option.color === "#1e3a5f" ? "white" : "black",
+                        color:
+                          option.color === "#1a1a1a" ||
+                          option.color === "#36454f" ||
+                          option.color === "#800020" ||
+                          option.color === "#8b0000" ||
+                          option.color === "#1e3a5f"
+                            ? "white"
+                            : "black",
                         opacity: 0.9,
-                      }} 
+                      }}
                     />
                   )}
                 </IconButton>

@@ -1,9 +1,9 @@
-'use client';
+"use client"
 
-import { useState } from 'react';
-import { signIn } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { useState } from "react"
+import { signIn } from "next-auth/react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
 import {
   Box,
   Button,
@@ -13,50 +13,50 @@ import {
   TextField,
   Typography,
   Alert,
-  Link as MuiLink
-} from '@mui/material';
-import { Shield, Login as LoginIcon } from '@mui/icons-material';
+  Link as MuiLink,
+} from "@mui/material"
+import { Shield, Login as LoginIcon } from "@mui/icons-material"
 
 export default function AdminLogin() {
-  const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const router = useRouter()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
+    e.preventDefault()
+    setLoading(true)
+    setError("")
 
     try {
-      const result = await signIn('credentials', {
+      const result = await signIn("credentials", {
         redirect: false,
         email,
         password,
-      });
+      })
 
       if (result?.error) {
-        setError("Invalid credentials");
+        setError("Invalid credentials")
       } else {
-        router.push('/admin/dashboard');
-        router.refresh();
+        router.push("/admin/dashboard")
+        router.refresh()
       }
     } catch (err) {
-      setError("An error occurred. Please try again.");
+      setError("An error occurred. Please try again.")
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
-    <Card sx={{ maxWidth: 400, width: '100%', mx: 'auto', p: 2 }}>
-      <CardContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-        <Box sx={{ p: 1.5, bgcolor: 'primary.main', borderRadius: '50%', display: 'flex' }}>
-          <Shield sx={{ color: 'primary.contrastText', fontSize: 32 }} />
+    <Card sx={{ maxWidth: 400, width: "100%", mx: "auto", p: 2 }}>
+      <CardContent sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+        <Box sx={{ p: 1.5, bgcolor: "primary.main", borderRadius: "50%", display: "flex" }}>
+          <Shield sx={{ color: "primary.contrastText", fontSize: 32 }} />
         </Box>
-        
-        <Box sx={{ textAlign: 'center', mb: 1 }}>
+
+        <Box sx={{ textAlign: "center", mb: 1 }}>
           <Typography variant="h5" component="h1" fontWeight="bold">
             Welcome Back
           </Typography>
@@ -66,12 +66,16 @@ export default function AdminLogin() {
         </Box>
 
         {error && (
-          <Alert severity="error" sx={{ width: '100%' }}>
+          <Alert severity="error" sx={{ width: "100%" }}>
             {error}
           </Alert>
         )}
 
-        <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+        <Box
+          component="form"
+          onSubmit={handleSubmit}
+          sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 2.5 }}
+        >
           <TextField
             label="Email"
             type="email"
@@ -81,7 +85,7 @@ export default function AdminLogin() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          
+
           <TextField
             label="Password"
             type="password"
@@ -91,10 +95,10 @@ export default function AdminLogin() {
             onChange={(e) => setPassword(e.target.value)}
           />
 
-          <Button 
-            type="submit" 
-            variant="contained" 
-            fullWidth 
+          <Button
+            type="submit"
+            variant="contained"
+            fullWidth
             size="large"
             disabled={loading}
             startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <LoginIcon />}
@@ -103,7 +107,7 @@ export default function AdminLogin() {
           </Button>
 
           <Typography variant="body2" align="center" color="text.secondary">
-            Don&apos;t have an account?{' '}
+            Don&apos;t have an account?{" "}
             <MuiLink component={Link} href="/admin/signup" underline="hover" fontWeight="medium">
               Create Account
             </MuiLink>
@@ -111,5 +115,5 @@ export default function AdminLogin() {
         </Box>
       </CardContent>
     </Card>
-  );
+  )
 }

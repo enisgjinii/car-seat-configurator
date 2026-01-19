@@ -24,8 +24,12 @@ export async function POST(req: Request) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             instances: [{ prompt: `${prompt}, seamless texture, high quality` }],
-            parameters: { sampleCount: 1, aspectRatio: "1:1", outputOptions: { mimeType: "image/png" } }
-          })
+            parameters: {
+              sampleCount: 1,
+              aspectRatio: "1:1",
+              outputOptions: { mimeType: "image/png" },
+            },
+          }),
         }
       )
 
@@ -44,15 +48,20 @@ export async function POST(req: Request) {
     // Using the most capable model available for code generation
     // Attempt 2: Fallback to SVG generation using the best available Gemini model
     // We try the requested latest 2.0 experimental models first, then fallback to stable 1.5.
-    const modelsToTry = ["gemini-2.0-pro-exp", "gemini-2.0-flash-exp", "gemini-1.5-pro", "gemini-1.5-flash"]
-    
+    const modelsToTry = [
+      "gemini-2.0-pro-exp",
+      "gemini-2.0-flash-exp",
+      "gemini-1.5-pro",
+      "gemini-1.5-flash",
+    ]
+
     let svgCode = ""
     let generationError = null
 
     for (const modelName of modelsToTry) {
       try {
         const model = genAI.getGenerativeModel({ model: modelName })
-        
+
         const svgPrompt = `
           You are an expert SVG texture designer.
           Create a seamless, high-quality SVG pattern based on this description: "${prompt}".
@@ -68,7 +77,7 @@ export async function POST(req: Request) {
         const result = await model.generateContent(svgPrompt)
         const response = await result.response
         svgCode = response.text()
-        
+
         // If we got here, it worked
         break
       } catch (err) {
@@ -83,7 +92,11 @@ export async function POST(req: Request) {
     }
 
     // Cleanup: Remove any markdown if present
-    svgCode = svgCode.replace(/```xml/g, "").replace(/```svg/g, "").replace(/```/g, "").trim()
+    svgCode = svgCode
+      .replace(/```xml/g, "")
+      .replace(/```svg/g, "")
+      .replace(/```/g, "")
+      .trim()
 
     if (!svgCode.startsWith("<svg")) {
       // Basic check, if it failed to give SVG, throw
@@ -95,9 +108,11 @@ export async function POST(req: Request) {
     const dataUri = `data:image/svg+xml;base64,${svgBase64}`
 
     return NextResponse.json({ image: dataUri })
-
   } catch (error) {
     console.error("Generate Texture Error:", error)
-    return NextResponse.json({ error: "Failed to generate texture. Please try again." }, { status: 500 })
+    return NextResponse.json(
+      { error: "Failed to generate texture. Please try again." },
+      { status: 500 }
+    )
   }
 }

@@ -1,64 +1,64 @@
-'use client';
+"use client"
 
-import * as React from 'react';
-import createCache, { Options as OptionsOfCreateCache } from '@emotion/cache';
-import { useServerInsertedHTML } from 'next/navigation';
-import { CacheProvider as DefaultCacheProvider } from '@emotion/react';
+import * as React from "react"
+import createCache, { Options as OptionsOfCreateCache } from "@emotion/cache"
+import { useServerInsertedHTML } from "next/navigation"
+import { CacheProvider as DefaultCacheProvider } from "@emotion/react"
 
 export type NextAppDirEmotionCacheProviderProps = {
   /** This is the options passed to createCache() from 'import createCache from "@emotion/cache"' */
-  options: Omit<OptionsOfCreateCache, 'insertionPoint'>;
+  options: Omit<OptionsOfCreateCache, "insertionPoint">
   /** By default <CacheProvider /> from 'import { CacheProvider } from "@emotion/react"' */
   CacheProvider?: (props: {
-    value: ReturnType<typeof createCache>;
-    children: React.ReactNode;
-  }) => React.JSX.Element | null;
-  children: React.ReactNode;
-};
+    value: ReturnType<typeof createCache>
+    children: React.ReactNode
+  }) => React.JSX.Element | null
+  children: React.ReactNode
+}
 
 // This implementation is taken from the MUI Next.js example
 export default function NextAppDirEmotionCacheProvider(props: NextAppDirEmotionCacheProviderProps) {
-  const { options, CacheProvider = DefaultCacheProvider, children } = props;
+  const { options, CacheProvider = DefaultCacheProvider, children } = props
 
   const [{ cache, flush }] = React.useState(() => {
-    const cache = createCache(options);
-    cache.compat = true;
-    const prevInsert = cache.insert;
-    let inserted: string[] = [];
+    const cache = createCache(options)
+    cache.compat = true
+    const prevInsert = cache.insert
+    let inserted: string[] = []
     cache.insert = (...args) => {
-      const serialized = args[1];
+      const serialized = args[1]
       if (cache.inserted[serialized.name] === undefined) {
-        inserted.push(serialized.name);
+        inserted.push(serialized.name)
       }
-      return prevInsert(...args);
-    };
+      return prevInsert(...args)
+    }
     const flush = () => {
-      const prevInserted = inserted;
-      inserted = [];
-      return prevInserted;
-    };
-    return { cache, flush };
-  });
+      const prevInserted = inserted
+      inserted = []
+      return prevInserted
+    }
+    return { cache, flush }
+  })
 
   useServerInsertedHTML(() => {
-    const names = flush();
+    const names = flush()
     if (names.length === 0) {
-      return null;
+      return null
     }
-    let styles = '';
+    let styles = ""
     for (const name of names) {
-      styles += cache.inserted[name];
+      styles += cache.inserted[name]
     }
     return (
       <style
         key={cache.key}
-        data-emotion={`${cache.key} ${names.join(' ')}`}
+        data-emotion={`${cache.key} ${names.join(" ")}`}
         dangerouslySetInnerHTML={{
           __html: styles,
         }}
       />
-    );
-  });
+    )
+  })
 
-  return <CacheProvider value={cache}>{children}</CacheProvider>;
+  return <CacheProvider value={cache}>{children}</CacheProvider>
 }

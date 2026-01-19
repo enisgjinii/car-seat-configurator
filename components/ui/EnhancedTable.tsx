@@ -1,6 +1,6 @@
-'use client';
+"use client"
 
-import * as React from 'react';
+import * as React from "react"
 import {
   Box,
   Button,
@@ -21,29 +21,29 @@ import {
   Typography,
   Tooltip,
   useTheme,
-  alpha
-} from '@mui/material';
+  alpha,
+} from "@mui/material"
 import {
   Add as AddIcon,
   Search as SearchIcon,
-  FilterList as FilterListIcon
-} from '@mui/icons-material';
+  FilterList as FilterListIcon,
+} from "@mui/icons-material"
 
 interface Column<T> {
-  id: string;
-  label: string;
-  minWidth?: number;
-  align?: 'right' | 'left' | 'center';
-  render?: (row: T) => React.ReactNode;
+  id: string
+  label: string
+  minWidth?: number
+  align?: "right" | "left" | "center"
+  render?: (row: T) => React.ReactNode
 }
 
 interface EnhancedTableProps<T> {
-  title: string;
-  data: T[];
-  columns: Column<T>[];
-  onAdd?: () => void;
-  searchKeys: (keyof T)[];
-  isLoading?: boolean;
+  title: string
+  data: T[]
+  columns: Column<T>[]
+  onAdd?: () => void
+  searchKeys: (keyof T)[]
+  isLoading?: boolean
 }
 
 export default function EnhancedTable<T extends { id: string | number }>({
@@ -52,55 +52,55 @@ export default function EnhancedTable<T extends { id: string | number }>({
   columns,
   onAdd,
   searchKeys,
-  isLoading = false
+  isLoading = false,
 }: EnhancedTableProps<T>) {
-  const [page, setPage] = React.useState(0);
-  const [rowsPerPage, setRowsPerPage] = React.useState(10);
-  const [searchTerm, setSearchTerm] = React.useState('');
+  const [page, setPage] = React.useState(0)
+  const [rowsPerPage, setRowsPerPage] = React.useState(10)
+  const [searchTerm, setSearchTerm] = React.useState("")
 
-  const theme = useTheme();
+  const theme = useTheme()
 
   const handleChangePage = (event: unknown, newPage: number) => {
-    setPage(newPage);
-  };
+    setPage(newPage)
+  }
 
   const handleChangeRowsPerPage = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setRowsPerPage(+event.target.value);
-    setPage(0);
-  };
+    setRowsPerPage(+event.target.value)
+    setPage(0)
+  }
 
   // Filter data based on search term
   const filteredData = React.useMemo(() => {
-    if (!searchTerm) return data;
+    if (!searchTerm) return data
     return data.filter((row) =>
       searchKeys.some((key) => {
-        const value = row[key];
-        return String(value).toLowerCase().includes(searchTerm.toLowerCase());
+        const value = row[key]
+        return String(value).toLowerCase().includes(searchTerm.toLowerCase())
       })
-    );
-  }, [data, searchTerm, searchKeys]);
+    )
+  }, [data, searchTerm, searchKeys])
 
   // Paginate filtered data
   const paginatedData = React.useMemo(() => {
-    return filteredData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
-  }, [filteredData, page, rowsPerPage]);
+    return filteredData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+  }, [filteredData, page, rowsPerPage])
 
   return (
-    <Card sx={{ width: '100%', mb: 2, boxShadow: theme.shadows[2] }}>
+    <Card sx={{ width: "100%", mb: 2, boxShadow: theme.shadows[2] }}>
       {/* Toolbar */}
       <Toolbar
         sx={{
           pl: { sm: 2 },
           pr: { xs: 1, sm: 1 },
-          display: 'flex',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
+          display: "flex",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
           gap: 2,
-          py: 1.5
+          py: 1.5,
         }}
       >
         <Typography
-          sx={{ flex: '1 1 100%', display: { xs: 'none', md: 'block' } }}
+          sx={{ flex: "1 1 100%", display: { xs: "none", md: "block" } }}
           variant="h6"
           id="tableTitle"
           component="div"
@@ -109,16 +109,25 @@ export default function EnhancedTable<T extends { id: string | number }>({
           {title}
         </Typography>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: '1 1 auto', justifyContent: 'space-between', width: { xs: '100%', md: 'auto' } }}>
-           {/* Search Input */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 2,
+            flex: "1 1 auto",
+            justifyContent: "space-between",
+            width: { xs: "100%", md: "auto" },
+          }}
+        >
+          {/* Search Input */}
           <TextField
             variant="outlined"
             size="small"
             placeholder="Search..."
             value={searchTerm}
             onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setPage(0); // Reset to first page on search
+              setSearchTerm(e.target.value)
+              setPage(0) // Reset to first page on search
             }}
             InputProps={{
               startAdornment: (
@@ -127,17 +136,17 @@ export default function EnhancedTable<T extends { id: string | number }>({
                 </InputAdornment>
               ),
             }}
-            sx={{ flexGrow: 1, maxWidth: 300, bgcolor: 'background.paper' }}
+            sx={{ flexGrow: 1, maxWidth: 300, bgcolor: "background.paper" }}
           />
-          
+
           {onAdd && (
             <Button
-                variant="contained"
-                startIcon={<AddIcon />}
-                onClick={onAdd}
-                sx={{ whiteSpace: 'nowrap' }}
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={onAdd}
+              sx={{ whiteSpace: "nowrap" }}
             >
-                Add {title.slice(0, -1)} {/* Crude singularization */}
+              Add {title.slice(0, -1)} {/* Crude singularization */}
             </Button>
           )}
         </Box>
@@ -152,7 +161,11 @@ export default function EnhancedTable<T extends { id: string | number }>({
                 <TableCell
                   key={column.id}
                   align={column.align}
-                  style={{ minWidth: column.minWidth, fontWeight: 'bold', backgroundColor: theme.palette.mode === 'light' ? '#f5f5f5' : '#333' }}
+                  style={{
+                    minWidth: column.minWidth,
+                    fontWeight: "bold",
+                    backgroundColor: theme.palette.mode === "light" ? "#f5f5f5" : "#333",
+                  }}
                 >
                   {column.label}
                 </TableCell>
@@ -161,32 +174,32 @@ export default function EnhancedTable<T extends { id: string | number }>({
           </TableHead>
           <TableBody>
             {isLoading ? (
-                <TableRow>
-                    <TableCell colSpan={columns.length} align="center" sx={{ py: 3 }}>
-                        Loading...
-                    </TableCell>
-                </TableRow>
+              <TableRow>
+                <TableCell colSpan={columns.length} align="center" sx={{ py: 3 }}>
+                  Loading...
+                </TableCell>
+              </TableRow>
             ) : paginatedData.length === 0 ? (
-                <TableRow>
-                    <TableCell colSpan={columns.length} align="center" sx={{ py: 3 }}>
-                         <Typography color="textSecondary">
-                            {data.length === 0 ? "No data available" : "No results match your search"}
-                         </Typography>
-                    </TableCell>
-                </TableRow>
+              <TableRow>
+                <TableCell colSpan={columns.length} align="center" sx={{ py: 3 }}>
+                  <Typography color="textSecondary">
+                    {data.length === 0 ? "No data available" : "No results match your search"}
+                  </Typography>
+                </TableCell>
+              </TableRow>
             ) : (
-                paginatedData.map((row) => (
-                    <TableRow hover role="checkbox" tabIndex={-1} key={row.id}>
-                        {columns.map((column) => {
-                            const value = (row as any)[column.id];
-                            return (
-                                <TableCell key={column.id} align={column.align}>
-                                    {column.render ? column.render(row) : value}
-                                </TableCell>
-                            );
-                        })}
-                    </TableRow>
-                ))
+              paginatedData.map((row) => (
+                <TableRow hover role="checkbox" tabIndex={-1} key={row.id}>
+                  {columns.map((column) => {
+                    const value = (row as any)[column.id]
+                    return (
+                      <TableCell key={column.id} align={column.align}>
+                        {column.render ? column.render(row) : value}
+                      </TableCell>
+                    )
+                  })}
+                </TableRow>
+              ))
             )}
           </TableBody>
         </Table>
@@ -203,5 +216,5 @@ export default function EnhancedTable<T extends { id: string | number }>({
         onRowsPerPageChange={handleChangeRowsPerPage}
       />
     </Card>
-  );
+  )
 }
