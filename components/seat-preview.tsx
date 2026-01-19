@@ -1,10 +1,11 @@
 "use client"
 
-import { Suspense, useRef, useEffect } from "react"
+import { Box, CircularProgress, Typography } from "@mui/material"
+import { Center, Html, OrbitControls, Stage, useGLTF } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
-import { useGLTF, Stage, OrbitControls, Center, Html } from "@react-three/drei"
-import { Box, Typography, CircularProgress } from "@mui/material"
+import { Suspense, useEffect, useRef } from "react"
 import * as THREE from "three"
+
 import type { SeatPart } from "./seat-configurator"
 
 interface SeatPreviewProps {

@@ -1,21 +1,21 @@
 "use client"
 
-import * as React from "react"
+import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
+import CloseIcon from "@mui/icons-material/Close"
+import DirectionsCarIcon from "@mui/icons-material/DirectionsCar"
+import EventSeatIcon from "@mui/icons-material/EventSeat"
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
   Box,
-  Typography,
   Card,
   CardActionArea,
-  IconButton,
+  Dialog,
+  DialogContent,
+  DialogTitle,
   Grow,
+  IconButton,
+  Typography,
 } from "@mui/material"
-import CloseIcon from "@mui/icons-material/Close"
-import EventSeatIcon from "@mui/icons-material/EventSeat"
-import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
-import DirectionsCarIcon from "@mui/icons-material/DirectionsCar"
+import * as React from "react"
 
 interface SeatConfigDialogProps {
   open: boolean

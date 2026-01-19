@@ -1,18 +1,24 @@
 "use client"
 
-import * as React from "react"
-import { useSession } from "next-auth/react"
-import { useRouter, usePathname } from "next/navigation"
-import { SessionProvider } from "next-auth/react"
-import Link from "next/link"
-import ThemeRegistry, { ColorModeContext } from "@/components/ThemeRegistry/ThemeRegistry"
-
+import {
+  Brightness4 as Brightness4Icon,
+  Brightness7 as Brightness7Icon,
+  CalendarToday as YearIcon,
+  Category as CategoryIcon,
+  Dashboard as DashboardIcon,
+  DirectionsCar as ModelIcon,
+  Logout as LogoutIcon,
+  Shield as ShieldIcon,
+} from "@mui/icons-material"
 // MUI Imports
 import {
   Box,
+  Button,
+  CircularProgress,
   CssBaseline,
   Divider,
   Drawer,
+  IconButton,
   List,
   ListItem,
   ListItemButton,
@@ -20,21 +26,15 @@ import {
   ListItemText,
   Toolbar,
   Typography,
-  CircularProgress,
-  IconButton,
   useTheme,
-  Button,
 } from "@mui/material"
-import {
-  Dashboard as DashboardIcon,
-  Category as CategoryIcon,
-  DirectionsCar as ModelIcon,
-  CalendarToday as YearIcon,
-  Logout as LogoutIcon,
-  Brightness4 as Brightness4Icon,
-  Brightness7 as Brightness7Icon,
-  Shield as ShieldIcon,
-} from "@mui/icons-material"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
+import { SessionProvider } from "next-auth/react"
+import * as React from "react"
+
+import ThemeRegistry, { ColorModeContext } from "@/components/ThemeRegistry/ThemeRegistry"
 
 const drawerWidth = 260
 

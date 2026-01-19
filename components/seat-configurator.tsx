@@ -1,27 +1,28 @@
 "use client"
 
-import { useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-import {
-  Box,
-  IconButton,
-  Typography,
-  Drawer,
-  AppBar,
-  Toolbar,
-  useMediaQuery,
-  useTheme,
-  Tooltip,
-} from "@mui/material"
+import CloseIcon from "@mui/icons-material/Close"
+import DarkModeIcon from "@mui/icons-material/DarkMode"
+import LightModeIcon from "@mui/icons-material/LightMode"
 import MenuIcon from "@mui/icons-material/Menu"
 import PaletteIcon from "@mui/icons-material/Palette"
-import CloseIcon from "@mui/icons-material/Close"
-import LightModeIcon from "@mui/icons-material/LightMode"
-import DarkModeIcon from "@mui/icons-material/DarkMode"
+import {
+  AppBar,
+  Box,
+  Drawer,
+  IconButton,
+  Toolbar,
+  Tooltip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material"
+import { AnimatePresence, motion } from "framer-motion"
+import { useState } from "react"
+
 import { BrandSidebar } from "./brand-sidebar"
-import { SeatPreview } from "./seat-preview"
-import { PartSelector } from "./part-selector"
 import { useThemeMode } from "./mui-provider"
+import { PartSelector } from "./part-selector"
+import { SeatPreview } from "./seat-preview"
 
 export type SeatPart = "center" | "side" | "thread" | "head" | "ai"
 export type Step = "brand" | "model" | "year" | "config"

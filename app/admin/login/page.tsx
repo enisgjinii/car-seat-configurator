@@ -1,21 +1,21 @@
 "use client"
 
-import { useState } from "react"
-import { signIn } from "next-auth/react"
-import { useRouter } from "next/navigation"
-import Link from "next/link"
+import { Login as LoginIcon, Shield } from "@mui/icons-material"
 import {
+  Alert,
   Box,
   Button,
   Card,
   CardContent,
   CircularProgress,
+  Link as MuiLink,
   TextField,
   Typography,
-  Alert,
-  Link as MuiLink,
 } from "@mui/material"
-import { Shield, Login as LoginIcon } from "@mui/icons-material"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { signIn } from "next-auth/react"
+import { useState } from "react"
 
 export default function AdminLogin() {
   const router = useRouter()

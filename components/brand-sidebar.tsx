@@ -1,24 +1,25 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-import {
-  Box,
-  Typography,
-  Tabs,
-  Tab,
-  Card,
-  CardActionArea,
-  Avatar,
-  CircularProgress,
-  TextField,
-  InputAdornment,
-} from "@mui/material"
+import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
 import CheckCircleIcon from "@mui/icons-material/CheckCircle"
 import DirectionsCarIcon from "@mui/icons-material/DirectionsCar"
-import SearchIcon from "@mui/icons-material/Search"
 import EventSeatIcon from "@mui/icons-material/EventSeat"
-import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
+import SearchIcon from "@mui/icons-material/Search"
+import {
+  Avatar,
+  Box,
+  Card,
+  CardActionArea,
+  CircularProgress,
+  InputAdornment,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
+} from "@mui/material"
+import { AnimatePresence, motion } from "framer-motion"
+import { useEffect, useMemo, useState } from "react"
+
 import type { Step } from "./seat-configurator"
 
 // ... imports

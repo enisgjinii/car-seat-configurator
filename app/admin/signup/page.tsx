@@ -1,20 +1,20 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import Link from "next/link"
+import { PersonAdd } from "@mui/icons-material"
 import {
+  Alert,
   Box,
   Button,
   Card,
   CardContent,
   CircularProgress,
+  Link as MuiLink,
   TextField,
   Typography,
-  Alert,
-  Link as MuiLink,
 } from "@mui/material"
-import { PersonAdd } from "@mui/icons-material"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
 
 export default function AdminSignup() {
   const router = useRouter()

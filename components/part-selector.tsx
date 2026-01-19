@@ -1,25 +1,26 @@
 "use client"
 
-import { motion } from "framer-motion"
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome"
+import CheckIcon from "@mui/icons-material/Check"
+import DeleteIcon from "@mui/icons-material/Delete"
+import DownloadIcon from "@mui/icons-material/Download"
 import {
   Box,
-  Typography,
-  ToggleButton,
-  ToggleButtonGroup,
+  Button,
   Card,
   CardActionArea,
-  IconButton,
-  Tooltip,
-  Divider,
-  TextField,
-  Button,
   CircularProgress,
+  Divider,
+  IconButton,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Tooltip,
+  Typography,
 } from "@mui/material"
-import CheckIcon from "@mui/icons-material/Check"
-import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome"
-import DownloadIcon from "@mui/icons-material/Download"
-import DeleteIcon from "@mui/icons-material/Delete"
+import { motion } from "framer-motion"
 import { useState } from "react"
+
 import type { SeatPart } from "./seat-configurator"
 
 interface PartSelectorProps {
