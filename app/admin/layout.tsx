@@ -9,12 +9,10 @@ import ThemeRegistry, { ColorModeContext } from '@/components/ThemeRegistry/Them
 
 // MUI Imports
 import {
-  AppBar,
   Box,
   CssBaseline,
   Divider,
   Drawer,
-  IconButton,
   List,
   ListItem,
   ListItemButton,
@@ -22,9 +20,10 @@ import {
   ListItemText,
   Toolbar,
   Typography,
-  Button,
+  CircularProgress,
+  IconButton,
   useTheme,
-  CircularProgress
+  Button
 } from '@mui/material';
 import {
   Dashboard as DashboardIcon,
@@ -34,11 +33,10 @@ import {
   Logout as LogoutIcon,
   Brightness4 as Brightness4Icon,
   Brightness7 as Brightness7Icon,
-  Menu as MenuIcon,
   Shield as ShieldIcon
 } from '@mui/icons-material';
 
-const drawerWidth = 240;
+const drawerWidth = 260;
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
@@ -46,11 +44,6 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const theme = useTheme();
   const colorMode = React.useContext(ColorModeContext);
-  const [mobileOpen, setMobileOpen] = React.useState(false);
-
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen);
-  };
 
   React.useEffect(() => {
     if (status === "unauthenticated" && pathname !== "/admin/login" && pathname !== "/admin/signup") {
@@ -92,29 +85,39 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Admin Dashboard Layout
+  // Sidebar Component
   const drawer = (
-    <div>
-      <Toolbar sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', px: 2 }}>
-         <ShieldIcon sx={{ mr: 1, color: 'primary.main' }} />
-         <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 'bold' }}>
-            Admin Panel
-         </Typography>
-      </Toolbar>
-      <Divider />
-      <List>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      {/* Sidebar Header */}
+      <Box sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
+         <ShieldIcon sx={{ fontSize: 32, color: 'primary.main' }} />
+         <Box>
+            <Typography variant="h6" fontWeight="bold" sx={{ lineHeight: 1 }}>
+                Admin Panel
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+                Configurator
+            </Typography>
+         </Box>
+      </Box>
+      
+      <Divider sx={{ mb: 2 }} />
+
+      {/* Navigation Links */}
+      <List sx={{ px: 2 }}>
         {[
           { text: 'Dashboard', icon: <DashboardIcon />, href: '/admin/dashboard' },
           { text: 'Brands', icon: <CategoryIcon />, href: '/admin/brands' },
           { text: 'Models', icon: <ModelIcon />, href: '/admin/models' },
           { text: 'Years', icon: <YearIcon />, href: '/admin/years' },
         ].map((item) => (
-          <ListItem key={item.text} disablePadding>
+          <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
             <ListItemButton 
               component={Link} 
               href={item.href}
               selected={pathname.startsWith(item.href)}
               sx={{
+                borderRadius: 2,
                 '&.Mui-selected': {
                   bgcolor: 'primary.main',
                   color: 'primary.contrastText',
@@ -127,92 +130,75 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                 }
               }}
             >
-              <ListItemIcon sx={{ color: pathname.startsWith(item.href) ? 'inherit' : undefined }}>
+              <ListItemIcon sx={{ minWidth: 40, color: pathname.startsWith(item.href) ? 'inherit' : undefined }}>
                 {item.icon}
               </ListItemIcon>
-              <ListItemText primary={item.text} />
+              <ListItemText primary={item.text} primaryTypographyProps={{ fontWeight: 'medium' }} />
             </ListItemButton>
           </ListItem>
         ))}
       </List>
-      <Divider sx={{ mt: 'auto' }} />
-      <List>
-        <ListItem disablePadding>
-            <ListItemButton component={Link} href="/api/auth/signout">
-              <ListItemIcon>
-                <LogoutIcon color="error" />
-              </ListItemIcon>
-              <ListItemText primary="Sign out" primaryTypographyProps={{ color: 'error' }} />
-            </ListItemButton>
-        </ListItem>
-      </List>
-    </div>
+
+      {/* Footer Actions (Theme Toggle & Logout) */}
+      <Box sx={{ mt: 'auto', p: 2 }}>
+        <Divider sx={{ mb: 2 }} />
+        
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1, px: 1 }}>
+             <Typography variant="body2" color="text.secondary" fontWeight="medium">
+                {theme.palette.mode === 'dark' ? 'Dark Mode' : 'Light Mode'}
+             </Typography>
+             <IconButton onClick={colorMode.toggleColorMode} color="inherit" size="small">
+                {theme.palette.mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
+            </IconButton>
+        </Box>
+
+        <Button 
+            fullWidth 
+            variant="outlined" 
+            color="error"
+            startIcon={<LogoutIcon />}
+            component={Link}
+            href="/api/auth/signout"
+            sx={{ borderRadius: 2 }}
+        >
+            Sign Out
+        </Button>
+      </Box>
+    </Box>
   );
 
   return (
     <Box sx={{ display: 'flex' }}>
       <CssBaseline />
-      <AppBar
-        position="fixed"
-        sx={{
-          width: { sm: `calc(100% - ${drawerWidth}px)` },
-          ml: { sm: `${drawerWidth}px` },
-        }}
-      >
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            aria-label="open drawer"
-            edge="start"
-            onClick={handleDrawerToggle}
-            sx={{ mr: 2, display: { sm: 'none' } }}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
-            {pathname.split('/admin/')[1]?.charAt(0).toUpperCase() + pathname.split('/admin/')[1]?.slice(1) || 'Dashboard'}
-          </Typography>
-          <IconButton sx={{ ml: 1 }} onClick={colorMode.toggleColorMode} color="inherit">
-            {theme.palette.mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
-          </IconButton>
-        </Toolbar>
-      </AppBar>
+      
+      {/* Permanent Drawer (Sidebar) */}
       <Box
         component="nav"
-        sx={{ width: { sm: drawerWidth }, flexShrink: { sm: 0 } }}
-        aria-label="mailbox folders"
+        sx={{ width: { sm: 0, md: drawerWidth }, flexShrink: { md: 0 } }}
       >
-        {/* The implementation can be swapped with js to avoid SEO duplication of links. */}
-        <Drawer
-          variant="temporary"
-          open={mobileOpen}
-          onClose={handleDrawerToggle}
-          ModalProps={{
-            keepMounted: true, // Better open performance on mobile.
-          }}
-          sx={{
-            display: { xs: 'block', sm: 'none' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
-          }}
-        >
-          {drawer}
-        </Drawer>
         <Drawer
           variant="permanent"
           sx={{
-            display: { xs: 'none', sm: 'block' },
-            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },
+            display: { xs: 'none', md: 'block' },
+            '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth, borderRight: '1px solid rgba(0,0,0,0.08)' },
           }}
           open
         >
           {drawer}
         </Drawer>
       </Box>
+
+      {/* Main Content Area */}
       <Box
         component="main"
-        sx={{ flexGrow: 1, p: 3, width: { sm: `calc(100% - ${drawerWidth}px)` } }}
+        sx={{ 
+            flexGrow: 1, 
+            p: 4, 
+            width: { md: `calc(100% - ${drawerWidth}px)` },
+            minHeight: '100vh',
+            bgcolor: 'background.default'
+        }}
       >
-        <Toolbar />
         {children}
       </Box>
     </Box>

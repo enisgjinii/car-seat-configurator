@@ -12,21 +12,13 @@ import {
   IconButton,
   InputLabel,
   MenuItem,
-  Paper,
   Select,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TextField,
-  Typography,
-  LinearProgress,
-  Tooltip
+  Tooltip,
 } from '@mui/material';
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
+import { Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { toast } from 'sonner';
+import EnhancedTable from '@/components/ui/EnhancedTable';
 
 interface Model {
   id: string;
@@ -137,71 +129,46 @@ export default function ModelsPage() {
     }
   };
 
+  const columns = [
+    { id: 'name', label: 'Name', align: 'left' as const },
+    { 
+        id: 'brand_name', 
+        label: 'Brand', 
+        align: 'left' as const,
+        render: (row: Model) => row.brand_name || '-'
+    },
+    { id: 'slug', label: 'Slug', align: 'left' as const },
+    {
+        id: 'actions',
+        label: 'Actions',
+        align: 'right' as const,
+        render: (row: Model) => (
+            <>
+                <Tooltip title="Edit">
+                    <IconButton onClick={() => handleOpenDialog(row)} color="primary">
+                        <EditIcon />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip title="Delete">
+                    <IconButton onClick={() => handleDelete(row.id)} color="error">
+                        <DeleteIcon />
+                    </IconButton>
+                </Tooltip>
+            </>
+        )
+    }
+  ];
+
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" component="h1" fontWeight="bold">
-          Car Models
-        </Typography>
-        <Button 
-          variant="contained" 
-          startIcon={<AddIcon />} 
-          onClick={() => handleOpenDialog()}
-        >
-          Add Model
-        </Button>
-      </Box>
-
-      {loading ? (
-        <LinearProgress />
-      ) : (
-        <TableContainer component={Paper} elevation={2}>
-          <Table sx={{ minWidth: 650 }} aria-label="models table">
-            <TableHead>
-              <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell>Brand</TableCell>
-                <TableCell>Slug</TableCell>
-                <TableCell align="right">Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {models.length === 0 ? (
-                 <TableRow>
-                  <TableCell colSpan={4} align="center">
-                    No models found. Click "Add Model" to create one.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                models.map((model) => (
-                  <TableRow
-                    key={model.id}
-                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                  >
-                    <TableCell component="th" scope="row" sx={{ fontWeight: 'medium' }}>
-                      {model.name}
-                    </TableCell>
-                    <TableCell>{model.brand_name || '-'}</TableCell>
-                    <TableCell>{model.slug}</TableCell>
-                    <TableCell align="right">
-                      <Tooltip title="Edit">
-                        <IconButton onClick={() => handleOpenDialog(model)} color="primary">
-                          <EditIcon />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Delete">
-                        <IconButton onClick={() => handleDelete(model.id)} color="error">
-                          <DeleteIcon />
-                        </IconButton>
-                      </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
+      <EnhancedTable
+        title="Car Models"
+        data={models}
+        columns={columns}
+        onAdd={() => handleOpenDialog()}
+        searchKeys={['name', 'slug', 'brand_name' as keyof Model]}
+        isLoading={loading}
+      />
 
       <Dialog open={isDialogOpen} onClose={handleCloseDialog} fullWidth maxWidth="sm">
         <DialogTitle>{isEditing ? 'Edit Model' : 'Add New Model'}</DialogTitle>

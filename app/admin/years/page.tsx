@@ -9,20 +9,12 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TextField,
-  Typography,
-  LinearProgress,
   Tooltip
 } from '@mui/material';
-import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
+import { Delete as DeleteIcon } from '@mui/icons-material';
 import { toast } from 'sonner';
+import EnhancedTable from '@/components/ui/EnhancedTable';
 
 interface Year {
   id: string;
@@ -104,62 +96,32 @@ export default function YearsPage() {
     }
   };
 
+  const columns = [
+    { id: 'year', label: 'Year', align: 'left' as const },
+    {
+        id: 'actions',
+        label: 'Actions',
+        align: 'right' as const,
+        render: (row: Year) => (
+            <Tooltip title="Delete">
+                <IconButton onClick={() => handleDelete(row.id)} color="error">
+                    <DeleteIcon />
+                </IconButton>
+            </Tooltip>
+        )
+    }
+  ];
+
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" component="h1" fontWeight="bold">
-          Years
-        </Typography>
-        <Button 
-          variant="contained" 
-          startIcon={<AddIcon />} 
-          onClick={handleOpenDialog}
-        >
-          Add Year
-        </Button>
-      </Box>
-
-      {loading ? (
-        <LinearProgress />
-      ) : (
-        <TableContainer component={Paper} elevation={2} sx={{ maxWidth: 600 }}>
-          <Table aria-label="years table">
-            <TableHead>
-              <TableRow>
-                <TableCell>Year</TableCell>
-                <TableCell align="right">Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {years.length === 0 ? (
-                 <TableRow>
-                  <TableCell colSpan={2} align="center">
-                    No years found. Click "Add Year" to create one.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                years.map((item) => (
-                  <TableRow
-                    key={item.id}
-                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                  >
-                    <TableCell component="th" scope="row" sx={{ fontWeight: 'medium' }}>
-                      {item.year}
-                    </TableCell>
-                    <TableCell align="right">
-                      <Tooltip title="Delete">
-                        <IconButton onClick={() => handleDelete(item.id)} color="error">
-                          <DeleteIcon />
-                        </IconButton>
-                      </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
+      <EnhancedTable
+        title="Years"
+        data={years}
+        columns={columns}
+        onAdd={handleOpenDialog}
+        searchKeys={['year' as keyof Year]} // EnhancedTable handles converting toString for search logic
+        isLoading={loading}
+      />
 
       <Dialog open={isDialogOpen} onClose={handleCloseDialog} fullWidth maxWidth="xs">
         <DialogTitle>Add New Year</DialogTitle>

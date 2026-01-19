@@ -1,31 +1,21 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
 import {
   Box,
   Button,
-  Card,
-  CardContent,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   IconButton,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   TextField,
-  Typography,
-  LinearProgress,
   Tooltip
 } from '@mui/material';
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Refresh as RefreshIcon } from '@mui/icons-material';
+import { Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
 import { toast } from 'sonner';
+import EnhancedTable from '@/components/ui/EnhancedTable';
+import ImageUrlInput from '@/components/ui/ImageUrlInput';
 
 interface Brand {
   id: string;
@@ -35,7 +25,6 @@ interface Brand {
 }
 
 export default function BrandsPage() {
-  const { data: session } = useSession();
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -107,93 +96,67 @@ export default function BrandsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this brand?')) return;
+    // Logic: Cascading delete warning
+    if (!confirm('WARNING: Deleting this brand will also delete ALL associated Models.\n\nAre you sure you want to continue?')) return;
 
     try {
       const res = await fetch(`/api/brands/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete');
       
-      toast.success('Brand deleted');
+      toast.success('Brand and associated models deleted');
       fetchBrands();
     } catch (error) {
       toast.error('Error deleting brand');
     }
   };
 
+  const columns = [
+    { id: 'name', label: 'Name', align: 'left' as const },
+    { id: 'slug', label: 'Slug', align: 'left' as const },
+    { 
+        id: 'image_url', 
+        label: 'Image', 
+        align: 'left' as const,
+        render: (row: Brand) => row.image_url ? (
+            <Box 
+                component="img" 
+                src={row.image_url} 
+                alt={row.name}
+                sx={{ width: 40, height: 40, objectFit: 'contain', borderRadius: 1, bgcolor: 'background.paper', border: 1, borderColor: 'divider' }}
+            />
+        ) : '-'
+    },
+    {
+        id: 'actions',
+        label: 'Actions',
+        align: 'right' as const,
+        render: (row: Brand) => (
+            <>
+                <Tooltip title="Edit">
+                <IconButton onClick={() => handleOpenDialog(row)} color="primary">
+                    <EditIcon />
+                </IconButton>
+                </Tooltip>
+                <Tooltip title="Delete">
+                <IconButton onClick={() => handleDelete(row.id)} color="error">
+                    <DeleteIcon />
+                </IconButton>
+                </Tooltip>
+            </>
+        )
+    }
+  ];
+
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" component="h1" fontWeight="bold">
-          Brands
-        </Typography>
-        <Button 
-          variant="contained" 
-          startIcon={<AddIcon />} 
-          onClick={() => handleOpenDialog()}
-        >
-          Add Brand
-        </Button>
-      </Box>
-
-      {loading ? (
-        <LinearProgress />
-      ) : (
-        <TableContainer component={Paper} elevation={2}>
-          <Table sx={{ minWidth: 650 }} aria-label="brands table">
-            <TableHead>
-              <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell>Slug</TableCell>
-                <TableCell>Image URL</TableCell>
-                <TableCell align="right">Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {brands.length === 0 ? (
-                 <TableRow>
-                  <TableCell colSpan={4} align="center">
-                    No brands found. Click "Add Brand" to create one.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                brands.map((brand) => (
-                  <TableRow
-                    key={brand.id}
-                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                  >
-                    <TableCell component="th" scope="row" sx={{ fontWeight: 'medium' }}>
-                      {brand.name}
-                    </TableCell>
-                    <TableCell>{brand.slug}</TableCell>
-                    <TableCell>
-                      {brand.image_url ? (
-                        <Box 
-                            component="img" 
-                            src={brand.image_url} 
-                            alt={brand.name}
-                            sx={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 1 }}
-                        />
-                      ) : '-'}
-                    </TableCell>
-                    <TableCell align="right">
-                      <Tooltip title="Edit">
-                        <IconButton onClick={() => handleOpenDialog(brand)} color="primary">
-                          <EditIcon />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Delete">
-                        <IconButton onClick={() => handleDelete(brand.id)} color="error">
-                          <DeleteIcon />
-                        </IconButton>
-                      </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
+      <EnhancedTable
+        title="Brands"
+        data={brands}
+        columns={columns}
+        onAdd={() => handleOpenDialog()}
+        searchKeys={['name', 'slug']}
+        isLoading={loading}
+      />
 
       <Dialog open={isDialogOpen} onClose={handleCloseDialog} fullWidth maxWidth="sm">
         <DialogTitle>{isEditing ? 'Edit Brand' : 'Add New Brand'}</DialogTitle>
@@ -218,12 +181,10 @@ export default function BrandsPage() {
                 onChange={(e) => setCurrentBrand({ ...currentBrand, slug: e.target.value })}
                 helperText="Unique identifier for URL (e.g. bmw, mercedes-benz)"
               />
-              <TextField
-                label="Image URL"
-                type="url"
-                fullWidth
+              <ImageUrlInput 
                 value={currentBrand.image_url || ''}
-                onChange={(e) => setCurrentBrand({ ...currentBrand, image_url: e.target.value })}
+                onChange={(val) => setCurrentBrand({ ...currentBrand, image_url: val })}
+                searchQuery={currentBrand.name} // Pass name to pre-fill search
               />
             </Box>
           </DialogContent>
