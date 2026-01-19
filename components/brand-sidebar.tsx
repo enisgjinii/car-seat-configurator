@@ -17,13 +17,18 @@ import {
 import CheckCircleIcon from "@mui/icons-material/CheckCircle"
 import DirectionsCarIcon from "@mui/icons-material/DirectionsCar"
 import SearchIcon from "@mui/icons-material/Search"
+import EventSeatIcon from '@mui/icons-material/EventSeat';
+import AirlineSeatReclineExtraIcon from '@mui/icons-material/AirlineSeatReclineExtra';
 import type { Step } from "./seat-configurator"
+
+// ... imports
 
 interface BrandSidebarProps {
   selectedBrand: string | null
   onBrandSelect: (brand: string) => void
   onModelSelect: (model: string) => void
   onYearSelect: (year: string) => void
+  onConfigSelect: (config: string) => void
   activeStep: Step
   setActiveStep: (step: Step) => void
 }
@@ -42,6 +47,7 @@ const steps: { id: Step; label: string }[] = [
   { id: "brand", label: "Brand" },
   { id: "model", label: "Model" },
   { id: "year", label: "Year" },
+  { id: "config", label: "Config" },
 ]
 
 // Priority car brands to show first
@@ -67,7 +73,13 @@ const toTitleCase = (str: string) => {
   )
 }
 
-export function BrandSidebar({ selectedBrand, onBrandSelect, onModelSelect, onYearSelect, activeStep, setActiveStep }: BrandSidebarProps) {
+const SEAT_CONFIGS = [
+  { id: "standard", label: "Standard (2 Seats)", icon: <EventSeatIcon /> },
+  { id: "double_cab", label: "Double Cab (5 Seats)", icon: <AirlineSeatReclineExtraIcon /> },
+  { id: "split_bench", label: "Split Bench", icon: <EventSeatIcon /> }, // Placeholder icon
+];
+
+export function BrandSidebar({ selectedBrand, onBrandSelect, onModelSelect, onYearSelect, onConfigSelect, activeStep, setActiveStep }: BrandSidebarProps) {
   const [makes, setMakes] = useState<Make[]>([])
   const [models, setModels] = useState<Model[]>([])
   const [loading, setLoading] = useState(false)
@@ -172,10 +184,10 @@ export function BrandSidebar({ selectedBrand, onBrandSelect, onModelSelect, onYe
   }, [makes, search, failedLogos])
 
   return (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", bgcolor: "background.paper" }}>
+    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", bgcolor: "background.paper", pt: { xs: 7, sm: 8 } }}>
       <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
-        <Tabs value={stepIndex} onChange={(_, val) => setActiveStep(steps[val].id)} variant="fullWidth">
-          {steps.map((step, idx) => (
+        <Tabs value={stepIndex > 2 ? 2 : stepIndex} onChange={(_, val) => setActiveStep(steps[val].id)} variant="fullWidth">
+          {steps.filter(s => s.id !== 'config').map((step, idx) => (
             <Tab key={step.id} label={step.label} icon={idx < stepIndex ? <CheckCircleIcon sx={{ fontSize: 16 }} /> : undefined} iconPosition="start" />
           ))}
         </Tabs>
@@ -281,6 +293,22 @@ export function BrandSidebar({ selectedBrand, onBrandSelect, onModelSelect, onYe
                 <Card variant="outlined">
                   <CardActionArea onClick={() => { onYearSelect(year.toString()); setSearch("") }} sx={{ p: 1.5, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40 }}>
                     <Typography variant="body2" fontWeight={600}>{year}</Typography>
+                  </CardActionArea>
+                </Card>
+              </motion.div>
+            ))}
+
+            {activeStep === "config" && SEAT_CONFIGS.map((config) => (
+              <motion.div key={config.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                <Card variant="outlined" sx={{ height: '100%' }}>
+                  <CardActionArea 
+                    onClick={() => onConfigSelect(config.id)} 
+                    sx={{ p: 2, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: '100%', gap: 1 }}
+                  >
+                    <Box sx={{ p: 1, bgcolor: 'action.hover', borderRadius: '50%' }}>
+                        {config.icon}
+                    </Box>
+                    <Typography variant="caption" fontWeight={600} textAlign="center">{config.label}</Typography>
                   </CardActionArea>
                 </Card>
               </motion.div>

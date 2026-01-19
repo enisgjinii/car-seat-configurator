@@ -24,7 +24,7 @@ import { PartSelector } from "./part-selector"
 import { useThemeMode } from "./mui-provider"
 
 export type SeatPart = "center" | "side" | "thread" | "head" | "ai"
-export type Step = "brand" | "model" | "year"
+export type Step = "brand" | "model" | "year" | "config"
 
 export interface ColorOption {
   id: string
@@ -41,6 +41,7 @@ export default function SeatConfigurator() {
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null)
   const [selectedModel, setSelectedModel] = useState<string | null>(null)
   const [selectedYear, setSelectedYear] = useState<string | null>(null)
+  const [selectedConfig, setSelectedConfig] = useState<string | null>(null)
   const [activeStep, setActiveStep] = useState<Step>("brand")
   const [activePart, setActivePart] = useState<SeatPart>("center")
   const [partColors, setPartColors] = useState({
@@ -57,23 +58,32 @@ export default function SeatConfigurator() {
     setSelectedBrand(brand)
     setSelectedModel(null)
     setSelectedYear(null)
+    setSelectedConfig(null)
     setActiveStep("model")
     setShowBrandSidebar(false)
   }
 
   const handleModelSelect = (model: string) => {
     setSelectedModel(model)
+    setSelectedConfig(null) 
+    // Usually invalidates year too, but logic here implies purely sequential forward progress
   }
 
   const handleYearSelect = (year: string) => {
     setSelectedYear(year)
+    setActiveStep("config")
+  }
+
+  const handleConfigSelect = (config: string) => {
+    setSelectedConfig(config)
+    setShowBrandSidebar(false)
   }
 
   const handlePartColorChange = (part: SeatPart, color: string) => {
     setPartColors((prev) => ({ ...prev, [part]: color }))
   }
 
-  const isSelectionComplete = !!selectedBrand && !!selectedModel && !!selectedYear
+  const isSelectionComplete = !!selectedBrand && !!selectedModel && !!selectedYear && !!selectedConfig
 
   const sidebarWidth = isTablet ? 280 : 320
   const partSelectorWidth = isTablet ? 260 : 300
@@ -81,23 +91,25 @@ export default function SeatConfigurator() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden", bgcolor: "background.default" }}>
       {/* App Bar */}
+      {/* App Bar */}
       <AppBar 
-        position="static" 
+        position="absolute" 
         elevation={0}
         sx={{ 
-          bgcolor: "background.paper",
-          borderBottom: 1,
-          borderColor: "divider",
+          bgcolor: "transparent",
+          borderBottom: 0,
+          zIndex: (theme) => theme.zIndex.drawer + 1,
+          pointerEvents: "none", // Let clicks pass through empty areas
         }}
       >
         <Toolbar sx={{ justifyContent: "space-between", minHeight: { xs: 56, sm: 64 } }}>
           {/* Left: Menu (mobile) or Logo */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2, pointerEvents: "auto" }}>
             {isMobile && (
               <IconButton
                 onClick={() => setShowBrandSidebar(true)}
                 size="small"
-                sx={{ color: "text.primary" }}
+                sx={{ color: "text.primary", bgcolor: "rgba(255,255,255,0.1)", backdropFilter: "blur(4px)" }}
               >
                 <MenuIcon />
               </IconButton>
@@ -108,24 +120,20 @@ export default function SeatConfigurator() {
                 fontWeight: 700, 
                 color: "text.primary",
                 fontSize: { xs: "1rem", sm: "1.25rem" },
+                textShadow: "0 2px 4px rgba(0,0,0,0.1)", // Better visibility on transparent bg
               }}
             >
               SeatConfig
             </Typography>
           </Box>
 
-          {/* Right: Theme toggle + Palette (mobile) */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Tooltip title={mode === "light" ? "Dark mode" : "Light mode"}>
-              <IconButton onClick={toggleTheme} size="small" sx={{ color: "text.primary" }}>
-                {mode === "light" ? <DarkModeIcon /> : <LightModeIcon />}
-              </IconButton>
-            </Tooltip>
+          {/* Right: Palette (mobile only, theme toggle removed) */}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, pointerEvents: "auto" }}>
             {isMobile && isSelectionComplete && (
               <IconButton
                 onClick={() => setShowPartSelector(true)}
                 size="small"
-                sx={{ color: "text.primary" }}
+                sx={{ color: "text.primary", bgcolor: "rgba(255,255,255,0.1)", backdropFilter: "blur(4px)" }}
               >
                 <PaletteIcon />
               </IconButton>
@@ -157,6 +165,7 @@ export default function SeatConfigurator() {
                 onBrandSelect={handleBrandSelect}
                 onModelSelect={handleModelSelect}
                 onYearSelect={handleYearSelect}
+                onConfigSelect={handleConfigSelect}
                 activeStep={activeStep}
                 setActiveStep={setActiveStep}
               />
@@ -188,6 +197,7 @@ export default function SeatConfigurator() {
             onBrandSelect={handleBrandSelect}
             onModelSelect={handleModelSelect}
             onYearSelect={handleYearSelect}
+            onConfigSelect={handleConfigSelect}
             activeStep={activeStep}
             setActiveStep={setActiveStep}
           />
@@ -206,6 +216,7 @@ export default function SeatConfigurator() {
             bgcolor: mode === "light" ? "#f0f0f0" : "#0a0a0a",
             minWidth: 0,
             position: "relative",
+            pt: { xs: 7, sm: 8 }, // Add padding top for absolute header
           }}
         >
           <SeatPreview partColors={partColors} activePart={activePart} />
