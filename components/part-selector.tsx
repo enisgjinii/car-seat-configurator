@@ -54,58 +54,6 @@ const parts: { id: SeatPart; label: string; description: string }[] = [
 export function PartSelector({ activePart, setActivePart, partColors, onColorChange }: PartSelectorProps) {
   return (
     <Box sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden", bgcolor: "background.paper" }}>
-      {/* Part Preview Cards */}
-      <Box sx={{ p: 2, flex: 1, overflow: "auto" }}>
-        <Typography variant="caption" color="text.secondary" fontWeight={500} sx={{ mb: 1.5, display: "block" }}>
-          PART COLORS
-        </Typography>
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-          {parts.map((part) => (
-            <motion.div
-              key={part.id}
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.99 }}
-            >
-              <Card
-                elevation={activePart === part.id ? 2 : 0}
-                sx={{
-                  border: 1,
-                  borderColor: activePart === part.id ? "primary.main" : "divider",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                <CardActionArea
-                  onClick={() => setActivePart(part.id)}
-                  sx={{ p: 1.5, display: "flex", alignItems: "center", gap: 1.5 }}
-                >
-                  <Box
-                    sx={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 1,
-                      bgcolor: partColors[part.id],
-                      border: 1,
-                      borderColor: "divider",
-                      flexShrink: 0,
-                    }}
-                  />
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="body2" fontWeight={600} color="text.primary">
-                      {part.label}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {part.description}
-                    </Typography>
-                  </Box>
-                </CardActionArea>
-              </Card>
-            </motion.div>
-          ))}
-        </Box>
-      </Box>
-
-      <Divider />
-
       {/* Color Picker */}
       <Box sx={{ p: 2 }}>
         <Typography variant="caption" color="text.secondary" fontWeight={500} sx={{ mb: 1.5, display: "block" }}>
@@ -115,7 +63,7 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
           sx={{
             display: "grid",
             gridTemplateColumns: "repeat(4, 1fr)",
-            gap: 0.75,
+            gap: 1.5,
           }}
         >
           {colorOptions.map((option) => (
@@ -123,12 +71,12 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
               <IconButton
                 onClick={() => onColorChange(activePart, option.color)}
                 sx={{
-                  width: 40,
-                  height: 40,
+                  width: 48,
+                  height: 48,
                   bgcolor: option.color,
                   border: 2,
                   borderColor: partColors[activePart] === option.color ? "primary.main" : "divider",
-                  borderRadius: 1,
+                  borderRadius: 1.5,
                   transition: "all 0.15s ease",
                   "&:hover": {
                     bgcolor: option.color,
@@ -139,9 +87,9 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
                 {partColors[activePart] === option.color && (
                   <CheckIcon 
                     sx={{ 
-                      fontSize: 18,
+                      fontSize: 24,
                       color: option.color === "#1a1a1a" || option.color === "#36454f" || option.color === "#800020" || option.color === "#8b0000" || option.color === "#1e3a5f" ? "white" : "black",
-                      opacity: 0.7,
+                      opacity: 0.9,
                     }} 
                   />
                 )}
@@ -150,7 +98,6 @@ export function PartSelector({ activePart, setActivePart, partColors, onColorCha
           ))}
         </Box>
       </Box>
-
     </Box>
   )
 }
