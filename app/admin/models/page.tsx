@@ -1,21 +1,38 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Trash2, Edit, Plus } from "lucide-react";
-import { toast } from "sonner";
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControl,
+  IconButton,
+  InputLabel,
+  MenuItem,
+  Paper,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+  LinearProgress,
+  Tooltip
+} from '@mui/material';
+import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
+import { toast } from 'sonner';
 
 interface Model {
   id: string;
-  brand_id: string;
   name: string;
   slug: string;
+  brand_id: string;
   brand_name?: string;
 }
 
@@ -28,11 +45,10 @@ export default function ModelsPage() {
   const [models, setModels] = useState<Model[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(false);
-  const [editingModel, setEditingModel] = useState<Model | null>(null);
-
-  // Form State
-  const [formData, setFormData] = useState({ brand_id: '', name: '', slug: '' });
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [currentModel, setCurrentModel] = useState<Partial<Model>>({});
+  const [isEditing, setIsEditing] = useState(false);
+  const [formLoading, setFormLoading] = useState(false);
 
   useEffect(() => {
     fetchModels();
@@ -43,9 +59,11 @@ export default function ModelsPage() {
     try {
       const res = await fetch('/api/models');
       const data = await res.json();
-      if (Array.isArray(data)) setModels(data);
+      if (res.ok) {
+        setModels(data);
+      }
     } catch (error) {
-      toast.error("Failed to load models");
+      toast.error('Failed to load models');
     } finally {
       setLoading(false);
     }
@@ -55,160 +73,184 @@ export default function ModelsPage() {
     try {
       const res = await fetch('/api/brands');
       const data = await res.json();
-      if (Array.isArray(data)) setBrands(data);
-    } catch (error) {}
+      if (res.ok) {
+        setBrands(data);
+      }
+    } catch (error) {
+      toast.error('Failed to load brands');
+    }
+  };
+
+  const handleOpenDialog = (model?: Model) => {
+    if (model) {
+      setCurrentModel(model);
+      setIsEditing(true);
+    } else {
+      setCurrentModel({ name: '', slug: '', brand_id: '' });
+      setIsEditing(false);
+    }
+    setIsDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setCurrentModel({});
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormLoading(true);
+
     try {
-      const url = editingModel ? `/api/models/${editingModel.id}` : '/api/models';
-      const method = editingModel ? 'PUT' : 'POST';
+      const url = isEditing ? `/api/models/${currentModel.id}` : '/api/models';
+      const method = isEditing ? 'PUT' : 'POST';
 
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(currentModel),
       });
 
-      if (!res.ok) throw new Error('Failed to save');
+      if (!res.ok) throw new Error('Failed to save model');
 
-      toast.success(editingModel ? "Model updated" : "Model created");
-      setOpen(false);
-      resetForm();
+      toast.success(`Model ${isEditing ? 'updated' : 'created'} successfully`);
       fetchModels();
+      handleCloseDialog();
     } catch (error) {
-      toast.error("An error occurred");
+      toast.error('Error saving model');
+    } finally {
+      setFormLoading(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure?")) return;
+    if (!confirm('Are you sure you want to delete this model?')) return;
+
     try {
       const res = await fetch(`/api/models/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete');
-      toast.success("Model deleted");
+      
+      toast.success('Model deleted');
       fetchModels();
     } catch (error) {
-      toast.error("Failed to delete model");
+      toast.error('Error deleting model');
     }
   };
 
-  const resetForm = () => {
-    setEditingModel(null);
-    setFormData({ brand_id: '', name: '', slug: '' });
-  };
-
-  const openEdit = (model: Model) => {
-    setEditingModel(model);
-    setFormData({ 
-        brand_id: model.brand_id,
-        name: model.name, 
-        slug: model.slug 
-    });
-    setOpen(true);
-  };
-
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Models</h1>
-        <Dialog open={open} onOpenChange={(val: boolean) => {
-            if(!val) resetForm();
-            setOpen(val);
-        }}>
-          <DialogTrigger asChild>
-            <Button><Plus className="mr-2 h-4 w-4" /> Add Model</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{editingModel ? "Edit Model" : "Add New Model"}</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid gap-2">
-                <Label htmlFor="brand">Brand</Label>
-                <Select 
-                  value={formData.brand_id} 
-                  onValueChange={(val: string) => setFormData({...formData, brand_id: val})}
-                  required
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a brand" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {brands.map((brand) => (
-                      <SelectItem key={brand.id} value={brand.id}>{brand.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="name">Name</Label>
-                <Input 
-                  id="name" 
-                  value={formData.name} 
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, name: e.target.value})} 
-                  required 
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="slug">Slug</Label>
-                <Input 
-                  id="slug" 
-                  value={formData.slug} 
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, slug: e.target.value})} 
-                  required 
-                />
-              </div>
-              <DialogFooter>
-                <Button type="submit">Save</Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
+    <Box>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Typography variant="h4" component="h1" fontWeight="bold">
+          Car Models
+        </Typography>
+        <Button 
+          variant="contained" 
+          startIcon={<AddIcon />} 
+          onClick={() => handleOpenDialog()}
+        >
+          Add Model
+        </Button>
+      </Box>
 
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
+      {loading ? (
+        <LinearProgress />
+      ) : (
+        <TableContainer component={Paper} elevation={2}>
+          <Table sx={{ minWidth: 650 }} aria-label="models table">
+            <TableHead>
               <TableRow>
-                <TableHead>Brand</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Slug</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableCell>Name</TableCell>
+                <TableCell>Brand</TableCell>
+                <TableCell>Slug</TableCell>
+                <TableCell align="right">Actions</TableCell>
               </TableRow>
-            </TableHeader>
+            </TableHead>
             <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center h-24">Loading...</TableCell>
-                </TableRow>
-              ) : models.length === 0 ? (
-                <TableRow>
-                    <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">No models found.</TableCell>
+              {models.length === 0 ? (
+                 <TableRow>
+                  <TableCell colSpan={4} align="center">
+                    No models found. Click "Add Model" to create one.
+                  </TableCell>
                 </TableRow>
               ) : (
                 models.map((model) => (
-                  <TableRow key={model.id}>
-                    <TableCell className="font-medium text-muted-foreground">{model.brand_name || 'Unknown'}</TableCell>
-                    <TableCell className="font-medium">{model.name}</TableCell>
+                  <TableRow
+                    key={model.id}
+                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+                  >
+                    <TableCell component="th" scope="row" sx={{ fontWeight: 'medium' }}>
+                      {model.name}
+                    </TableCell>
+                    <TableCell>{model.brand_name || '-'}</TableCell>
                     <TableCell>{model.slug}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(model)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(model.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                    <TableCell align="right">
+                      <Tooltip title="Edit">
+                        <IconButton onClick={() => handleOpenDialog(model)} color="primary">
+                          <EditIcon />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Delete">
+                        <IconButton onClick={() => handleDelete(model.id)} color="error">
+                          <DeleteIcon />
+                        </IconButton>
+                      </Tooltip>
                     </TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
-    </div>
+        </TableContainer>
+      )}
+
+      <Dialog open={isDialogOpen} onClose={handleCloseDialog} fullWidth maxWidth="sm">
+        <DialogTitle>{isEditing ? 'Edit Model' : 'Add New Model'}</DialogTitle>
+        <form onSubmit={handleSubmit}>
+          <DialogContent>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+              <FormControl fullWidth required>
+                <InputLabel id="brand-select-label">Brand</InputLabel>
+                <Select
+                  labelId="brand-select-label"
+                  id="brand-select"
+                  value={currentModel.brand_id || ''}
+                  label="Brand"
+                  onChange={(e) => setCurrentModel({ ...currentModel, brand_id: e.target.value })}
+                >
+                  {brands.map((brand) => (
+                    <MenuItem key={brand.id} value={brand.id}>
+                      {brand.name}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <TextField
+                label="Name"
+                type="text"
+                fullWidth
+                required
+                value={currentModel.name || ''}
+                onChange={(e) => setCurrentModel({ ...currentModel, name: e.target.value })}
+              />
+              <TextField
+                label="Slug"
+                type="text"
+                fullWidth
+                required
+                value={currentModel.slug || ''}
+                onChange={(e) => setCurrentModel({ ...currentModel, slug: e.target.value })}
+                helperText="Unique identifier (e.g. 3-series, c-class)"
+              />
+            </Box>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={handleCloseDialog} color="inherit">Cancel</Button>
+            <Button type="submit" variant="contained" disabled={formLoading}>
+              {formLoading ? 'Saving...' : 'Save'}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+    </Box>
   );
 }

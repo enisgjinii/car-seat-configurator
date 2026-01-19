@@ -3,21 +3,31 @@
 import { useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { toast } from "sonner"; // Assuming sonner is installed as per package.json
+import Link from 'next/link';
+import {
+  Box,
+  Button,
+  Card,
+  CardContent,
+  CircularProgress,
+  TextField,
+  Typography,
+  Alert,
+  Link as MuiLink
+} from '@mui/material';
+import { Shield, Login as LoginIcon } from '@mui/icons-material';
 
 export default function AdminLogin() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
 
     try {
       const result = await signIn('credentials', {
@@ -27,56 +37,79 @@ export default function AdminLogin() {
       });
 
       if (result?.error) {
-        toast.error("Invalid credentials");
+        setError("Invalid credentials");
       } else {
         router.push('/admin/dashboard');
         router.refresh();
       }
-    } catch (error) {
-      toast.error("An error occurred. Please try again.");
+    } catch (err) {
+      setError("An error occurred. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle className="text-2xl">Admin Login</CardTitle>
-        <CardDescription>
-          Enter your email and password below to login to your account.
-        </CardDescription>
-      </CardHeader>
-      <form onSubmit={handleSubmit}>
-        <CardContent className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="admin@example.com"
-              required
-              value={email}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-            />
-          </div>
-        </CardContent>
-        <CardFooter>
-          <Button className="w-full" type="submit" disabled={loading}>
+    <Card sx={{ maxWidth: 400, width: '100%', mx: 'auto', p: 2 }}>
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ p: 1.5, bgcolor: 'primary.main', borderRadius: '50%', display: 'flex' }}>
+          <Shield sx={{ color: 'primary.contrastText', fontSize: 32 }} />
+        </Box>
+        
+        <Box sx={{ textAlign: 'center', mb: 1 }}>
+          <Typography variant="h5" component="h1" fontWeight="bold">
+            Welcome Back
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Sign in to access the admin dashboard
+          </Typography>
+        </Box>
+
+        {error && (
+          <Alert severity="error" sx={{ width: '100%' }}>
+            {error}
+          </Alert>
+        )}
+
+        <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          <TextField
+            label="Email"
+            type="email"
+            fullWidth
+            required
+            autoFocus
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          
+          <TextField
+            label="Password"
+            type="password"
+            fullWidth
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <Button 
+            type="submit" 
+            variant="contained" 
+            fullWidth 
+            size="large"
+            disabled={loading}
+            startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <LoginIcon />}
+          >
             {loading ? "Signing in..." : "Sign in"}
           </Button>
-        </CardFooter>
-      </form>
+
+          <Typography variant="body2" align="center" color="text.secondary">
+            Don&apos;t have an account?{' '}
+            <MuiLink component={Link} href="/admin/signup" underline="hover" fontWeight="medium">
+              Create Account
+            </MuiLink>
+          </Typography>
+        </Box>
+      </CardContent>
     </Card>
   );
 }

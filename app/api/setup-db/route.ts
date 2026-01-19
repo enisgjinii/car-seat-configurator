@@ -4,6 +4,9 @@ import bcrypt from 'bcryptjs';
 
 export async function GET() {
   try {
+    // 0. Enable UUID extension
+    await sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`;
+
     // 1. Create Users Table
     await sql`
       CREATE TABLE IF NOT EXISTS users (

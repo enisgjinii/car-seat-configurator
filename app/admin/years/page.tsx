@@ -1,14 +1,28 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Trash2, Plus } from "lucide-react";
-import { toast } from "sonner";
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+  LinearProgress,
+  Tooltip
+} from '@mui/material';
+import { Add as AddIcon, Delete as DeleteIcon } from '@mui/icons-material';
+import { toast } from 'sonner';
 
 interface Year {
   id: string;
@@ -18,8 +32,9 @@ interface Year {
 export default function YearsPage() {
   const [years, setYears] = useState<Year[]>([]);
   const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(false);
-  const [formData, setFormData] = useState({ year: '' });
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newYear, setNewYear] = useState('');
+  const [formLoading, setFormLoading] = useState(false);
 
   useEffect(() => {
     fetchYears();
@@ -29,111 +44,148 @@ export default function YearsPage() {
     try {
       const res = await fetch('/api/years');
       const data = await res.json();
-      if (Array.isArray(data)) setYears(data);
+      if (res.ok) {
+        setYears(data);
+      }
     } catch (error) {
-      toast.error("Failed to load years");
+      toast.error('Failed to load years');
     } finally {
       setLoading(false);
     }
   };
 
+  const handleOpenDialog = () => {
+    setNewYear('');
+    setIsDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setNewYear('');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormLoading(true);
+
     try {
       const res = await fetch('/api/years', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ year: parseInt(newYear) }),
       });
 
-      if (!res.ok) throw new Error('Failed to save');
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to add year');
+      }
 
-      toast.success("Year added");
-      setOpen(false);
-      setFormData({ year: '' });
+      toast.success('Year added successfully');
       fetchYears();
+      handleCloseDialog();
     } catch (error) {
-      toast.error("An error occurred");
+      toast.error((error as Error).message);
+    } finally {
+      setFormLoading(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure?")) return;
+    if (!confirm('Are you sure you want to delete this year?')) return;
+
     try {
       const res = await fetch(`/api/years/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete');
-      toast.success("Year deleted");
+      
+      toast.success('Year deleted');
       fetchYears();
     } catch (error) {
-      toast.error("Failed to delete year");
+      toast.error('Error deleting year');
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Years</h1>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button><Plus className="mr-2 h-4 w-4" /> Add Year</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add New Year</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid gap-2">
-                <Label htmlFor="year">Year</Label>
-                <Input
-                  id="year"
-                  type="number"
-                  value={formData.year}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({year: e.target.value})}
-                  required
-                />
-              </div>
-              <DialogFooter>
-                <Button type="submit">Save</Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
+    <Box>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Typography variant="h4" component="h1" fontWeight="bold">
+          Years
+        </Typography>
+        <Button 
+          variant="contained" 
+          startIcon={<AddIcon />} 
+          onClick={handleOpenDialog}
+        >
+          Add Year
+        </Button>
+      </Box>
 
-      <Card className="max-w-md">
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
+      {loading ? (
+        <LinearProgress />
+      ) : (
+        <TableContainer component={Paper} elevation={2} sx={{ maxWidth: 600 }}>
+          <Table aria-label="years table">
+            <TableHead>
               <TableRow>
-                <TableHead>Year</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableCell>Year</TableCell>
+                <TableCell align="right">Actions</TableCell>
               </TableRow>
-            </TableHeader>
+            </TableHead>
             <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={2} className="text-center h-24">Loading...</TableCell>
-                </TableRow>
-              ) : years.length === 0 ? (
-                <TableRow>
-                    <TableCell colSpan={2} className="text-center h-24 text-muted-foreground">No years found.</TableCell>
+              {years.length === 0 ? (
+                 <TableRow>
+                  <TableCell colSpan={2} align="center">
+                    No years found. Click "Add Year" to create one.
+                  </TableCell>
                 </TableRow>
               ) : (
-                years.map((year) => (
-                  <TableRow key={year.id}>
-                    <TableCell className="font-medium">{year.year}</TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(year.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                years.map((item) => (
+                  <TableRow
+                    key={item.id}
+                    sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
+                  >
+                    <TableCell component="th" scope="row" sx={{ fontWeight: 'medium' }}>
+                      {item.year}
+                    </TableCell>
+                    <TableCell align="right">
+                      <Tooltip title="Delete">
+                        <IconButton onClick={() => handleDelete(item.id)} color="error">
+                          <DeleteIcon />
+                        </IconButton>
+                      </Tooltip>
                     </TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
-    </div>
+        </TableContainer>
+      )}
+
+      <Dialog open={isDialogOpen} onClose={handleCloseDialog} fullWidth maxWidth="xs">
+        <DialogTitle>Add New Year</DialogTitle>
+        <form onSubmit={handleSubmit}>
+          <DialogContent>
+            <Box sx={{ pt: 1 }}>
+              <TextField
+                autoFocus
+                label="Year"
+                type="number"
+                fullWidth
+                required
+                value={newYear}
+                onChange={(e) => setNewYear(e.target.value)}
+                placeholder="2024"
+              />
+            </Box>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={handleCloseDialog} color="inherit">Cancel</Button>
+            <Button type="submit" variant="contained" disabled={formLoading}>
+              {formLoading ? 'Saving...' : 'Save'}
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+    </Box>
   );
 }
