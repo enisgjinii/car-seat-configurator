@@ -72,7 +72,7 @@ export async function POST(req: Request) {
         // If we got here, it worked
         break
       } catch (err) {
-        console.warn(`Model ${modelName} failed:`, err)
+        console.log(`Note: Model ${modelName} not available, trying next one...`)
         generationError = err
         continue
       }
