@@ -40,7 +40,7 @@ export default function YearsPage() {
       if (res.ok) {
         setYears(data)
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to load years")
     } finally {
       setLoading(false)
@@ -65,7 +65,7 @@ export default function YearsPage() {
       const res = await fetch("/api/years", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ year: parseInt(newYear) }),
+        body: JSON.stringify({ year: Number.parseInt(newYear) }),
       })
 
       if (!res.ok) {
@@ -92,7 +92,7 @@ export default function YearsPage() {
 
       toast.success("Year deleted")
       fetchYears()
-    } catch (error) {
+    } catch {
       toast.error("Error deleting year")
     }
   }

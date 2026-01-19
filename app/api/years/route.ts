@@ -23,13 +23,13 @@ export async function POST(req: Request) {
     const { year } = await req.json()
 
     // Simple validation
-    if (!year || isNaN(parseInt(year))) {
+    if (!year || Number.isNaN(Number(year))) {
       return NextResponse.json({ error: "Year is required and must be a number" }, { status: 400 })
     }
 
     const { rows } = await sql`
       INSERT INTO years (year)
-      VALUES (${parseInt(year)})
+      VALUES (${Number.parseInt(year)})
       RETURNING *;
     `
     return NextResponse.json(rows[0])

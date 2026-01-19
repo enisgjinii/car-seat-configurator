@@ -20,7 +20,7 @@ export default function AdminDashboard() {
       <div className="grid gap-4 md:grid-cols-3">
         {stats.map((stat) => (
           <Link href={stat.href} key={stat.label}>
-            <Card className="hover:bg-muted/50 transition-colors cursor-pointer h-full">
+            <Card className="hover:bg-muted/50 h-full cursor-pointer transition-colors">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
                 <stat.icon className={`h-4 w-4 ${stat.color}`} />

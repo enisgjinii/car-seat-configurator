@@ -40,7 +40,7 @@ export async function POST(req: Request) {
           return NextResponse.json({ image: `data:image/png;base64,${imageBase64}` })
         }
       }
-    } catch (e) {
+    } catch {
       console.log("Imagen API failed, falling back to SVG generation")
     }
 
@@ -80,9 +80,9 @@ export async function POST(req: Request) {
 
         // If we got here, it worked
         break
-      } catch (err) {
+      } catch (error) {
         console.log(`Note: Model ${modelName} not available, trying next one...`)
-        generationError = err
+        generationError = error
         continue
       }
     }
@@ -92,11 +92,7 @@ export async function POST(req: Request) {
     }
 
     // Cleanup: Remove any markdown if present
-    svgCode = svgCode
-      .replace(/```xml/g, "")
-      .replace(/```svg/g, "")
-      .replace(/```/g, "")
-      .trim()
+    svgCode = svgCode.replaceAll("```xml", "").replaceAll("```svg", "").replaceAll("```", "").trim()
 
     if (!svgCode.startsWith("<svg")) {
       // Basic check, if it failed to give SVG, throw

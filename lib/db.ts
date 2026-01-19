@@ -9,4 +9,4 @@ export async function query(queryString: string, values: any[] = []) {
   }
 }
 
-export { sql }
+export { sql } from "@vercel/postgres"

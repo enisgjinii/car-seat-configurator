@@ -55,7 +55,7 @@ export default function ModelsPage() {
       if (res.ok) {
         setModels(data)
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to load models")
     } finally {
       setLoading(false)
@@ -69,7 +69,7 @@ export default function ModelsPage() {
       if (res.ok) {
         setBrands(data)
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to load brands")
     }
   }
@@ -109,7 +109,7 @@ export default function ModelsPage() {
       toast.success(`Model ${isEditing ? "updated" : "created"} successfully`)
       fetchModels()
       handleCloseDialog()
-    } catch (error) {
+    } catch {
       toast.error("Error saving model")
     } finally {
       setFormLoading(false)
@@ -125,7 +125,7 @@ export default function ModelsPage() {
 
       toast.success("Model deleted")
       fetchModels()
-    } catch (error) {
+    } catch {
       toast.error("Error deleting model")
     }
   }

@@ -43,7 +43,7 @@ export default function BrandsPage() {
       } else {
         toast.error("Failed to fetch brands")
       }
-    } catch (error) {
+    } catch {
       toast.error("Error fetching brands")
     } finally {
       setLoading(false)
@@ -89,7 +89,7 @@ export default function BrandsPage() {
       toast.success(`Brand ${isEditing ? "updated" : "created"} successfully`)
       fetchBrands()
       handleCloseDialog()
-    } catch (error) {
+    } catch {
       toast.error("Error saving brand")
     } finally {
       setFormLoading(false)
@@ -111,7 +111,7 @@ export default function BrandsPage() {
 
       toast.success("Brand and associated models deleted")
       fetchBrands()
-    } catch (error) {
+    } catch {
       toast.error("Error deleting brand")
     }
   }

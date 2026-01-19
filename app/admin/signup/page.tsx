@@ -41,8 +41,8 @@ export default function AdminSignup() {
       }
 
       router.push("/admin/login")
-    } catch (err) {
-      setError((err as Error).message)
+    } catch (error_) {
+      setError((error_ as Error).message)
     } finally {
       setLoading(false)
     }

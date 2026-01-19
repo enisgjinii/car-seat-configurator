@@ -71,7 +71,7 @@ function Model({ partColors }: ModelProps) {
               texture.flipY = false
               texture.colorSpace = THREE.SRGBColorSpace
               material.map = texture
-              material.color.setHex(0xffffff)
+              material.color.setHex(0xff_ff_ff)
               material.needsUpdate = true
             })
             // Don't set color if texture is applied

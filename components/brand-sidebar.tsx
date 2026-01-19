@@ -17,7 +17,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material"
-import { AnimatePresence, motion } from "framer-motion"
+import { motion } from "framer-motion"
 import { useEffect, useMemo, useState } from "react"
 
 import type { Step } from "./seat-configurator"
@@ -52,7 +52,7 @@ const steps: { id: Step; label: string }[] = [
 ]
 
 // Priority car brands to show first
-const PRIORITY_BRANDS = [
+const PRIORITY_BRANDS = new Set([
   "TOYOTA",
   "AUDI",
   "BMW",
@@ -76,20 +76,20 @@ const PRIORITY_BRANDS = [
   "LAMBORGHINI",
   "BENTLEY",
   "ASTON MARTIN",
-]
+])
 
 // Slugify function for jsDelivr car-logos-dataset
 const getLogoSlug = (name: string) => {
   return name
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9\s-]/g, "") // remove special chars but keep hyphens
-    .replace(/\s+/g, "-") // spaces to hyphens
+    .replaceAll(/[^a-z0-9\s-]/g, "") // remove special chars but keep hyphens
+    .replaceAll(/\s+/g, "-") // spaces to hyphens
 }
 
 // Helper to Title Case brand names
 const toTitleCase = (str: string) => {
-  return str.replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase())
+  return str.replaceAll(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase())
 }
 
 const SEAT_CONFIGS = [
@@ -111,7 +111,7 @@ export function BrandSidebar({
   const [models, setModels] = useState<Model[]>([])
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState("")
-  const [failedLogos, setFailedLogos] = useState<Set<number>>(new Set())
+
   const stepIndex = steps.findIndex((s) => s.id === activeStep)
 
   // Fetch Makes
@@ -150,9 +150,9 @@ export function BrandSidebar({
                 !name.includes("BUS")
               )
             })
-            .sort((a: Make, b: Make) => {
-              const aPop = PRIORITY_BRANDS.includes(a.Make_Name.toUpperCase())
-              const bPop = PRIORITY_BRANDS.includes(b.Make_Name.toUpperCase())
+            .toSorted((a: Make, b: Make) => {
+              const aPop = PRIORITY_BRANDS.has(a.Make_Name.toUpperCase())
+              const bPop = PRIORITY_BRANDS.has(b.Make_Name.toUpperCase())
               if (aPop && !bPop) return -1
               if (!aPop && bPop) return 1
               return a.Make_Name.localeCompare(b.Make_Name)
@@ -210,12 +210,12 @@ export function BrandSidebar({
     return makes
       .filter((m) => {
         // Always show priority brands, even if logo failed
-        if (PRIORITY_BRANDS.includes(m.Make_Name.toUpperCase().trim())) return true
+        if (PRIORITY_BRANDS.has(m.Make_Name.toUpperCase().trim())) return true
 
         return m.Make_Name.toLowerCase().includes(search.toLowerCase())
       })
       .slice(0, 15)
-  }, [makes, search, failedLogos])
+  }, [makes, search])
 
   return (
     <Box
@@ -230,7 +230,7 @@ export function BrandSidebar({
     >
       <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
         <Tabs
-          value={stepIndex > 2 ? 2 : stepIndex}
+          value={Math.min(stepIndex, 2)}
           onChange={(_, val) => setActiveStep(steps[val].id)}
           variant="fullWidth"
         >
@@ -331,14 +331,6 @@ export function BrandSidebar({
                         variant="rounded"
                         imgProps={{
                           loading: "lazy",
-                          onError: () => {
-                            setFailedLogos((prev) => {
-                              if (prev.has(make.Make_ID)) return prev
-                              const next = new Set(prev)
-                              next.add(make.Make_ID)
-                              return next
-                            })
-                          },
                         }}
                         sx={{
                           width: "80%",

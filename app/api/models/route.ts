@@ -7,10 +7,10 @@ import { authOptions } from "@/lib/auth"
 export async function GET() {
   try {
     const { rows } = await sql`
-        SELECT models.*, brands.name as brand_name 
-        FROM models 
-        LEFT JOIN brands ON models.brand_id = brands.id 
-        ORDER BY brands.name ASC, models.name ASC
+      SELECT models.*, brands.name as brand_name 
+      FROM models 
+      LEFT JOIN brands ON models.brand_id = brands.id 
+      ORDER BY brands.name ASC, models.name ASC
     `
     return NextResponse.json(rows)
   } catch (error) {

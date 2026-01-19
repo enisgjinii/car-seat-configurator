@@ -8,17 +8,12 @@ import {
   Box,
   Button,
   Card,
-  CardActionArea,
   CircularProgress,
-  Divider,
   IconButton,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from "@mui/material"
-import { motion } from "framer-motion"
 import { useState } from "react"
 
 import type { SeatPart } from "./seat-configurator"
@@ -90,8 +85,8 @@ export function PartSelector({
       }
 
       setGeneratedImage(data.image)
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "An unknown error occurred")
+    } catch (error_: unknown) {
+      setError(error_ instanceof Error ? error_.message : "An unknown error occurred")
     } finally {
       setIsGenerating(false)
     }
@@ -108,9 +103,9 @@ export function PartSelector({
       const link = document.createElement("a")
       link.href = generatedImage
       link.download = `ai-texture-${Date.now()}.png`
-      document.body.appendChild(link)
+      document.body.append(link)
       link.click()
-      document.body.removeChild(link)
+      link.remove()
     }
   }
 
