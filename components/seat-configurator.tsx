@@ -1,8 +1,6 @@
 "use client"
 
 import CloseIcon from "@mui/icons-material/Close"
-import DarkModeIcon from "@mui/icons-material/DarkMode"
-import LightModeIcon from "@mui/icons-material/LightMode"
 import MenuIcon from "@mui/icons-material/Menu"
 import PaletteIcon from "@mui/icons-material/Palette"
 import {
@@ -35,7 +33,7 @@ export interface ColorOption {
 
 export default function SeatConfigurator() {
   const theme = useTheme()
-  const { mode, toggleTheme } = useThemeMode()
+  const { mode } = useThemeMode()
   const isMobile = useMediaQuery(theme.breakpoints.down("lg"))
   const isTablet = useMediaQuery(theme.breakpoints.down("md"))
 

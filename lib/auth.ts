@@ -35,10 +35,7 @@ export const authOptions: AuthOptions = {
     signIn: "/admin/login",
   },
   callbacks: {
-    async session({ session, token }) {
-      if (token && session.user) {
-        // session.user.id = token.id;
-      }
+    async session({ session }) {
       return session
     },
     async jwt({ token, user }) {

@@ -181,6 +181,7 @@ export function PartSelector({
                 variant="outlined"
                 sx={{ position: "relative", aspectRatio: "1/1", overflow: "hidden" }}
               >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={generatedImage || ""}
                   alt="Generated Texture"

@@ -1,19 +1,11 @@
 "use client"
 
+import { Add as AddIcon, Search as SearchIcon } from "@mui/icons-material"
 import {
-  Add as AddIcon,
-  FilterList as FilterListIcon,
-  Search as SearchIcon,
-} from "@mui/icons-material"
-import {
-  alpha,
   Box,
   Button,
   Card,
-  CardContent,
-  IconButton,
   InputAdornment,
-  Paper,
   Table,
   TableBody,
   TableCell,
@@ -23,7 +15,6 @@ import {
   TableRow,
   TextField,
   Toolbar,
-  Tooltip,
   Typography,
   useTheme,
 } from "@mui/material"
@@ -34,6 +25,7 @@ interface Column<T> {
   label: string
   minWidth?: number
   align?: "right" | "left" | "center"
+  format?: (value: number) => string
   render?: (row: T) => React.ReactNode
 }
 
@@ -84,6 +76,44 @@ export default function EnhancedTable<T extends { id: string | number }>({
   const paginatedData = React.useMemo(() => {
     return filteredData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
   }, [filteredData, page, rowsPerPage])
+
+  /* Table Content Logic */
+  let tableContent
+  if (isLoading) {
+    tableContent = (
+      <TableRow>
+        <TableCell colSpan={columns.length} align="center" sx={{ py: 3 }}>
+          Loading...
+        </TableCell>
+      </TableRow>
+    )
+  } else if (paginatedData.length === 0) {
+    tableContent = (
+      <TableRow>
+        <TableCell colSpan={columns.length} align="center" sx={{ py: 3 }}>
+          <Typography color="textSecondary">
+            {data.length === 0 ? "No data available" : "No results match your search"}
+          </Typography>
+        </TableCell>
+      </TableRow>
+    )
+  } else {
+    tableContent = paginatedData.map((row) => (
+      <TableRow hover role="checkbox" tabIndex={-1} key={row.id}>
+        {columns.map((column) => {
+          const value = (row as any)[column.id]
+          const displayValue =
+            column.format && typeof value === "number" ? column.format(value) : value
+
+          return (
+            <TableCell key={column.id} align={column.align}>
+              {column.render ? column.render(row) : displayValue}
+            </TableCell>
+          )
+        })}
+      </TableRow>
+    ))
+  }
 
   return (
     <Card sx={{ width: "100%", mb: 2, boxShadow: theme.shadows[2] }}>
@@ -172,36 +202,7 @@ export default function EnhancedTable<T extends { id: string | number }>({
               ))}
             </TableRow>
           </TableHead>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={columns.length} align="center" sx={{ py: 3 }}>
-                  Loading...
-                </TableCell>
-              </TableRow>
-            ) : paginatedData.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={columns.length} align="center" sx={{ py: 3 }}>
-                  <Typography color="textSecondary">
-                    {data.length === 0 ? "No data available" : "No results match your search"}
-                  </Typography>
-                </TableCell>
-              </TableRow>
-            ) : (
-              paginatedData.map((row) => (
-                <TableRow hover role="checkbox" tabIndex={-1} key={row.id}>
-                  {columns.map((column) => {
-                    const value = (row as any)[column.id]
-                    return (
-                      <TableCell key={column.id} align={column.align}>
-                        {column.render ? column.render(row) : value}
-                      </TableCell>
-                    )
-                  })}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
+          <TableBody>{tableContent}</TableBody>
         </Table>
       </TableContainer>
 

@@ -1,19 +1,7 @@
 "use client"
 
-import {
-  BrokenImage as BrokenImageIcon,
-  Image as ImageIcon,
-  Search as SearchIcon,
-} from "@mui/icons-material"
-import {
-  Box,
-  Button,
-  IconButton,
-  InputAdornment,
-  TextField,
-  Tooltip,
-  Typography,
-} from "@mui/material"
+import { BrokenImage as BrokenImageIcon, Search as SearchIcon } from "@mui/icons-material"
+import { Box, IconButton, InputAdornment, TextField, Tooltip, Typography } from "@mui/material"
 import * as React from "react"
 
 interface ImageUrlInputProps {

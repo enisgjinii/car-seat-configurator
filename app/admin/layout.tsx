@@ -24,7 +24,6 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Toolbar,
   Typography,
   useTheme,
 } from "@mui/material"
@@ -39,7 +38,7 @@ import ThemeRegistry, { ColorModeContext } from "@/components/ThemeRegistry/Them
 const drawerWidth = 260
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
-  const { data: session, status } = useSession()
+  const { status } = useSession()
   const router = useRouter()
   const pathname = usePathname()
   const theme = useTheme()
