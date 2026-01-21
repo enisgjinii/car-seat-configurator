@@ -44,6 +44,8 @@ export default function SeatConfigurator() {
   const [activePart, setActivePart] = useState<SeatPart>("center")
   // Pricing State
   const [basePrice, setBasePrice] = useState(0)
+  const [materialPrice, setMaterialPrice] = useState(0)
+  const [isMember] = useState(false)
 
   const [partColors, setPartColors] = useState({
     center: "#f5f5f5",
@@ -86,6 +88,12 @@ export default function SeatConfigurator() {
   const handlePartColorChange = (part: SeatPart, color: string) => {
     setPartColors((prev) => ({ ...prev, [part]: color }))
   }
+
+  const handlePriceUpdate = (additionalPrice: number) => {
+    setMaterialPrice((prev) => prev + additionalPrice)
+  }
+
+  const totalPrice = basePrice + materialPrice
 
   const isSelectionComplete =
     !!selectedBrand && !!selectedModel && !!selectedYear && !!selectedConfig
@@ -213,22 +221,39 @@ export default function SeatConfigurator() {
               <Box
                 sx={{
                   position: "absolute",
-                  top: 24,
-                  left: { xs: 60, md: 80 }, // Clean separation from menu button
+                  top: { xs: 16, md: 24 },
+                  left: { xs: 56, md: 80 },
                   zIndex: 10,
                   display: "flex",
                   alignItems: "center",
-                  gap: 2,
+                  gap: { xs: 1, md: 2 },
+                  flexWrap: "wrap",
                 }}
               >
                 <Typography
                   variant="h5"
-                  sx={{ fontWeight: 800, fontStyle: "italic", letterSpacing: -0.5 }}
+                  sx={{
+                    fontWeight: 800,
+                    fontStyle: "italic",
+                    letterSpacing: -0.5,
+                    fontSize: { xs: 18, md: 24 },
+                  }}
                 >
                   MySeat
                 </Typography>
-                <Box sx={{ height: 24, width: 2, bgcolor: "divider" }} />
-                <Typography variant="h6" color="text.secondary">
+                <Box
+                  sx={{
+                    height: { xs: 16, md: 24 },
+                    width: 2,
+                    bgcolor: "divider",
+                    display: { xs: "none", sm: "block" },
+                  }}
+                />
+                <Typography
+                  variant="h6"
+                  color="text.secondary"
+                  sx={{ fontSize: { xs: 12, md: 18 } }}
+                >
                   {selectedBrand} {selectedModel} {selectedYear}
                 </Typography>
               </Box>
@@ -354,12 +379,21 @@ export default function SeatConfigurator() {
                 variant="caption"
                 color="text.secondary"
                 fontWeight={600}
-                sx={{ textTransform: "uppercase", letterSpacing: 0.5 }}
+                sx={{
+                  textTransform: "uppercase",
+                  letterSpacing: 0.5,
+                  fontSize: { xs: 10, md: 12 },
+                }}
               >
                 Total
               </Typography>
-              <Typography variant="subtitle1" fontWeight={700} color="primary">
-                ${basePrice}
+              <Typography
+                variant="subtitle1"
+                fontWeight={700}
+                color="primary"
+                sx={{ fontSize: { xs: 14, md: 18 } }}
+              >
+                ${totalPrice}
               </Typography>
             </Box>
           )}
@@ -438,6 +472,9 @@ export default function SeatConfigurator() {
                   setActivePart={setActivePart}
                   partColors={partColors}
                   onColorChange={handlePartColorChange}
+                  designTab={designTab}
+                  onPriceUpdate={handlePriceUpdate}
+                  isMember={isMember}
                 />
               </Box>
             </motion.div>
@@ -480,6 +517,9 @@ export default function SeatConfigurator() {
               setActivePart={setActivePart}
               partColors={partColors}
               onColorChange={handlePartColorChange}
+              designTab={designTab}
+              onPriceUpdate={handlePriceUpdate}
+              isMember={isMember}
             />
           </Drawer>
         )}
