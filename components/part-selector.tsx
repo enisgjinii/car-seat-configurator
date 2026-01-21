@@ -20,6 +20,7 @@ import {
   DialogContentText,
   DialogTitle,
   IconButton,
+  Skeleton,
   Snackbar,
   Tab,
   Tabs,
@@ -692,10 +693,25 @@ export function PartSelector({
               startIcon={
                 isGenerating ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />
               }
-              sx={{ textTransform: "none", py: { xs: 1, md: 1.25 } }}
+              sx={{
+                py: 1.5,
+                borderRadius: 3,
+                textTransform: "none",
+                fontSize: 15,
+                fontWeight: 600,
+                boxShadow: 2,
+              }}
             >
-              {isGenerating ? "Generating..." : "Generate Texture"}
+              {isGenerating ? "Generating Texture..." : "Generate Magic Texture"}
             </Button>
+
+            {isGenerating && (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mt: 2 }}>
+                <Skeleton variant="rectangular" height={180} sx={{ borderRadius: 2 }} />
+                <Skeleton variant="text" width="60%" />
+                <Skeleton variant="text" width="40%" />
+              </Box>
+            )}
 
             {error && (
               <Typography variant="caption" color="error" sx={{ textAlign: "center" }}>
