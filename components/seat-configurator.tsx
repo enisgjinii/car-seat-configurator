@@ -20,6 +20,7 @@ import { BrandSidebar } from "./brand-sidebar"
 import { useThemeMode } from "./mui-provider"
 import { PartSelector } from "./part-selector"
 // SeatVisualizer removed as per user request
+import { SeatCanvas } from "./seat-canvas"
 
 export type SeatPart = "center" | "side" | "thread" | "head" | "ai"
 export type Step = "brand" | "model" | "year" | "config"
@@ -258,23 +259,7 @@ export default function SeatConfigurator() {
                 </Typography>
               </Box>
 
-              <Box
-                sx={{
-                  width: "100%",
-                  height: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  bgcolor: "grey.100",
-                  borderRadius: 4,
-                  border: 1,
-                  borderColor: "divider",
-                }}
-              >
-                <Typography variant="body1" color="text.secondary">
-                  3D Preview Placeholder
-                </Typography>
-              </Box>
+              <SeatCanvas partColors={partColors} />
 
               {/* Bottom Tabs: Seat Selection */}
               {isSelectionComplete && (
