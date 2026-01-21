@@ -235,15 +235,15 @@ export function PartSelector({
 
   const handleColorSelect = (part: SeatPart, color: string, price?: number) => {
     // If editing specific seat (not "all"), prompt to copy
-    if (designTab !== "all") {
-      setPendingColorChange({ part, color })
-      setCopyDialogOpen(true)
-    } else {
+    if (designTab === "all") {
       onColorChange(part, color)
       if (price && onPriceUpdate) {
         onPriceUpdate(price)
       }
       setSnackbar({ open: true, message: "Color applied to all seats", severity: "success" })
+    } else {
+      setPendingColorChange({ part, color })
+      setCopyDialogOpen(true)
     }
   }
 
@@ -294,6 +294,20 @@ export function PartSelector({
       setActiveTab("colour")
     } else if (activeTab === "colour") {
       setActiveTab("customise")
+    }
+  }
+
+  const getButtonLabel = (tab: SidebarTab) => {
+    switch (tab) {
+      case "material": {
+        return "Save & Continue"
+      }
+      case "colour": {
+        return "Next: Customise"
+      }
+      default: {
+        return "Complete"
+      }
     }
   }
 
@@ -437,9 +451,7 @@ export function PartSelector({
             <Box
               sx={{
                 width: { xs: "100%", md: 80 },
-                borderRight: { xs: 0, md: 1 },
-                borderBottom: { xs: 1, md: 0 },
-                borderColor: "divider",
+                // Borders removed as per user request
                 display: "flex",
                 flexDirection: { xs: "row", md: "column" },
                 py: { xs: 1, md: 2 },
@@ -456,23 +468,34 @@ export function PartSelector({
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
-                    py: { xs: 1, md: 1.5 },
+                    justifyContent: "center",
+                    py: 1,
                     px: 1,
                     cursor: "pointer",
-                    bgcolor: activePart === part.id ? "action.selected" : "transparent",
-                    borderLeft: { xs: 0, md: activePart === part.id ? 3 : 0 },
-                    borderBottom: { xs: activePart === part.id ? 3 : 0, md: 0 },
-                    borderColor: "primary.main",
-                    borderRadius: { xs: 1, md: 0 },
-                    "&:hover": { bgcolor: "action.hover" },
-                    minWidth: { xs: 60, md: "auto" },
+                    my: 0.25,
+                    mx: { xs: 0.5, md: 1 },
+                    borderRadius: 2,
+                    bgcolor: activePart === part.id ? "primary.light" : "transparent",
+                    color: activePart === part.id ? "primary.main" : "text.secondary",
+                    transition: "all 0.2s ease",
+                    background: activePart === part.id ? "rgba(25, 118, 210, 0.08)" : "transparent",
+                    "&:hover": {
+                      bgcolor: activePart === part.id ? "rgba(25, 118, 210, 0.12)" : "action.hover",
+                      transform: "translateY(-1px)",
+                    },
+                    minWidth: { xs: 64, md: "auto" },
                   }}
                 >
                   <Box
                     sx={{
-                      color: activePart === part.id ? "primary.main" : "text.secondary",
                       mb: 0.5,
-                      "& svg": { fontSize: { xs: 18, md: 24 } },
+                      "& svg": {
+                        fontSize: { xs: 20, md: 24 },
+                        filter:
+                          activePart === part.id
+                            ? "drop-shadow(0 2px 4px rgba(25,118,210,0.2))"
+                            : "none",
+                      },
                     }}
                   >
                     {part.icon}
@@ -498,30 +521,41 @@ export function PartSelector({
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
-                  py: { xs: 1, md: 1.5 },
+                  justifyContent: "center",
+                  py: 1,
                   px: 1,
-                  opacity: isMember ? 1 : 0.5,
+                  my: 0.25,
+                  mx: { xs: 0.5, md: 1 },
+                  opacity: isMember ? 1 : 0.6,
                   cursor: isMember ? "pointer" : "not-allowed",
-                  mt: { xs: 0, md: 2 },
-                  borderTop: { xs: 0, md: 1 },
-                  borderLeft: { xs: 1, md: 0 },
+                  mt: 1,
+                  borderRadius: 2,
+                  bgcolor: "transparent",
+                  border: 1,
+                  borderStyle: "dashed",
                   borderColor: "divider",
-                  minWidth: { xs: 60, md: "auto" },
+                  transition: "all 0.2s ease",
+                  "&:hover": {
+                    bgcolor: isMember ? "rgba(25, 118, 210, 0.05)" : "transparent",
+                    borderColor: isMember ? "primary.main" : "divider",
+                  },
+                  minWidth: { xs: 64, md: "auto" },
                 }}
               >
                 <LockIcon
                   sx={{
-                    fontSize: { xs: 16, md: 20 },
+                    fontSize: { xs: 18, md: 20 },
                     color: isMember ? "primary.main" : "text.disabled",
-                    mb: 0.5,
+                    mb: 0.25,
                   }}
                 />
                 <Typography
                   variant="caption"
                   sx={{
-                    fontSize: { xs: 8, md: 9 },
+                    fontSize: { xs: 9, md: 10 },
                     textAlign: "center",
                     color: isMember ? "primary.main" : "text.disabled",
+                    fontWeight: 500,
                   }}
                 >
                   Individual
@@ -547,37 +581,47 @@ export function PartSelector({
                     sm: "repeat(5, 1fr)",
                     md: "repeat(4, 1fr)",
                   },
-                  gap: { xs: 1, md: 1.5 },
+                  gap: 1,
                 }}
               >
                 {currentColors.map((option) => (
                   <Tooltip
                     key={option.id}
-                    title={`${option.name}${option.price > 0 ? ` (+$${option.price})` : ""}`}
+                    title={`${option.name}${option.price > 0 ? " (+$" + option.price + ")" : ""}`}
                     arrow
                     placement="top"
                   >
                     <IconButton
                       onClick={() => handleColorSelect(activePart, option.color, option.price)}
                       sx={{
-                        width: { xs: 36, md: 44 },
-                        height: isThreadSelected ? { xs: 48, md: 60 } : { xs: 36, md: 44 },
+                        width: { xs: 36, md: 40 },
+                        height: isThreadSelected ? { xs: 48, md: 56 } : { xs: 36, md: 40 },
                         bgcolor: option.color,
-                        border: 2,
+                        border: partColors[activePart] === option.color ? 2 : 1,
                         borderColor:
-                          partColors[activePart] === option.color ? "primary.main" : "divider",
-                        borderRadius: isThreadSelected ? 2 : 1.5,
-                        transition: "all 0.15s ease",
+                          partColors[activePart] === option.color
+                            ? "primary.main"
+                            : "rgba(0,0,0,0.08)",
+                        borderRadius: isThreadSelected ? 2 : "50%",
+                        boxShadow:
+                          partColors[activePart] === option.color
+                            ? "0 4px 12px rgba(0,0,0,0.15)"
+                            : "0 2px 4px rgba(0,0,0,0.05)",
+                        transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+                        transform:
+                          partColors[activePart] === option.color ? "scale(1.1)" : "scale(1)",
                         "&:hover": {
-                          bgcolor: option.color,
-                          transform: "scale(1.08)",
+                          transform: "scale(1.15)",
+                          boxShadow: "0 4px 8px rgba(0,0,0,0.12)",
+                          borderColor: "primary.light",
+                          zIndex: 1,
                         },
                       }}
                     >
                       {partColors[activePart] === option.color && (
                         <CheckIcon
                           sx={{
-                            fontSize: { xs: 16, md: 20 },
+                            fontSize: { xs: 18, md: 22 },
                             color:
                               option.color === "#1a1a1a" ||
                               option.color === "#36454f" ||
@@ -719,21 +763,27 @@ export function PartSelector({
         )}
       </Box>
 
-      {/* Save/Next Button - Fixed at bottom */}
-      <Box sx={{ p: { xs: 1.5, md: 2 }, borderTop: 1, borderColor: "divider" }}>
+      <Box sx={{ p: { xs: 1.5, md: 2 }, borderTop: 0 }}>
         <Button
           variant="contained"
           fullWidth
           endIcon={<NavigateNextIcon />}
           onClick={handleNextTab}
           disabled={activeTab === "customise"}
-          sx={{ textTransform: "none", py: { xs: 1, md: 1.25 } }}
+          sx={{
+            textTransform: "none",
+            py: { xs: 1.25, md: 1.5 },
+            borderRadius: 3,
+            fontWeight: 700,
+            fontSize: 15,
+            boxShadow: "0 4px 14px rgba(25, 118, 210, 0.3)",
+            "&:hover": {
+              boxShadow: "0 6px 20px rgba(25, 118, 210, 0.4)",
+              transform: "translateY(-1px)",
+            },
+          }}
         >
-          {activeTab === "material"
-            ? "Save & Continue"
-            : activeTab === "colour"
-              ? "Next: Customise"
-              : "Complete"}
+          {getButtonLabel(activeTab)}
         </Button>
       </Box>
 
