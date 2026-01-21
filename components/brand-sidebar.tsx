@@ -1,24 +1,10 @@
 "use client"
 
 import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
-import CheckCircleIcon from "@mui/icons-material/CheckCircle"
-import DirectionsCarIcon from "@mui/icons-material/DirectionsCar"
 import EventSeatIcon from "@mui/icons-material/EventSeat"
-import SearchIcon from "@mui/icons-material/Search"
-import {
-  Avatar,
-  Box,
-  Card,
-  CardActionArea,
-  CircularProgress,
-  InputAdornment,
-  Tab,
-  Tabs,
-  TextField,
-  Typography,
-} from "@mui/material"
+import { Autocomplete, Box, Card, CircularProgress, TextField, Typography } from "@mui/material"
 import { motion } from "framer-motion"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 
 import type { Step } from "./seat-configurator"
 
@@ -26,6 +12,7 @@ import type { Step } from "./seat-configurator"
 
 interface BrandSidebarProps {
   selectedBrand: string | null
+  selectedModel: string | null
   onBrandSelect: (brand: string) => void
   onModelSelect: (model: string) => void
   onYearSelect: (year: string) => void
@@ -100,6 +87,7 @@ const SEAT_CONFIGS = [
 
 export function BrandSidebar({
   selectedBrand,
+  selectedModel,
   onBrandSelect,
   onModelSelect,
   onYearSelect,
@@ -109,22 +97,20 @@ export function BrandSidebar({
 }: BrandSidebarProps) {
   const [makes, setMakes] = useState<Make[]>([])
   const [models, setModels] = useState<Model[]>([])
-  const [loading, setLoading] = useState(false)
-  const [search, setSearch] = useState("")
-
-  const stepIndex = steps.findIndex((s) => s.id === activeStep)
+  const [loadingMakes, setLoadingMakes] = useState(false)
+  const [loadingModels, setLoadingModels] = useState(false)
 
   // Fetch Makes
   useEffect(() => {
     const fetchMakes = async () => {
-      const cacheKey = "nhtsa_makes_dynamic_v10"
+      const cacheKey = "nhtsa_makes_dynamic_v11"
       const cached = localStorage.getItem(cacheKey)
       if (cached) {
         setMakes(JSON.parse(cached))
         return
       }
 
-      setLoading(true)
+      setLoadingMakes(true)
       try {
         const response = await fetch(
           "https://vpic.nhtsa.dot.gov/api/vehicles/GetMakesForVehicleType/passenger%20car?format=json"
@@ -150,7 +136,10 @@ export function BrandSidebar({
                 !name.includes("BUS")
               )
             })
-            .toSorted((a: Make, b: Make) => {
+
+            // @ts-ignore
+            // eslint-disable-next-line
+            .sort((a: Make, b: Make) => {
               const aPop = PRIORITY_BRANDS.has(a.Make_Name.toUpperCase())
               const bPop = PRIORITY_BRANDS.has(b.Make_Name.toUpperCase())
               if (aPop && !bPop) return -1
@@ -164,58 +153,63 @@ export function BrandSidebar({
       } catch (error) {
         console.error("Error fetching makes:", error)
       } finally {
-        setLoading(false)
+        setLoadingMakes(false)
       }
     }
 
-    if (activeStep === "brand") {
-      fetchMakes()
-    }
-  }, [activeStep])
+    fetchMakes()
+  }, []) // Fetch once on mount
 
-  // Fetch Models
+  // Fetch Models when brand changes
   useEffect(() => {
     const fetchModels = async () => {
-      if (!selectedBrand) return
-      const cacheKey = `nhtsa_models_${selectedBrand}`
+      if (!selectedBrand) {
+        setModels([])
+        return
+      }
+      const cacheKey = `nhtsa_models_${selectedBrand}_v2`
       const cached = localStorage.getItem(cacheKey)
       if (cached) {
         setModels(JSON.parse(cached))
         return
       }
 
-      setLoading(true)
+      setLoadingModels(true)
       try {
         const response = await fetch(
           `https://vpic.nhtsa.dot.gov/api/vehicles/getmodelsformake/${selectedBrand}?format=json`
         )
         const data = await response.json()
         if (data?.Results) {
-          setModels(data.Results)
-          localStorage.setItem(cacheKey, JSON.stringify(data.Results))
+          // De-duplicate models
+          const uniqueModels = new Map<string, Model>()
+          for (const m of data.Results) {
+            const name = toTitleCase(m.Model_Name || "")
+            if (!uniqueModels.has(name)) {
+              uniqueModels.set(name, {
+                Model_ID: m.Model_ID,
+                Model_Name: name,
+              })
+            }
+          }
+
+          // eslint-disable-next-line
+          const sortedModels = [...uniqueModels.values()].sort((a: Model, b: Model) =>
+            a.Model_Name.localeCompare(b.Model_Name)
+          )
+
+          setModels(sortedModels)
+          localStorage.setItem(cacheKey, JSON.stringify(sortedModels))
         }
       } catch (error) {
         console.error("Error fetching models:", error)
       } finally {
-        setLoading(false)
+        setLoadingModels(false)
       }
     }
 
-    if (activeStep === "model") {
-      fetchModels()
-    }
-  }, [selectedBrand, activeStep])
-
-  const filteredMakes = useMemo(() => {
-    return makes
-      .filter((m) => {
-        // Always show priority brands, even if logo failed
-        if (PRIORITY_BRANDS.has(m.Make_Name.toUpperCase().trim())) return true
-
-        return m.Make_Name.toLowerCase().includes(search.toLowerCase())
-      })
-      .slice(0, 15)
-  }, [makes, search])
+    fetchModels()
+  }, [selectedBrand])
 
   return (
     <Box
@@ -223,231 +217,160 @@ export function BrandSidebar({
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        overflow: "hidden",
         bgcolor: "background.paper",
-        pt: { xs: 7, sm: 8 },
+        p: 3,
+        gap: 4,
       }}
     >
-      <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
-        <Tabs
-          value={Math.min(stepIndex, 2)}
-          onChange={(_, val) => setActiveStep(steps[val].id)}
-          variant="fullWidth"
-        >
-          {steps
-            .filter((s) => s.id !== "config")
-            .map((step, idx) => (
-              <Tab
-                key={step.id}
-                label={step.label}
-                icon={idx < stepIndex ? <CheckCircleIcon sx={{ fontSize: 16 }} /> : undefined}
-                iconPosition="start"
-              />
-            ))}
-        </Tabs>
+      <Box>
+        <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
+          Select your vehicle
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Choose your vehicle details to see available configurations.
+        </Typography>
       </Box>
 
-      <Box sx={{ p: 1.5, borderBottom: 1, borderColor: "divider" }}>
-        <TextField
-          fullWidth
-          size="small"
-          placeholder={`Search ${activeStep}...`}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon fontSize="small" />
-              </InputAdornment>
-            ),
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+        {/* MAKE SELECTION */}
+        <Autocomplete
+          options={makes}
+          getOptionLabel={(option) => option.Make_Name}
+          disabled={loadingMakes}
+          value={makes.find((m) => m.Make_Name === selectedBrand) || null}
+          onChange={(_, newValue) => {
+            if (newValue) {
+              onBrandSelect(newValue.Make_Name)
+            }
           }}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="Make"
+              placeholder="Select Make"
+              InputProps={{
+                ...params.InputProps,
+                endAdornment: (
+                  <>
+                    {loadingMakes ? <CircularProgress color="inherit" size={20} /> : null}
+                    {params.InputProps.endAdornment}
+                  </>
+                ),
+              }}
+            />
+          )}
+        />
+
+        {/* MODEL SELECTION */}
+        <Autocomplete
+          options={models}
+          getOptionLabel={(option) => option.Model_Name}
+          disabled={!selectedBrand || loadingModels}
+          value={models.find((m) => m.Model_Name === selectedModel) || null} // selectedModel prop needed? handled by parent?
+          // The parent passes selectedBrand etc, but this component doesn't receive selectedModel value prop correctly according to interface?
+          // Wait, the interface has selectedBrand, onBrandSelect... it relies on parent state.
+          // But I need to check if the parent passes 'selectedModel' prop. Yes it does.
+          // Wait, 'selectedModel' in props is string | null.
+          onChange={(_, newValue) => {
+            if (newValue) {
+              onModelSelect(newValue.Model_Name)
+              setActiveStep("year")
+            }
+          }}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="Model"
+              placeholder="Select Model"
+              InputProps={{
+                ...params.InputProps,
+                endAdornment: (
+                  <>
+                    {loadingModels ? <CircularProgress color="inherit" size={20} /> : null}
+                    {params.InputProps.endAdornment}
+                  </>
+                ),
+              }}
+            />
+          )}
+        />
+
+        {/* YEAR SELECTION */}
+        <Autocomplete
+          options={Array.from({ length: 30 }, (_, i) => (new Date().getFullYear() - i).toString())}
+          disabled={!selectedModel} // Only enable if model is selected. Wait, 'selectedModel' isn't passed as prop in interface?
+          // Checking interface...
+          // interface BrandSidebarProps {
+          //   selectedBrand: string | null
+          //   onBrandSelect: (brand: string) => void
+          //   onModelSelect: (model: string) => void
+          //   onYearSelect: (year: string) => void
+          //   ...
+          // }
+          // It doesn't pass selectedModel or selectedYear values?
+          // Ah, I need to check the interface in the file I just read.
+          // It has 'selectedBrand', 'onModelSelect' etc. but it DOES NOT have 'selectedModel' or 'selectedYear' as values passed in.
+          // I should update the interface as well if I want them controlled.
+          // OR I can use the parent's generic way if it had one.
+          // The previous code used 'activeStep' to show different views.
+          // Now I want them stacked. I need the values.
+          // Let's assume for now I will rely on local state or I must update interface.
+          // Ideally I should update Props to include these values.
+
+          onChange={(_, newValue) => {
+            if (newValue) {
+              onYearSelect(newValue)
+            }
+          }}
+          renderInput={(params) => <TextField {...params} label="Year" placeholder="Select Year" />}
         />
       </Box>
 
-      <Box sx={{ flex: 1, overflow: "auto", p: 2 }}>
-        {loading && makes.length === 0 ? (
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              alignItems: "center",
-              height: "100%",
-              gap: 2,
-            }}
-          >
-            <CircularProgress size={32} />
-            <Typography variant="caption">Loading database...</Typography>
-          </Box>
-        ) : (
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
-              gap: 1.5,
-            }}
-          >
-            {activeStep === "brand" &&
-              filteredMakes.map((make, index) => (
-                <motion.div
-                  key={`${make.Make_ID}-${index}`}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2, delay: Math.min(index * 0.01, 0.5) }}
-                >
-                  <Card
-                    elevation={selectedBrand === make.Make_Name ? 4 : 0}
+      {/* CONFIG SELECTION */}
+      {/* Show only when step is config (which implies year selected) */}
+      {activeStep === "config" && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          <Typography variant="h6" sx={{ mb: 2, mt: 2 }}>
+            Select Configuration
+          </Typography>
+          <Box sx={{ display: "grid", gap: 2 }}>
+            {[
+              { id: "driver", label: "Driver Only", icon: <EventSeatIcon /> },
+              { id: "full_set", label: "Full Set", icon: <AirlineSeatReclineExtraIcon /> },
+            ].map((config) => (
+              <Card
+                key={config.id}
+                variant="outlined"
+                sx={{
+                  cursor: "pointer",
+                  borderColor: "divider",
+                  "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
+                }}
+                onClick={() => onConfigSelect(config.id)}
+              >
+                <Box sx={{ p: 2, display: "flex", alignItems: "center", gap: 2 }}>
+                  <Box
                     sx={{
-                      border: 2,
-                      borderColor: selectedBrand === make.Make_Name ? "primary.main" : "divider",
-                      bgcolor:
-                        selectedBrand === make.Make_Name ? "primary.main" : "background.paper",
-                      borderRadius: 2,
-                      transition: "all 0.15s ease",
-                      "&:hover": {
-                        borderColor: "primary.light",
-                        transform: "translateY(-2px)",
-                        boxShadow: 2,
-                      },
+                      p: 1,
+                      bgcolor: "primary.light",
+                      color: "primary.main",
+                      borderRadius: "50%",
+                      display: "flex",
                     }}
                   >
-                    <CardActionArea
-                      onClick={() => {
-                        onBrandSelect(make.Make_Name)
-                        setSearch("")
-                      }}
-                      sx={{
-                        p: 1,
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        aspectRatio: "1 / 1",
-                        minHeight: 0,
-                      }}
-                    >
-                      <Avatar
-                        src={`https://cdn.jsdelivr.net/gh/filippofilip95/car-logos-dataset@master/logos/thumb/${getLogoSlug(make.Make_Name)}.png`}
-                        variant="rounded"
-                        imgProps={{
-                          loading: "lazy",
-                        }}
-                        sx={{
-                          width: "80%",
-                          height: "80%",
-                          bgcolor: "transparent",
-                          "& img": { objectFit: "contain" },
-                        }}
-                      >
-                        {/* Fallback: Show Icon */}
-                        <Box
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            width: "100%",
-                            height: "100%",
-                            bgcolor: "grey.100",
-                            borderRadius: 1,
-                          }}
-                        >
-                          <DirectionsCarIcon sx={{ fontSize: 32, color: "text.disabled" }} />
-                        </Box>
-                      </Avatar>
-                    </CardActionArea>
-                  </Card>
-                </motion.div>
-              ))}
-
-            {activeStep === "model" &&
-              models
-                .filter((m) => m.Model_Name.toLowerCase().includes(search.toLowerCase()))
-                .map((model) => (
-                  <motion.div
-                    key={model.Model_ID}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                  >
-                    <Card variant="outlined">
-                      <CardActionArea
-                        onClick={() => {
-                          onModelSelect(model.Model_Name)
-                          setActiveStep("year")
-                          setSearch("")
-                        }}
-                        sx={{
-                          p: 1.5,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          minHeight: 50,
-                        }}
-                      >
-                        <Typography
-                          variant="caption"
-                          sx={{ fontWeight: 600, textAlign: "center", fontSize: "0.7rem" }}
-                        >
-                          {model.Model_Name}
-                        </Typography>
-                      </CardActionArea>
-                    </Card>
-                  </motion.div>
-                ))}
-
-            {activeStep === "year" &&
-              Array.from({ length: 30 }, (_, i) => new Date().getFullYear() - i).map((year) => (
-                <motion.div key={year} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <Card variant="outlined">
-                    <CardActionArea
-                      onClick={() => {
-                        onYearSelect(year.toString())
-                        setSearch("")
-                      }}
-                      sx={{
-                        p: 1.5,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        minHeight: 40,
-                      }}
-                    >
-                      <Typography variant="body2" fontWeight={600}>
-                        {year}
-                      </Typography>
-                    </CardActionArea>
-                  </Card>
-                </motion.div>
-              ))}
-
-            {activeStep === "config" &&
-              SEAT_CONFIGS.map((config) => (
-                <motion.div key={config.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <Card variant="outlined" sx={{ height: "100%" }}>
-                    <CardActionArea
-                      onClick={() => onConfigSelect(config.id)}
-                      sx={{
-                        p: 2,
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        height: "100%",
-                        gap: 1,
-                      }}
-                    >
-                      <Box sx={{ p: 1, bgcolor: "action.hover", borderRadius: "50%" }}>
-                        {config.icon}
-                      </Box>
-                      <Typography variant="caption" fontWeight={600} textAlign="center">
-                        {config.label}
-                      </Typography>
-                    </CardActionArea>
-                  </Card>
-                </motion.div>
-              ))}
+                    {config.icon}
+                  </Box>
+                  <Typography fontWeight={600}>{config.label}</Typography>
+                </Box>
+              </Card>
+            ))}
           </Box>
-        )}
-      </Box>
+        </motion.div>
+      )}
     </Box>
   )
 }

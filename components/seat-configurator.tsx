@@ -1,14 +1,13 @@
 "use client"
 
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft"
 import CloseIcon from "@mui/icons-material/Close"
 import MenuIcon from "@mui/icons-material/Menu"
 import PaletteIcon from "@mui/icons-material/Palette"
 import {
-  AppBar,
   Box,
   Drawer,
   IconButton,
-  Toolbar,
   Tooltip,
   Typography,
   useMediaQuery,
@@ -43,6 +42,9 @@ export default function SeatConfigurator() {
   const [selectedConfig, setSelectedConfig] = useState<string | null>(null)
   const [activeStep, setActiveStep] = useState<Step>("brand")
   const [activePart, setActivePart] = useState<SeatPart>("center")
+  // Pricing State
+  const [basePrice, setBasePrice] = useState(0)
+
   const [partColors, setPartColors] = useState({
     center: "#f5f5f5",
     side: "#e0e0e0",
@@ -64,7 +66,7 @@ export default function SeatConfigurator() {
   const handleModelSelect = (model: string) => {
     setSelectedModel(model)
     setSelectedConfig(null)
-    // Usually invalidates year too, but logic here implies purely sequential forward progress
+    setActiveStep("year")
   }
 
   const handleYearSelect = (year: string) => {
@@ -74,6 +76,14 @@ export default function SeatConfigurator() {
 
   const handleConfigSelect = (config: string) => {
     setSelectedConfig(config)
+
+    // Update Base Price
+    if (config === "driver") {
+      setBasePrice(250)
+    } else if (config === "full_set") {
+      setBasePrice(500)
+    }
+
     setShowBrandSidebar(false)
   }
 
@@ -97,63 +107,7 @@ export default function SeatConfigurator() {
         bgcolor: "background.default",
       }}
     >
-      {/* App Bar */}
-      {/* App Bar */}
-      <AppBar
-        position="absolute"
-        elevation={0}
-        sx={{
-          bgcolor: "transparent",
-          borderBottom: 0,
-          zIndex: (theme) => theme.zIndex.drawer + 1,
-          pointerEvents: "none", // Let clicks pass through empty areas
-        }}
-      >
-        <Toolbar sx={{ justifyContent: "space-between", minHeight: { xs: 56, sm: 64 } }}>
-          {/* Left: Menu (mobile) or Logo */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 2, pointerEvents: "auto" }}>
-            <IconButton
-              onClick={() => setShowBrandSidebar(true)}
-              size="small"
-              sx={{
-                color: "text.primary",
-                bgcolor: "rgba(255,255,255,0.1)",
-                backdropFilter: "blur(4px)",
-              }}
-            >
-              <MenuIcon />
-            </IconButton>
-            <Typography
-              variant="h6"
-              sx={{
-                fontWeight: 700,
-                color: "text.primary",
-                fontSize: { xs: "1rem", sm: "1.25rem" },
-                textShadow: "0 2px 4px rgba(0,0,0,0.1)", // Better visibility on transparent bg
-              }}
-            >
-              SeatConfig
-            </Typography>
-          </Box>
-
-          {/* Right: Palette (mobile only, theme toggle removed) */}
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, pointerEvents: "auto" }}>
-            {isMobile && isSelectionComplete && (
-              <IconButton
-                onClick={() => setShowPartSelector(true)}
-                size="small"
-                sx={{
-                  color: "text.primary",
-                  bgcolor: "rgba(255,255,255,0.1)",
-                  backdropFilter: "blur(4px)",
-                }}
-              >
-                <PaletteIcon />
-              </IconButton>
-            )}
-          </Box>
-        </Toolbar>
-      </AppBar>
+      {/* App Bar REMOVED */}
 
       <Box sx={{ display: "flex", flex: 1, overflow: "hidden" }}>
         {/* Left Sidebar - Desktop */}
@@ -173,11 +127,19 @@ export default function SeatConfigurator() {
                   borderRight: 1,
                   borderColor: "divider",
                   bgcolor: "background.paper",
-                  overflow: "hidden",
                 }}
               >
+                <IconButton
+                  onClick={() => setShowBrandSidebar(false)}
+                  sx={{ position: "absolute", top: 12, right: 12, zIndex: 1 }}
+                  size="small"
+                >
+                  <ChevronLeftIcon />
+                </IconButton>
+
                 <BrandSidebar
                   selectedBrand={selectedBrand}
+                  selectedModel={selectedModel}
                   onBrandSelect={handleBrandSelect}
                   onModelSelect={handleModelSelect}
                   onYearSelect={handleYearSelect}
@@ -222,6 +184,7 @@ export default function SeatConfigurator() {
           </Box>
           <BrandSidebar
             selectedBrand={selectedBrand}
+            selectedModel={selectedModel}
             onBrandSelect={handleBrandSelect}
             onModelSelect={handleModelSelect}
             onYearSelect={handleYearSelect}
@@ -244,10 +207,94 @@ export default function SeatConfigurator() {
             bgcolor: mode === "light" ? "#f0f0f0" : "#0a0a0a",
             minWidth: 0,
             position: "relative",
-            pt: { xs: 7, sm: 8 }, // Add padding top for absolute header
+            pt: 0,
           }}
         >
-          <SeatPreview partColors={partColors} activePart={activePart} />
+          {selectedModel ? (
+            <SeatPreview partColors={partColors} activePart={activePart} />
+          ) : (
+            <Box
+              sx={{
+                flex: 1,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: (theme) =>
+                  theme.palette.mode === "dark"
+                    ? "linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%)"
+                    : "linear-gradient(135deg, #e0e0e0 0%, #f5f5f5 100%)",
+              }}
+            >
+              <Typography variant="h5" color="text.secondary" fontWeight={500}>
+                Select your vehicle to begin
+              </Typography>
+            </Box>
+          )}
+
+          {/* Floating Menu Button (Mobile & Desktop when closed) */}
+          {!showBrandSidebar && (
+            <Box sx={{ position: "absolute", top: 16, left: 16, zIndex: 20 }}>
+              <IconButton
+                onClick={() => setShowBrandSidebar(true)}
+                sx={{
+                  bgcolor: "background.paper",
+                  boxShadow: 2,
+                  "&:hover": { bgcolor: "background.paper" },
+                }}
+              >
+                <MenuIcon />
+              </IconButton>
+            </Box>
+          )}
+
+          {isMobile && isSelectionComplete && (
+            <Box sx={{ position: "absolute", top: 16, right: 16, zIndex: 20 }}>
+              <IconButton
+                onClick={() => setShowPartSelector(true)}
+                sx={{
+                  bgcolor: "background.paper",
+                  boxShadow: 2,
+                  "&:hover": { bgcolor: "background.paper" },
+                }}
+              >
+                <PaletteIcon />
+              </IconButton>
+            </Box>
+          )}
+
+          {/* Price Display - Bottom Right */}
+          {basePrice > 0 && (
+            <Box
+              sx={{
+                position: "absolute",
+                bottom: { xs: 80, md: 24 },
+                right: { xs: 16, md: 24 },
+                zIndex: 10,
+                pointerEvents: "auto",
+                bgcolor: "background.paper",
+                px: 2,
+                py: 1,
+                borderRadius: 3,
+                boxShadow: 2,
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                minWidth: "auto",
+              }}
+            >
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                fontWeight={600}
+                sx={{ textTransform: "uppercase", letterSpacing: 0.5 }}
+              >
+                Total
+              </Typography>
+              <Typography variant="subtitle1" fontWeight={700} color="primary">
+                ${basePrice}
+              </Typography>
+            </Box>
+          )}
 
           {/* Floating Part Selector Tabs - Outside Right */}
           {!isMobile && isSelectionComplete && (
