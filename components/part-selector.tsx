@@ -2,12 +2,17 @@
 
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome"
 import CheckIcon from "@mui/icons-material/Check"
+import CollectionsIcon from "@mui/icons-material/Collections"
 import ContentCopyIcon from "@mui/icons-material/ContentCopy"
 import DeleteIcon from "@mui/icons-material/Delete"
 import DownloadIcon from "@mui/icons-material/Download"
+import FolderOpenIcon from "@mui/icons-material/FolderOpen"
 import LockIcon from "@mui/icons-material/Lock"
 import NavigateNextIcon from "@mui/icons-material/NavigateNext"
 import PersonIcon from "@mui/icons-material/Person"
+import PhotoCameraIcon from "@mui/icons-material/PhotoCamera"
+import ShoppingCartIcon from "@mui/icons-material/ShoppingCart"
+import UndoIcon from "@mui/icons-material/Undo"
 import {
   Alert,
   Box,
@@ -32,6 +37,7 @@ import {
 } from "@mui/material"
 import { useState } from "react"
 
+import { GalleryModal } from "./gallery-modal"
 import type { SeatPart } from "./seat-configurator"
 
 interface PartSelectorProps {
@@ -167,6 +173,16 @@ export function PartSelector({
   const [error, setError] = useState<string | null>(null)
   const [selectedDesign, setSelectedDesign] = useState<string | null>(null)
 
+  // AI Customisation State
+  type UploadMode = "photos" | "saved" | "gallery" | "prompt"
+  const [uploadMode, setUploadMode] = useState<UploadMode>("prompt")
+  const [uploadedPhotos, setUploadedPhotos] = useState<File[]>([])
+  const [generatedResults, setGeneratedResults] = useState<string[]>([])
+  const [selectedResult, setSelectedResult] = useState<string | null>(null)
+  const [designHistory, setDesignHistory] = useState<string[]>([])
+  const [hasGeneratedAI, setHasGeneratedAI] = useState(false)
+  const [galleryOpen, setGalleryOpen] = useState(false)
+
   // Copy to All Dialog
   const [copyDialogOpen, setCopyDialogOpen] = useState(false)
   const [pendingColorChange, setPendingColorChange] = useState<{
@@ -189,6 +205,7 @@ export function PartSelector({
     setIsGenerating(true)
     setError(null)
     setGeneratedImage(null)
+    setGeneratedResults([])
 
     try {
       const res = await fetch("/api/generate-texture", {
@@ -203,7 +220,26 @@ export function PartSelector({
         throw new Error(data.error || "Failed to generate image")
       }
 
+      // Mock multi-result: duplicate the image 4 times with different seeds
+      const mockResults = [
+        data.image,
+        data.image.replace("seed=", "seed=alt1_"),
+        data.image.replace("seed=", "seed=alt2_"),
+        data.image.replace("seed=", "seed=alt3_"),
+      ]
+      setGeneratedResults(mockResults)
       setGeneratedImage(data.image)
+
+      // Apply fixed pricing on FIRST generation only
+      if (!hasGeneratedAI && onPriceUpdate) {
+        onPriceUpdate(50) // Fixed $50 increase
+        setHasGeneratedAI(true)
+        setSnackbar({
+          open: true,
+          message: "AI Design fee ($50) added to your total",
+          severity: "info",
+        })
+      }
     } catch (error_: unknown) {
       setError(error_ instanceof Error ? error_.message : "An unknown error occurred")
     } finally {
@@ -658,33 +694,180 @@ export function PartSelector({
               flex: 1,
             }}
           >
+            {/* Header */}
             <Typography variant="subtitle2" fontWeight={600} sx={{ fontSize: { xs: 13, md: 14 } }}>
-              AI Texture Generator
+              AI Design Studio
             </Typography>
 
-            <Box>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ mb: 1, display: "block", fontSize: { xs: 10, md: 12 } }}
-              >
-                Describe the pattern or texture you want
-              </Typography>
-              <TextField
-                fullWidth
-                multiline
-                rows={isMobile ? 2 : 3}
-                placeholder="E.g., Leather dragon scales, futuristic hexagon pattern..."
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                disabled={isGenerating}
-                sx={{
-                  "& .MuiOutlinedInput-root": { fontSize: { xs: 12, md: 13 } },
-                  bgcolor: "background.default",
-                }}
-              />
+            {/* Upload Mode Selector */}
+            <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+              {[
+                {
+                  id: "photos" as UploadMode,
+                  label: "Upload",
+                  icon: <PhotoCameraIcon sx={{ fontSize: 16 }} />,
+                },
+                {
+                  id: "saved" as UploadMode,
+                  label: "Saved",
+                  icon: <FolderOpenIcon sx={{ fontSize: 16 }} />,
+                },
+                {
+                  id: "gallery" as UploadMode,
+                  label: "Gallery",
+                  icon: <CollectionsIcon sx={{ fontSize: 16 }} />,
+                },
+                {
+                  id: "prompt" as UploadMode,
+                  label: "AI Prompt",
+                  icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />,
+                },
+              ].map((mode) => (
+                <Button
+                  key={mode.id}
+                  variant={uploadMode === mode.id ? "contained" : "outlined"}
+                  size="small"
+                  startIcon={mode.icon}
+                  onClick={() => setUploadMode(mode.id)}
+                  sx={{
+                    textTransform: "none",
+                    borderRadius: 2,
+                    fontSize: 11,
+                    px: 1.5,
+                    py: 0.5,
+                    minWidth: "auto",
+                  }}
+                >
+                  {mode.label}
+                </Button>
+              ))}
             </Box>
 
+            {/* Photo Upload Section */}
+            {uploadMode === "photos" && (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                <Typography variant="caption" color="text.secondary">
+                  Upload photos to combine with AI
+                </Typography>
+                <Button
+                  variant="outlined"
+                  component="label"
+                  startIcon={<PhotoCameraIcon />}
+                  sx={{ textTransform: "none", borderRadius: 2 }}
+                >
+                  Choose Photos
+                  <input
+                    type="file"
+                    hidden
+                    multiple
+                    accept="image/*"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        setUploadedPhotos([...e.target.files])
+                      }
+                    }}
+                  />
+                </Button>
+                {uploadedPhotos.length > 0 && (
+                  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                    {uploadedPhotos.map((file, i) => (
+                      <Box
+                        key={i}
+                        sx={{
+                          width: 50,
+                          height: 50,
+                          borderRadius: 1,
+                          overflow: "hidden",
+                          border: 1,
+                          borderColor: "divider",
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={URL.createObjectURL(file)}
+                          alt={`Upload ${i + 1}`}
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                      </Box>
+                    ))}
+                    <IconButton size="small" onClick={() => setUploadedPhotos([])}>
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  </Box>
+                )}
+              </Box>
+            )}
+
+            {/* Saved Design Upload */}
+            {uploadMode === "saved" && (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                <Typography variant="caption" color="text.secondary">
+                  Upload a previously saved design
+                </Typography>
+                <Button
+                  variant="outlined"
+                  component="label"
+                  startIcon={<FolderOpenIcon />}
+                  sx={{ textTransform: "none", borderRadius: 2 }}
+                >
+                  Choose File
+                  <input type="file" hidden accept=".json,image/*" />
+                </Button>
+              </Box>
+            )}
+
+            {/* Gallery Trigger */}
+            {uploadMode === "gallery" && (
+              <Box
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 1,
+                  alignItems: "center",
+                  py: 2,
+                }}
+              >
+                <CollectionsIcon sx={{ fontSize: 48, color: "text.secondary" }} />
+                <Typography variant="body2" color="text.secondary">
+                  Browse the MySeat Gallery
+                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={() => setGalleryOpen(true)}
+                  sx={{ textTransform: "none", borderRadius: 2 }}
+                >
+                  Open Gallery
+                </Button>
+              </Box>
+            )}
+
+            {/* AI Prompt Section */}
+            {uploadMode === "prompt" && (
+              <Box>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ mb: 1, display: "block", fontSize: { xs: 10, md: 12 } }}
+                >
+                  Type what you&apos;d like to design
+                </Typography>
+                <TextField
+                  fullWidth
+                  multiline
+                  rows={isMobile ? 2 : 3}
+                  placeholder="E.g., Create an image with all three of my kids across the backrest..."
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  disabled={isGenerating}
+                  sx={{
+                    "& .MuiOutlinedInput-root": { fontSize: { xs: 12, md: 13 } },
+                    bgcolor: "background.default",
+                  }}
+                />
+              </Box>
+            )}
+
+            {/* Generate Button */}
             <Button
               variant="contained"
               fullWidth
@@ -702,24 +885,122 @@ export function PartSelector({
                 boxShadow: 2,
               }}
             >
-              {isGenerating ? "Generating Texture..." : "Generate Magic Texture"}
+              {isGenerating ? "Generating..." : "Generate Designs"}
             </Button>
 
+            {/* Loading Skeleton */}
             {isGenerating && (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mt: 2 }}>
-                <Skeleton variant="rectangular" height={180} sx={{ borderRadius: 2 }} />
-                <Skeleton variant="text" width="60%" />
-                <Skeleton variant="text" width="40%" />
+              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+                {[1, 2, 3, 4].map((i) => (
+                  <Skeleton key={i} variant="rectangular" height={100} sx={{ borderRadius: 2 }} />
+                ))}
               </Box>
             )}
 
+            {/* Error Display */}
             {error && (
               <Typography variant="caption" color="error" sx={{ textAlign: "center" }}>
                 {error}
               </Typography>
             )}
 
-            {generatedImage && (
+            {/* Multi-Result Grid */}
+            {generatedResults.length > 0 && (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                <Typography variant="caption" fontWeight={600} color="text.secondary">
+                  SELECT A DESIGN
+                </Typography>
+                <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+                  {generatedResults.map((result, i) => (
+                    <Card
+                      key={i}
+                      variant="outlined"
+                      onClick={() => setSelectedResult(result)}
+                      sx={{
+                        cursor: "pointer",
+                        border: selectedResult === result ? 2 : 1,
+                        borderColor: selectedResult === result ? "primary.main" : "divider",
+                        borderRadius: 2,
+                        overflow: "hidden",
+                        position: "relative",
+                        aspectRatio: "1/1",
+                        transition: "all 0.2s",
+                        "&:hover": { borderColor: "primary.light" },
+                      }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={result}
+                        alt={`Option ${i + 1}`}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                      {selectedResult === result && (
+                        <Box
+                          sx={{
+                            position: "absolute",
+                            top: 4,
+                            right: 4,
+                            bgcolor: "primary.main",
+                            borderRadius: "50%",
+                            width: 24,
+                            height: 24,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <CheckIcon sx={{ fontSize: 16, color: "white" }} />
+                        </Box>
+                      )}
+                    </Card>
+                  ))}
+                </Box>
+
+                {/* Save & Undo Buttons */}
+                <Box sx={{ display: "flex", gap: 1 }}>
+                  <Button
+                    variant="contained"
+                    fullWidth
+                    onClick={() => {
+                      if (selectedResult) {
+                        setDesignHistory((prev) => [...prev, selectedResult])
+                        onColorChange("ai", selectedResult)
+                        setSnackbar({ open: true, message: "Design saved!", severity: "success" })
+                      }
+                    }}
+                    disabled={!selectedResult}
+                    startIcon={<CheckIcon />}
+                    sx={{ textTransform: "none", borderRadius: 2 }}
+                  >
+                    Save Design
+                  </Button>
+                  {designHistory.length > 0 && (
+                    <Button
+                      variant="outlined"
+                      onClick={() => {
+                        const prev = designHistory.at(-2)
+                        if (prev) {
+                          onColorChange("ai", prev)
+                          setDesignHistory((h) => h.slice(0, -1))
+                          setSnackbar({
+                            open: true,
+                            message: "Reverted to previous design",
+                            severity: "info",
+                          })
+                        }
+                      }}
+                      startIcon={<UndoIcon />}
+                      sx={{ textTransform: "none", borderRadius: 2, minWidth: "auto", px: 2 }}
+                    >
+                      Undo
+                    </Button>
+                  )}
+                </Box>
+              </Box>
+            )}
+
+            {/* Legacy Single Image Preview (fallback) */}
+            {generatedImage && generatedResults.length === 0 && (
               <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 1 }}>
                 <Typography variant="caption" fontWeight={600} color="text.secondary">
                   PREVIEW
@@ -740,7 +1021,6 @@ export function PartSelector({
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   />
                 </Card>
-
                 <Box sx={{ display: "flex", gap: 1 }}>
                   <Button
                     variant="contained"
@@ -775,6 +1055,27 @@ export function PartSelector({
                 </Box>
               </Box>
             )}
+
+            {/* Proceed to Checkout Button */}
+            <Button
+              variant="outlined"
+              fullWidth
+              color="success"
+              startIcon={<ShoppingCartIcon />}
+              onClick={() => {
+                // Navigate to checkout (mock for now)
+                setSnackbar({ open: true, message: "Proceeding to checkout...", severity: "info" })
+              }}
+              sx={{
+                mt: 2,
+                py: 1.25,
+                textTransform: "none",
+                borderRadius: 3,
+                fontWeight: 600,
+              }}
+            >
+              Proceed to Checkout
+            </Button>
           </Box>
         )}
       </Box>
@@ -876,6 +1177,17 @@ export function PartSelector({
           {snackbar.message}
         </Alert>
       </Snackbar>
+
+      {/* Gallery Modal */}
+      <GalleryModal
+        open={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        onSelect={(designUrl) => {
+          setGeneratedResults([designUrl])
+          setSelectedResult(designUrl)
+          setSnackbar({ open: true, message: "Design selected from gallery!", severity: "success" })
+        }}
+      />
     </Box>
   )
 }
