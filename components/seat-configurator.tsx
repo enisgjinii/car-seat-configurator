@@ -19,8 +19,7 @@ import { useState } from "react"
 import { BrandSidebar } from "./brand-sidebar"
 import { useThemeMode } from "./mui-provider"
 import { PartSelector } from "./part-selector"
-// SeatPreview removed, replaced by SeatVisualizer
-import { SeatVisualizer } from "./seat-visualizer"
+// SeatVisualizer removed as per user request
 
 export type SeatPart = "center" | "side" | "thread" | "head" | "ai"
 export type Step = "brand" | "model" | "year" | "config"
@@ -259,12 +258,23 @@ export default function SeatConfigurator() {
                 </Typography>
               </Box>
 
-              <SeatVisualizer
-                config={selectedConfig || "Standard 5-Seater"}
-                partColors={partColors}
-                activePart={activePart}
-                designTab={designTab}
-              />
+              <Box
+                sx={{
+                  width: "100%",
+                  height: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  bgcolor: "grey.100",
+                  borderRadius: 4,
+                  border: 1,
+                  borderColor: "divider",
+                }}
+              >
+                <Typography variant="body1" color="text.secondary">
+                  3D Preview Placeholder
+                </Typography>
+              </Box>
 
               {/* Bottom Tabs: Seat Selection */}
               {isSelectionComplete && (
