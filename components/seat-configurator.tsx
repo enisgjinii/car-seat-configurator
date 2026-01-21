@@ -74,18 +74,14 @@ export default function SeatConfigurator() {
     setActiveStep("config")
   }
 
-  const handleConfigSelect = (config: string) => {
+  const handleConfigSelect = (config: string, price: number) => {
     setSelectedConfig(config)
-
-    // Update Base Price
-    if (config === "driver") {
-      setBasePrice(250)
-    } else if (config === "full_set") {
-      setBasePrice(500)
-    }
-
+    setBasePrice(price)
     setShowBrandSidebar(false)
+    setShowPartSelector(true) // Auto-open right sidebar
   }
+
+  const [designTab, setDesignTab] = useState("all")
 
   const handlePartColorChange = (part: SeatPart, color: string) => {
     setPartColors((prev) => ({ ...prev, [part]: color }))
@@ -210,8 +206,80 @@ export default function SeatConfigurator() {
             pt: 0,
           }}
         >
+          {/* Main 3D Preview Area */}
           {selectedModel ? (
-            <SeatPreview partColors={partColors} activePart={activePart} />
+            <Box sx={{ width: "100%", height: "100%", position: "relative" }}>
+              {/* Header: Logo & Vehicle Info */}
+              <Box
+                sx={{
+                  position: "absolute",
+                  top: 24,
+                  left: { xs: 60, md: 80 }, // Clean separation from menu button
+                  zIndex: 10,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 2,
+                }}
+              >
+                <Typography
+                  variant="h5"
+                  sx={{ fontWeight: 800, fontStyle: "italic", letterSpacing: -0.5 }}
+                >
+                  MySeat
+                </Typography>
+                <Box sx={{ height: 24, width: 2, bgcolor: "divider" }} />
+                <Typography variant="h6" color="text.secondary">
+                  {selectedBrand} {selectedModel} {selectedYear}
+                </Typography>
+              </Box>
+
+              <SeatPreview partColors={partColors} activePart={activePart} />
+
+              {/* Bottom Tabs: Seat Selection */}
+              {isSelectionComplete && (
+                <Box
+                  sx={{
+                    position: "absolute",
+                    bottom: { xs: 80, md: 32 },
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    zIndex: 10,
+                    bgcolor: "background.paper",
+                    borderRadius: 4,
+                    boxShadow: 3,
+                    p: 0.5,
+                    display: "flex",
+                    gap: 0.5,
+                  }}
+                >
+                  {["All Seats", "Drivers", "Passenger", "Rear"].map((tab) => {
+                    const value = tab.toLowerCase().split(" ")[0]
+                    const isActive = designTab === value || (value === "all" && designTab === "all")
+
+                    return (
+                      <Box
+                        key={tab}
+                        onClick={() => setDesignTab(value)}
+                        sx={{
+                          px: 2,
+                          py: 1,
+                          borderRadius: 3,
+                          cursor: "pointer",
+                          bgcolor: isActive ? "primary.main" : "transparent",
+                          color: isActive ? "primary.contrastText" : "text.secondary",
+                          transition: "all 0.2s",
+                          "&:hover": { bgcolor: isActive ? "primary.main" : "action.hover" },
+                        }}
+                      >
+                        <Typography variant="body2" fontWeight={600}>
+                          {tab}
+                        </Typography>
+                      </Box>
+                    )
+                  })}
+                </Box>
+              )}
+            </Box>
           ) : (
             <Box
               sx={{
@@ -377,7 +445,7 @@ export default function SeatConfigurator() {
         </AnimatePresence>
 
         {/* Mobile Right Drawer */}
-        {isSelectionComplete && (
+        {isMobile && isSelectionComplete && (
           <Drawer
             anchor="right"
             open={showPartSelector}
