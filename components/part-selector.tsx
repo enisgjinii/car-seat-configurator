@@ -678,6 +678,69 @@ export function PartSelector({
                   </Tooltip>
                 ))}
               </Box>
+
+              {/* Individual Patch Selection (Members Only) */}
+              {activePart === "head" && (
+                <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: "divider" }}>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    fontWeight={500}
+                    sx={{ mb: 1.5, display: "block", fontSize: { xs: 10, md: 12 } }}
+                  >
+                    SELECT PATCH TO CUSTOMIZE
+                  </Typography>
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                    {[
+                      { id: "left-bolster", label: "Left Bolster" },
+                      { id: "right-bolster", label: "Right Bolster" },
+                      { id: "center-cushion", label: "Center Cushion" },
+                      { id: "headrest", label: "Headrest" },
+                      { id: "back-panel", label: "Back Panel" },
+                    ].map((patch) => (
+                      <Box
+                        key={patch.id}
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          p: 1.5,
+                          borderRadius: 2,
+                          border: 1,
+                          borderColor: "divider",
+                          cursor: "pointer",
+                          transition: "all 0.2s",
+                          "&:hover": {
+                            borderColor: "primary.main",
+                            bgcolor: "action.hover",
+                          },
+                        }}
+                        onClick={() => {
+                          setSnackbar({
+                            open: true,
+                            message: `Selected ${patch.label} - Choose a color from the palette above`,
+                            severity: "info",
+                          })
+                        }}
+                      >
+                        <Typography variant="body2" fontWeight={500}>
+                          {patch.label}
+                        </Typography>
+                        <Box
+                          sx={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: "50%",
+                            bgcolor: partColors.center,
+                            border: 1,
+                            borderColor: "divider",
+                          }}
+                        />
+                      </Box>
+                    ))}
+                  </Box>
+                </Box>
+              )}
             </Box>
           </Box>
         )}
