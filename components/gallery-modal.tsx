@@ -33,7 +33,7 @@ export function GalleryModal({ open, onClose, onSelect }: GalleryModalProps) {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Typography variant="h6" fontWeight={600}>
+        <Typography component="span" variant="h6" fontWeight={600}>
           MySeat Gallery
         </Typography>
         <IconButton onClick={onClose} size="small">
