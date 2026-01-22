@@ -231,17 +231,16 @@ export default function SeatConfigurator() {
                   flexWrap: "wrap",
                 }}
               >
-                <Typography
-                  variant="h5"
-                  sx={{
-                    fontWeight: 800,
-                    fontStyle: "italic",
-                    letterSpacing: -0.5,
-                    fontSize: { xs: 18, md: 24 },
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo.jpg"
+                  alt="MySeat Logo"
+                  style={{
+                    height: 40,
+                    width: "auto",
+                    objectFit: "contain",
                   }}
-                >
-                  MySeat
-                </Typography>
+                />
                 <Box
                   sx={{
                     height: { xs: 16, md: 24 },

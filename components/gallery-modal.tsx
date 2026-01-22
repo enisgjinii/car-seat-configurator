@@ -33,9 +33,19 @@ export function GalleryModal({ open, onClose, onSelect }: GalleryModalProps) {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Typography component="span" variant="h6" fontWeight={600}>
-          MySeat Gallery
-        </Typography>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.jpg"
+            alt="MySeat Logo"
+            style={{
+              height: 30,
+              width: "auto",
+              objectFit: "contain",
+            }}
+          />
+          Gallery
+        </Box>
         <IconButton onClick={onClose} size="small">
           <CloseIcon />
         </IconButton>
