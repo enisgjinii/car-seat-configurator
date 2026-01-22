@@ -265,7 +265,7 @@ export default function SeatConfigurator() {
                 <Box
                   sx={{
                     position: "absolute",
-                    bottom: { xs: 80, md: 32 },
+                    bottom: { xs: 24, md: 32 },
                     left: "50%",
                     transform: "translateX(-50%)",
                     zIndex: 10,
@@ -360,7 +360,8 @@ export default function SeatConfigurator() {
             <Box
               sx={{
                 position: "absolute",
-                bottom: { xs: 80, md: 24 },
+                top: { xs: 70, md: "auto" },
+                bottom: { xs: "auto", md: 24 },
                 right: { xs: 16, md: 24 },
                 zIndex: 10,
                 pointerEvents: "auto",
