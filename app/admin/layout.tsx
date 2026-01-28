@@ -8,6 +8,7 @@ import {
   Dashboard as DashboardIcon,
   DirectionsCar as ModelIcon,
   Logout as LogoutIcon,
+  Settings as SettingsIcon,
 } from "@mui/icons-material"
 // MUI Imports
 import {
@@ -120,6 +121,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
           { text: "Brands", icon: <CategoryIcon />, href: "/admin/brands" },
           { text: "Models", icon: <ModelIcon />, href: "/admin/models" },
           { text: "Years", icon: <YearIcon />, href: "/admin/years" },
+          { text: "Settings", icon: <SettingsIcon />, href: "/admin/settings" },
         ].map((item) => (
           <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
             <ListItemButton

@@ -50,7 +50,16 @@ export async function GET() {
       );
     `
 
-    // 5. Seed Initial Admin User if not exists
+    // 5. Create Settings Table
+    await sql`
+      CREATE TABLE IF NOT EXISTS settings (
+        key VARCHAR(255) PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `
+
+    // 6. Seed Initial Admin User if not exists
     const hashedPassword = await bcrypt.hash("admin123", 10)
     // We used to use ON CONFLICT DO NOTHING, but let's check first to avoid issues if needed
     // Actually ON CONFLICT is fine for UNIQUE email

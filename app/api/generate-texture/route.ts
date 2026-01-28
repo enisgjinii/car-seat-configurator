@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai"
 import { NextResponse } from "next/server"
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "")
+import { getSetting } from "@/lib/db"
 
 export async function POST(req: Request) {
   try {
@@ -11,14 +11,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Prompt is required" }, { status: 400 })
     }
 
-    if (!process.env.GEMINI_API_KEY) {
+    // Get API Key from env or database
+    let apiKey = process.env.GEMINI_API_KEY
+    if (!apiKey) {
+      apiKey = (await getSetting("GEMINI_API_KEY")) || ""
+    }
+
+    if (!apiKey) {
       return NextResponse.json({ error: "Gemini API key is not configured" }, { status: 500 })
     }
+
+    const genAI = new GoogleGenerativeAI(apiKey)
 
     // Attempt 1: Try direct Imagen 3 API (often restricted or beta)
     try {
       const imagenResponse = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-001:predict?key=${process.env.GEMINI_API_KEY}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-001:predict?key=${apiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
