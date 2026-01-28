@@ -1,6 +1,6 @@
 "use client"
 
-import { Login as LoginIcon, Shield } from "@mui/icons-material"
+import { Login as LoginIcon } from "@mui/icons-material"
 import {
   Alert,
   Box,
@@ -52,8 +52,17 @@ export default function AdminLogin() {
   return (
     <Card sx={{ maxWidth: 400, width: "100%", mx: "auto", p: 2 }}>
       <CardContent sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-        <Box sx={{ p: 1.5, bgcolor: "primary.main", borderRadius: "50%", display: "flex" }}>
-          <Shield sx={{ color: "primary.contrastText", fontSize: 32 }} />
+        <Box
+          sx={{
+            p: 1,
+            bgcolor: "background.paper",
+            borderRadius: 2,
+            display: "flex",
+            border: 1,
+            borderColor: "divider",
+          }}
+        >
+          <Box component="img" src="/logo.jpg" alt="Logo" sx={{ height: 48, width: "auto" }} />
         </Box>
 
         <Box sx={{ textAlign: "center", mb: 1 }}>

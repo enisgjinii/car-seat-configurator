@@ -8,7 +8,6 @@ import {
   Dashboard as DashboardIcon,
   DirectionsCar as ModelIcon,
   Logout as LogoutIcon,
-  Shield as ShieldIcon,
 } from "@mui/icons-material"
 // MUI Imports
 import {
@@ -96,7 +95,12 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
       {/* Sidebar Header */}
       <Box sx={{ p: 3, display: "flex", alignItems: "center", gap: 2 }}>
-        <ShieldIcon sx={{ fontSize: 32, color: "primary.main" }} />
+        <Box
+          component="img"
+          src="/logo.jpg"
+          alt="Logo"
+          sx={{ height: 40, width: "auto", borderRadius: 1, bgcolor: "background.paper" }}
+        />
         <Box>
           <Typography variant="h6" fontWeight="bold" sx={{ lineHeight: 1 }}>
             Admin Panel
