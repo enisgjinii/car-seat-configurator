@@ -1,8 +1,8 @@
 "use client"
 
 import { OrbitControls, Stage, useGLTF } from "@react-three/drei"
-import { Canvas, useThree } from "@react-three/fiber"
-import { useEffect, useImperativeHandle, useRef, forwardRef } from "react"
+import { Canvas, useThree, useFrame } from "@react-three/fiber"
+import { useEffect, useImperativeHandle, useRef, forwardRef, useState } from "react"
 import type * as THREE from "three"
 
 // Preload the model to avoid pop-in
@@ -66,45 +66,77 @@ function ScreenshotHandler({
   onReady: (captureFunc: () => Promise<string[]>) => void
 }) {
   const { gl, camera, scene } = useThree()
+  const [shouldCapture, setShouldCapture] = useState(false)
+  const [captureIndex, setCaptureIndex] = useState(0)
+  const [screenshots, setScreenshots] = useState<string[]>([])
+  const [resolveCapture, setResolveCapture] = useState<((screenshots: string[]) => void) | null>(
+    null
+  )
+
+  const originalPosition = useRef<THREE.Vector3 | null>(null)
+  const originalRotation = useRef<THREE.Euler | null>(null)
+
+  // Define camera positions for different angles
+  const cameraAngles = [
+    { position: [0, 50, 150], name: "front" },
+    { position: [150, 50, 0], name: "side-right" },
+    { position: [-150, 50, 0], name: "side-left" },
+    { position: [0, 200, 50], name: "top" },
+    { position: [100, 100, 100], name: "three-quarter" },
+  ]
+
+  // Use useFrame for reliable rendering and capture
+  useFrame(() => {
+    if (!shouldCapture) return
+
+    if (captureIndex < cameraAngles.length) {
+      const angle = cameraAngles[captureIndex]
+
+      // Set camera position
+      camera.position.set(angle.position[0], angle.position[1], angle.position[2])
+      camera.lookAt(0, 0, 0)
+      camera.updateProjectionMatrix()
+
+      // Wait a frame for the render, then capture
+      requestAnimationFrame(() => {
+        const dataUrl = gl.domElement.toDataURL("image/png", 0.95)
+        setScreenshots((prev) => [...prev, dataUrl])
+        setCaptureIndex((prev) => prev + 1)
+      })
+    } else if (captureIndex === cameraAngles.length) {
+      // Restore original camera position
+      if (originalPosition.current && originalRotation.current) {
+        camera.position.copy(originalPosition.current)
+        camera.rotation.copy(originalRotation.current)
+        camera.updateProjectionMatrix()
+      }
+
+      // Complete the capture
+      if (resolveCapture) {
+        resolveCapture(screenshots)
+      }
+
+      // Reset state
+      setShouldCapture(false)
+      setCaptureIndex(0)
+      setScreenshots([])
+      setResolveCapture(null)
+    }
+  })
 
   useEffect(() => {
     const captureScreenshots = async (): Promise<string[]> => {
-      const screenshots: string[] = []
-      const originalPosition = camera.position.clone()
-      const originalRotation = camera.rotation.clone()
+      return new Promise((resolve) => {
+        // Store original camera position
+        originalPosition.current = camera.position.clone()
+        originalRotation.current = camera.rotation.clone()
 
-      // Define camera positions for different angles
-      const cameraAngles = [
-        { position: [0, 50, 150], name: "front" },
-        { position: [150, 50, 0], name: "side-right" },
-        { position: [-150, 50, 0], name: "side-left" },
-        { position: [0, 200, 50], name: "top" },
-        { position: [100, 100, 100], name: "three-quarter" },
-      ]
-
-      for (const angle of cameraAngles) {
-        // Set camera position
-        camera.position.set(angle.position[0], angle.position[1], angle.position[2])
-        camera.lookAt(0, 0, 0)
-        camera.updateProjectionMatrix()
-
-        // Render the scene
-        gl.render(scene, camera)
-
-        // Capture screenshot
-        const dataUrl = gl.domElement.toDataURL("image/png")
-        screenshots.push(dataUrl)
-
-        // Small delay to ensure rendering is complete
-        await new Promise((resolve) => setTimeout(resolve, 100))
-      }
-
-      // Restore original camera position
-      camera.position.copy(originalPosition)
-      camera.rotation.copy(originalRotation)
-      camera.updateProjectionMatrix()
-
-      return screenshots
+        // Reset and start capture
+        setScreenshots([])
+        setCaptureIndex(0)
+        setResolveCapture(() => resolve)
+        setShouldCapture(true)
+      })
     }
 
     onReady(captureScreenshots)
