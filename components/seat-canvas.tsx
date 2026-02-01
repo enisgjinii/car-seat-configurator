@@ -1,9 +1,9 @@
 "use client"
 
 import { OrbitControls, Stage, useGLTF } from "@react-three/drei"
-import { Canvas, useThree, useFrame } from "@react-three/fiber"
-import { useEffect, useImperativeHandle, useRef, forwardRef, useState } from "react"
-import type * as THREE from "three"
+import { Canvas, useThree } from "@react-three/fiber"
+import { useEffect, useImperativeHandle, useRef, forwardRef, useCallback } from "react"
+import * as THREE from "three"
 
 // Preload the model to avoid pop-in
 useGLTF.preload("/models/Car Seat 3D Model.glb")
@@ -66,81 +66,57 @@ function ScreenshotHandler({
   onReady: (captureFunc: () => Promise<string[]>) => void
 }) {
   const { gl, camera, scene } = useThree()
-  const [shouldCapture, setShouldCapture] = useState(false)
-  const [captureIndex, setCaptureIndex] = useState(0)
-  const [screenshots, setScreenshots] = useState<string[]>([])
-  const [resolveCapture, setResolveCapture] = useState<((screenshots: string[]) => void) | null>(
-    null
-  )
 
-  const originalPosition = useRef<THREE.Vector3 | null>(null)
-  const originalRotation = useRef<THREE.Euler | null>(null)
+  const captureScreenshots = useCallback(async (): Promise<string[]> => {
+    const screenshots: string[] = []
 
-  // Define camera positions for different angles
-  const cameraAngles = [
-    { position: [0, 50, 150], name: "front" },
-    { position: [150, 50, 0], name: "side-right" },
-    { position: [-150, 50, 0], name: "side-left" },
-    { position: [0, 200, 50], name: "top" },
-    { position: [100, 100, 100], name: "three-quarter" },
-  ]
+    // Store original camera state
+    const originalPosition = camera.position.clone()
+    const originalQuaternion = camera.quaternion.clone()
 
-  // Use useFrame for reliable rendering and capture
-  useFrame(() => {
-    if (!shouldCapture) return
+    // Define camera positions for different angles (relative to model center)
+    const cameraAngles = [
+      { position: new THREE.Vector3(0, 30, 120), name: "front" },
+      { position: new THREE.Vector3(120, 30, 0), name: "side-right" },
+      { position: new THREE.Vector3(-120, 30, 0), name: "side-left" },
+      { position: new THREE.Vector3(0, 150, 30), name: "top" },
+      { position: new THREE.Vector3(80, 60, 80), name: "three-quarter" },
+    ]
 
-    if (captureIndex < cameraAngles.length) {
-      const angle = cameraAngles[captureIndex]
-
+    for (const angle of cameraAngles) {
       // Set camera position
-      camera.position.set(angle.position[0], angle.position[1], angle.position[2])
+      camera.position.copy(angle.position)
       camera.lookAt(0, 0, 0)
-      camera.updateProjectionMatrix()
+      camera.updateMatrixWorld()
 
-      // Wait a frame for the render, then capture
-      requestAnimationFrame(() => {
-        const dataUrl = gl.domElement.toDataURL("image/png", 0.95)
-        setScreenshots((prev) => [...prev, dataUrl])
-        setCaptureIndex((prev) => prev + 1)
-      })
-    } else if (captureIndex === cameraAngles.length) {
-      // Restore original camera position
-      if (originalPosition.current && originalRotation.current) {
-        camera.position.copy(originalPosition.current)
-        camera.rotation.copy(originalRotation.current)
-        camera.updateProjectionMatrix()
+      // Render the scene
+      gl.render(scene, camera)
+
+      // Capture the image
+      try {
+        const dataUrl = gl.domElement.toDataURL("image/png")
+        screenshots.push(dataUrl)
+      } catch (e) {
+        console.error("Error capturing screenshot:", e)
+        screenshots.push("")
       }
 
-      // Complete the capture
-      if (resolveCapture) {
-        resolveCapture(screenshots)
-      }
-
-      // Reset state
-      setShouldCapture(false)
-      setCaptureIndex(0)
-      setScreenshots([])
-      setResolveCapture(null)
+      // Small delay between captures
+      await new Promise((resolve) => setTimeout(resolve, 50))
     }
-  })
+
+    // Restore original camera state
+    camera.position.copy(originalPosition)
+    camera.quaternion.copy(originalQuaternion)
+    camera.updateMatrixWorld()
+    gl.render(scene, camera)
+
+    return screenshots
+  }, [gl, camera, scene])
 
   useEffect(() => {
-    const captureScreenshots = async (): Promise<string[]> => {
-      return new Promise((resolve) => {
-        // Store original camera position
-        originalPosition.current = camera.position.clone()
-        originalRotation.current = camera.rotation.clone()
-
-        // Reset and start capture
-        setScreenshots([])
-        setCaptureIndex(0)
-        setResolveCapture(() => resolve)
-        setShouldCapture(true)
-      })
-    }
-
     onReady(captureScreenshots)
-  }, [gl, camera, scene, onReady])
+  }, [captureScreenshots, onReady])
 
   return null
 }
@@ -164,7 +140,12 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(({ partColo
         Drag to Rotate • Scroll to Zoom
       </div>
 
-      <Canvas shadows dpr={[1, 2]} camera={{ fov: 50, position: [0, 0, 150] }}>
+      <Canvas
+        shadows
+        dpr={[1, 2]}
+        camera={{ fov: 50, position: [0, 0, 150] }}
+        gl={{ preserveDrawingBuffer: true }}
+      >
         {/* Stage handles lighting and centering automatically */}
         <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
           <SeatModel partColors={partColors} />
