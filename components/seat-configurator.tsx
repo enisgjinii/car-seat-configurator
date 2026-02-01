@@ -14,13 +14,13 @@ import {
   useTheme,
 } from "@mui/material"
 import { AnimatePresence, motion } from "framer-motion"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { BrandSidebar } from "./brand-sidebar"
 import { useThemeMode } from "./mui-provider"
 import { PartSelector } from "./part-selector"
 // SeatVisualizer removed as per user request
-import { SeatCanvas } from "./seat-canvas"
+import { SeatCanvas, type SeatCanvasRef } from "./seat-canvas"
 
 export type SeatPart = "center" | "side" | "thread" | "head"
 export type Step = "brand" | "model" | "year" | "config"
@@ -48,6 +48,10 @@ export default function SeatConfigurator() {
   const [basePrice, setBasePrice] = useState(0)
   const [materialPrice, setMaterialPrice] = useState(0)
   const [isMember] = useState(false)
+  const [seatPreviewImages, setSeatPreviewImages] = useState<string[]>([])
+  
+  // Ref for SeatCanvas to capture screenshots
+  const seatCanvasRef = useRef<SeatCanvasRef>(null)
 
   const [partColors, setPartColors] = useState({
     center: "#f5f5f5",
@@ -94,6 +98,20 @@ export default function SeatConfigurator() {
 
   const handlePriceUpdate = (additionalPrice: number) => {
     setMaterialPrice((prev) => prev + additionalPrice)
+  }
+
+  const handleCaptureScreenshots = async () => {
+    if (seatCanvasRef.current) {
+      try {
+        const screenshots = await seatCanvasRef.current.captureScreenshots()
+        setSeatPreviewImages(screenshots)
+        return screenshots
+      } catch (error) {
+        console.error('Error capturing screenshots:', error)
+        return []
+      }
+    }
+    return []
   }
 
   const totalPrice = basePrice + materialPrice
@@ -260,7 +278,7 @@ export default function SeatConfigurator() {
                 </Typography>
               </Box>
 
-              <SeatCanvas partColors={partColors} />
+              <SeatCanvas ref={seatCanvasRef} partColors={partColors} />
 
               {/* Bottom Tabs: Seat Selection */}
               {isSelectionComplete && (
@@ -484,6 +502,7 @@ export default function SeatConfigurator() {
                     year: selectedYear || "",
                   }}
                   totalPrice={totalPrice}
+                  onCaptureScreenshots={handleCaptureScreenshots}
                 />
               </Box>
             </motion.div>
@@ -536,6 +555,7 @@ export default function SeatConfigurator() {
                 year: selectedYear || "",
               }}
               totalPrice={totalPrice}
+              onCaptureScreenshots={handleCaptureScreenshots}
             />
           </Drawer>
         )}

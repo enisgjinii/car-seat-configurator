@@ -1,8 +1,8 @@
 "use client"
 
 import { OrbitControls, Stage, useGLTF } from "@react-three/drei"
-import { Canvas } from "@react-three/fiber"
-import { useEffect, useRef } from "react"
+import { Canvas, useThree } from "@react-three/fiber"
+import { useEffect, useImperativeHandle, useRef, forwardRef } from "react"
 import type * as THREE from "three"
 
 // Preload the model to avoid pop-in
@@ -15,6 +15,10 @@ interface SeatCanvasProps {
     thread: string
     head: string
   }
+}
+
+export interface SeatCanvasRef {
+  captureScreenshots: () => Promise<string[]>
 }
 
 function SeatModel({ partColors }: { partColors: SeatCanvasProps["partColors"] }) {
@@ -55,21 +59,87 @@ function SeatModel({ partColors }: { partColors: SeatCanvasProps["partColors"] }
   return <primitive object={scene} ref={modelRef} />
 }
 
-export function SeatCanvas({ partColors }: SeatCanvasProps) {
-  return (
-    <div className="relative h-full w-full overflow-hidden rounded-3xl border border-gray-200 bg-gray-100">
-      {/* Helper Hint */}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-lg bg-white/80 px-3 py-1.5 text-xs font-medium text-gray-500 backdrop-blur-sm">
-        Drag to Rotate • Scroll to Zoom
-      </div>
+// Component to handle screenshot capture logic
+function ScreenshotHandler({ onReady }: { onReady: (captureFunc: () => Promise<string[]>) => void }) {
+  const { gl, camera, scene } = useThree()
 
-      <Canvas shadows dpr={[1, 2]} camera={{ fov: 50, position: [0, 0, 150] }}>
-        {/* Stage handles lighting and centering automatically */}
-        <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
-          <SeatModel partColors={partColors} />
-        </Stage>
-        <OrbitControls makeDefault minPolarAngle={0} maxPolarAngle={Math.PI / 1.5} />
-      </Canvas>
-    </div>
-  )
+  useEffect(() => {
+    const captureScreenshots = async (): Promise<string[]> => {
+      const screenshots: string[] = []
+      const originalPosition = camera.position.clone()
+      const originalRotation = camera.rotation.clone()
+
+      // Define camera positions for different angles
+      const cameraAngles = [
+        { position: [0, 50, 150], name: 'front' },
+        { position: [150, 50, 0], name: 'side-right' },
+        { position: [-150, 50, 0], name: 'side-left' },
+        { position: [0, 200, 50], name: 'top' },
+        { position: [100, 100, 100], name: 'three-quarter' },
+      ]
+
+      for (const angle of cameraAngles) {
+        // Set camera position
+        camera.position.set(angle.position[0], angle.position[1], angle.position[2])
+        camera.lookAt(0, 0, 0)
+        camera.updateProjectionMatrix()
+
+        // Render the scene
+        gl.render(scene, camera)
+
+        // Capture screenshot
+        const dataUrl = gl.domElement.toDataURL('image/png')
+        screenshots.push(dataUrl)
+
+        // Small delay to ensure rendering is complete
+        await new Promise(resolve => setTimeout(resolve, 100))
+      }
+
+      // Restore original camera position
+      camera.position.copy(originalPosition)
+      camera.rotation.copy(originalRotation)
+      camera.updateProjectionMatrix()
+
+      return screenshots
+    }
+
+    onReady(captureScreenshots)
+  }, [gl, camera, scene, onReady])
+
+  return null
 }
+
+export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
+  ({ partColors }, ref) => {
+    const captureRef = useRef<(() => Promise<string[]>) | null>(null)
+
+    useImperativeHandle(ref, () => ({
+      captureScreenshots: async () => {
+        if (captureRef.current) {
+          return await captureRef.current()
+        }
+        return []
+      },
+    }))
+
+    return (
+      <div className="relative h-full w-full overflow-hidden rounded-3xl border border-gray-200 bg-gray-100">
+        {/* Helper Hint */}
+        <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-lg bg-white/80 px-3 py-1.5 text-xs font-medium text-gray-500 backdrop-blur-sm">
+          Drag to Rotate • Scroll to Zoom
+        </div>
+
+        <Canvas shadows dpr={[1, 2]} camera={{ fov: 50, position: [0, 0, 150] }}>
+          {/* Stage handles lighting and centering automatically */}
+          <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
+            <SeatModel partColors={partColors} />
+          </Stage>
+          <OrbitControls makeDefault minPolarAngle={0} maxPolarAngle={Math.PI / 1.5} />
+          <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
+        </Canvas>
+      </div>
+    )
+  }
+)
+
+SeatCanvas.displayName = 'SeatCanvas'

@@ -64,6 +64,7 @@ interface PartSelectorProps {
     year: string
   }
   totalPrice?: number
+  onCaptureScreenshots?: () => Promise<string[]>
 }
 
 // Leather material options with integrated colors and pricing
@@ -276,6 +277,7 @@ export function PartSelector({
   seatSelection = "full_5",
   vehicleInfo,
   totalPrice = 0,
+  onCaptureScreenshots,
 }: PartSelectorProps) {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
@@ -307,6 +309,8 @@ export function PartSelector({
 
   // Overview/Checkout Dialog
   const [showOverview, setShowOverview] = useState(false)
+  const [seatPreviewImages, setSeatPreviewImages] = useState<string[]>([])
+  const [isCapturingScreenshots, setIsCapturingScreenshots] = useState(false)
 
   // Copy to All Dialog
   const [copyDialogOpen, setCopyDialogOpen] = useState(false)
@@ -519,7 +523,7 @@ export function PartSelector({
   }
 
   // Navigate to next part in sequence: center -> side -> thread -> head
-  const handleNextStep = () => {
+  const handleNextStep = async () => {
     const partOrder: SeatPart[] = ["center", "side", "thread", "head"]
     const currentIndex = partOrder.indexOf(activePart)
 
@@ -533,8 +537,25 @@ export function PartSelector({
         severity: "info",
       })
     } else {
-      // Last step - show overview
-      setShowOverview(true)
+      // Last step - capture screenshots then show overview
+      setIsCapturingScreenshots(true)
+      setSnackbar({
+        open: true,
+        message: "Capturing preview images...",
+        severity: "info",
+      })
+      
+      try {
+        if (onCaptureScreenshots) {
+          const screenshots = await onCaptureScreenshots()
+          setSeatPreviewImages(screenshots)
+        }
+      } catch (error) {
+        console.error('Error capturing screenshots:', error)
+      } finally {
+        setIsCapturingScreenshots(false)
+        setShowOverview(true)
+      }
     }
   }
 
@@ -1209,24 +1230,82 @@ export function PartSelector({
             </Box>
           )}
 
-          {/* 3D Preview Placeholder */}
-          <Box
-            sx={{
-              width: "100%",
-              height: 200,
-              bgcolor: "grey.100",
-              borderRadius: 2,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              mb: 3,
-              border: 1,
-              borderColor: "divider",
-            }}
-          >
-            <Typography variant="body1" color="text.secondary">
-              3D Seat Preview
+          {/* 3D Preview Images - Multiple Angles */}
+          <Box sx={{ mb: 3 }}>
+            <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+              Preview from Different Angles
             </Typography>
+            {seatPreviewImages.length > 0 ? (
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+                  gap: 1.5,
+                  mb: 2,
+                }}
+              >
+                {seatPreviewImages.slice(0, 5).map((img, index) => (
+                  <Box
+                    key={index}
+                    sx={{
+                      position: "relative",
+                      aspectRatio: "4/3",
+                      borderRadius: 2,
+                      overflow: "hidden",
+                      border: 1,
+                      borderColor: "divider",
+                      bgcolor: "grey.100",
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={img}
+                      alt={`Seat preview ${index + 1}`}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                      }}
+                    />
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        position: "absolute",
+                        bottom: 4,
+                        left: 4,
+                        bgcolor: "rgba(0,0,0,0.6)",
+                        color: "white",
+                        px: 0.75,
+                        py: 0.25,
+                        borderRadius: 0.5,
+                        fontSize: 9,
+                      }}
+                    >
+                      {["Front", "Right", "Left", "Top", "3/4"][index]}
+                    </Typography>
+                  </Box>
+                ))}
+              </Box>
+            ) : (
+              <Box
+                sx={{
+                  width: "100%",
+                  height: 200,
+                  bgcolor: "grey.100",
+                  borderRadius: 2,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  mb: 2,
+                  border: 1,
+                  borderColor: "divider",
+                }}
+              >
+                <Typography variant="body2" color="text.secondary">
+                  Loading preview...
+                </Typography>
+              </Box>
+            )}
           </Box>
 
           {/* Configuration Summary */}
