@@ -238,46 +238,47 @@ export default function SeatConfigurator() {
           {/* Main 3D Preview Area */}
           {selectedModel ? (
             <Box sx={{ width: "100%", height: "100%", position: "relative" }}>
-              {/* Header: Logo & Vehicle Info */}
-              <Box
-                sx={{
-                  position: "absolute",
-                  top: { xs: 16, md: 24 },
-                  left: { xs: 56, md: 80 },
-                  zIndex: 10,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: { xs: 1, md: 2 },
-                  flexWrap: "wrap",
-                }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/logo.jpg"
-                  alt="MySeat Logo"
-                  style={{
-                    height: 40,
-                    width: "auto",
-                    objectFit: "contain",
-                  }}
-                />
+              {/* Header: Logo & Vehicle Info - Only show when sidebar is closed */}
+              {!showBrandSidebar && (
                 <Box
                   sx={{
-                    height: { xs: 16, md: 24 },
-                    width: 2,
-                    bgcolor: "divider",
-                    display: { xs: "none", sm: "block" },
+                    position: "absolute",
+                    top: { xs: 16, md: 24 },
+                    left: { xs: 56, md: 80 },
+                    zIndex: 10,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: { xs: 1, md: 2 },
+                    flexWrap: "wrap",
                   }}
-                />
-                <Typography
-                  variant="h6"
-                  color="text.secondary"
-                  sx={{ fontSize: { xs: 12, md: 18 } }}
                 >
-                  {selectedBrand} {selectedModel} {selectedYear}
-                </Typography>
-              </Box>
-
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/logo.jpg"
+                    alt="MySeat Logo"
+                    style={{
+                      height: 40,
+                      width: "auto",
+                      objectFit: "contain",
+                    }}
+                  />
+                  <Box
+                    sx={{
+                      height: { xs: 16, md: 24 },
+                      width: 2,
+                      bgcolor: "divider",
+                      display: { xs: "none", sm: "block" },
+                    }}
+                  />
+                  <Typography
+                    variant="h6"
+                    color="text.secondary"
+                    sx={{ fontSize: { xs: 12, md: 18 } }}
+                  >
+                    {selectedBrand} {selectedModel} {selectedYear}
+                  </Typography>
+                </Box>
+              )}
               <SeatCanvas ref={seatCanvasRef} partColors={partColors} />
 
               {/* Bottom Tabs: Seat Selection */}

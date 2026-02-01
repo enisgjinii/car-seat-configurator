@@ -361,6 +361,20 @@ export function BrandSidebar({
         overflow: "auto",
       }}
     >
+      {/* Logo at top of sidebar */}
+      <Box sx={{ display: "flex", justifyContent: "center", mb: 1 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo.jpg"
+          alt="MySeat Logo"
+          style={{
+            height: 50,
+            width: "auto",
+            objectFit: "contain",
+          }}
+        />
+      </Box>
+
       <Box>
         <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
           Select your vehicle
