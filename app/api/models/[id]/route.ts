@@ -14,10 +14,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = resolvedParams
 
   try {
-    const { brand_id, name, slug } = await req.json()
+    const { brand_id, name, slug, seat_capacity = 5 } = await req.json()
     const { rows } = await sql`
       UPDATE models 
-      SET brand_id=${brand_id}, name=${name}, slug=${slug}
+      SET brand_id=${brand_id}, name=${name}, slug=${slug}, seat_capacity=${seat_capacity}
       WHERE id=${id}
       RETURNING *;
     `

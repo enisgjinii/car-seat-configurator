@@ -29,16 +29,27 @@ export async function GET() {
       );
     `
 
-    // 3. Create Models Table
+    // 3. Create Models Table with seat_capacity
     await sql`
       CREATE TABLE IF NOT EXISTS models (
         id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
         brand_id UUID REFERENCES brands(id) ON DELETE CASCADE,
         name VARCHAR(255) NOT NULL,
         slug VARCHAR(255) NOT NULL,
+        seat_capacity INTEGER DEFAULT 5,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(brand_id, slug)
       );
+    `
+
+    // Add seat_capacity column if it doesn't exist (for existing databases)
+    await sql`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'models' AND column_name = 'seat_capacity') THEN
+          ALTER TABLE models ADD COLUMN seat_capacity INTEGER DEFAULT 5;
+        END IF;
+      END $$;
     `
 
     // 4. Create Years Table

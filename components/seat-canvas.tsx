@@ -14,7 +14,6 @@ interface SeatCanvasProps {
     side: string
     thread: string
     head: string
-    ai: string
   }
 }
 

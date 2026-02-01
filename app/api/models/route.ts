@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { brand_id, name, slug } = await req.json()
+    const { brand_id, name, slug, seat_capacity = 5 } = await req.json()
 
     // Simple validation
     if (!brand_id || !name || !slug) {
@@ -33,8 +33,8 @@ export async function POST(req: Request) {
     }
 
     const { rows } = await sql`
-      INSERT INTO models (brand_id, name, slug)
-      VALUES (${brand_id}, ${name}, ${slug})
+      INSERT INTO models (brand_id, name, slug, seat_capacity)
+      VALUES (${brand_id}, ${name}, ${slug}, ${seat_capacity})
       RETURNING *;
     `
     return NextResponse.json(rows[0])

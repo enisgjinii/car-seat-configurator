@@ -35,7 +35,11 @@
     "vaul",
     "nhtsa",
     "ossp",
-    "Customizer"
+    "Customizer",
+    "SORENTO",
+    "TIGUAN",
+    "ALLSPACE",
+    "WAGONEER"
   ],
   "ignorePaths": [
     "node_modules",

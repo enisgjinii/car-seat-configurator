@@ -22,8 +22,9 @@ import { PartSelector } from "./part-selector"
 // SeatVisualizer removed as per user request
 import { SeatCanvas } from "./seat-canvas"
 
-export type SeatPart = "center" | "side" | "thread" | "head" | "ai"
+export type SeatPart = "center" | "side" | "thread" | "head"
 export type Step = "brand" | "model" | "year" | "config"
+export type SeatSelection = "driver_only" | "driver_passenger" | "full_5" | "full_7"
 
 export interface ColorOption {
   id: string
@@ -53,10 +54,10 @@ export default function SeatConfigurator() {
     side: "#e0e0e0",
     thread: "#cccccc",
     head: "#f5f5f5",
-    ai: "#d4c4a8",
   })
   const [showBrandSidebar, setShowBrandSidebar] = useState(true)
   const [showPartSelector, setShowPartSelector] = useState(false)
+  const [seatSelection, setSeatSelection] = useState<SeatSelection>("full_5")
 
   const handleBrandSelect = (brand: string) => {
     setSelectedBrand(brand)
@@ -79,6 +80,7 @@ export default function SeatConfigurator() {
 
   const handleConfigSelect = (config: string, price: number) => {
     setSelectedConfig(config)
+    setSeatSelection(config as SeatSelection)
     setBasePrice(price)
     setShowBrandSidebar(false)
     setShowPartSelector(true) // Auto-open right sidebar
@@ -413,11 +415,10 @@ export default function SeatConfigurator() {
               }}
             >
               {[
-                { id: "center" as SeatPart, label: "Center", tooltip: "Center" },
-                { id: "side" as SeatPart, label: "Sides", tooltip: "Sides" },
-                { id: "thread" as SeatPart, label: "Thread", tooltip: "Thread" },
-                { id: "head" as SeatPart, label: "Head", tooltip: "Head" },
-                { id: "ai" as SeatPart, label: "AI Pattern", tooltip: "AI Patterns" },
+                { id: "center" as SeatPart, label: "Center", tooltip: "Center Part" },
+                { id: "side" as SeatPart, label: "Sides", tooltip: "Side Parts" },
+                { id: "thread" as SeatPart, label: "Thread", tooltip: "Thread/Stitching" },
+                { id: "head" as SeatPart, label: "Headrest", tooltip: "Headrest" },
               ].map((part) => (
                 <Tooltip key={part.id} title={part.tooltip} placement="left" arrow>
                   <IconButton
@@ -476,6 +477,13 @@ export default function SeatConfigurator() {
                   designTab={designTab}
                   onPriceUpdate={handlePriceUpdate}
                   isMember={isMember}
+                  seatSelection={seatSelection}
+                  vehicleInfo={{
+                    brand: selectedBrand || "",
+                    model: selectedModel || "",
+                    year: selectedYear || "",
+                  }}
+                  totalPrice={totalPrice}
                 />
               </Box>
             </motion.div>
@@ -521,6 +529,13 @@ export default function SeatConfigurator() {
               designTab={designTab}
               onPriceUpdate={handlePriceUpdate}
               isMember={isMember}
+              seatSelection={seatSelection}
+              vehicleInfo={{
+                brand: selectedBrand || "",
+                model: selectedModel || "",
+                year: selectedYear || "",
+              }}
+              totalPrice={totalPrice}
             />
           </Drawer>
         )}

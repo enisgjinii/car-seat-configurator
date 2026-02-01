@@ -3,18 +3,7 @@
 import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
 import CheckIcon from "@mui/icons-material/Check"
 import EventSeatIcon from "@mui/icons-material/EventSeat"
-import {
-  Autocomplete,
-  Box,
-  Button,
-  Card,
-  Checkbox,
-  CircularProgress,
-  FormControlLabel,
-  FormGroup,
-  TextField,
-  Typography,
-} from "@mui/material"
+import { Autocomplete, Box, Button, CircularProgress, TextField, Typography } from "@mui/material"
 import { motion } from "framer-motion"
 import { useEffect, useState } from "react"
 
@@ -91,16 +80,125 @@ const toTitleCase = (str: string) => {
   return str.replaceAll(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase())
 }
 
-const LAYOUT_OPTIONS = [
-  { id: "standard", label: "Standard (5 Seats)", icon: <AirlineSeatReclineExtraIcon /> },
-  { id: "single_cab", label: "Single Cab (2 Seats)", icon: <EventSeatIcon /> },
+// Seat selection options - mutually exclusive buttons
+type SeatSelection = "driver_only" | "driver_passenger" | "full_5" | "full_7"
+
+interface SeatOption {
+  id: SeatSelection
+  label: string
+  description: string
+  icon: React.ReactNode
+  seats: string[]
+  requiresSevenSeater?: boolean
+}
+
+const SEAT_OPTIONS: SeatOption[] = [
+  {
+    id: "driver_only",
+    label: "Driver Seat Only",
+    description: "Just the driver's seat",
+    icon: <EventSeatIcon />,
+    seats: ["driver"],
+  },
+  {
+    id: "driver_passenger",
+    label: "Driver + Passenger",
+    description: "Front row seats",
+    icon: <AirlineSeatReclineExtraIcon />,
+    seats: ["driver", "passenger"],
+  },
+  {
+    id: "full_5",
+    label: "Full Set (5 Seats)",
+    description: "All seats - standard vehicle",
+    icon: <AirlineSeatReclineExtraIcon />,
+    seats: ["driver", "passenger", "rear"],
+  },
+  {
+    id: "full_7",
+    label: "Full Set (7 Seats)",
+    description: "All seats - 7-seater vehicle",
+    icon: <AirlineSeatReclineExtraIcon />,
+    seats: ["driver", "passenger", "rear", "third_row"],
+    requiresSevenSeater: true,
+  },
 ]
 
-const SEAT_PIECES = [
-  { id: "driver", label: "Driver's Seat", price: 250 },
-  { id: "passenger", label: "Passenger Seat", price: 250 },
-  { id: "rear", label: "Rear Seats", price: 250 },
-]
+// Hardcoded seat count mapping for specific models
+// Key format: "BRAND_MODEL" (normalized to uppercase with underscores)
+const SEVEN_SEATER_MODELS = new Set([
+  // Audi
+  "AUDI_Q7",
+  "AUDI_Q8",
+  // BMW
+  "BMW_X7",
+  "BMW_X5",
+  // Mercedes
+  "MERCEDES-BENZ_GLS",
+  "MERCEDES-BENZ_GLE",
+  "MERCEDES-BENZ_V-CLASS",
+  // Toyota
+  "TOYOTA_HIGHLANDER",
+  "TOYOTA_LAND CRUISER",
+  "TOYOTA_SIENNA",
+  "TOYOTA_SEQUOIA",
+  // Honda
+  "HONDA_PILOT",
+  "HONDA_ODYSSEY",
+  // Ford
+  "FORD_EXPEDITION",
+  "FORD_EXPLORER",
+  // Chevrolet
+  "CHEVROLET_SUBURBAN",
+  "CHEVROLET_TAHOE",
+  "CHEVROLET_TRAVERSE",
+  // Hyundai
+  "HYUNDAI_PALISADE",
+  "HYUNDAI_SANTA FE",
+  // Kia
+  "KIA_TELLURIDE",
+  "KIA_SORENTO",
+  "KIA_CARNIVAL",
+  // Volkswagen
+  "VOLKSWAGEN_ATLAS",
+  "VOLKSWAGEN_TIGUAN ALLSPACE",
+  // Volvo
+  "VOLVO_XC90",
+  // Land Rover
+  "LAND ROVER_DISCOVERY",
+  "LAND ROVER_DEFENDER 130",
+  // Tesla
+  "TESLA_MODEL X",
+  "TESLA_MODEL Y",
+  // Mazda
+  "MAZDA_CX-9",
+  // Nissan
+  "NISSAN_PATHFINDER",
+  "NISSAN_ARMADA",
+  // Jeep
+  "JEEP_GRAND CHEROKEE L",
+  "JEEP_WAGONEER",
+  // Subaru
+  "SUBARU_ASCENT",
+])
+
+const getModelKey = (brand: string, model: string): string => {
+  return `${brand.toUpperCase()}_${model.toUpperCase()}`
+}
+
+const isSevenSeater = (brand: string | null, model: string | null): boolean => {
+  if (!brand || !model) return false
+  const key = getModelKey(brand, model)
+  return SEVEN_SEATER_MODELS.has(key)
+}
+
+// Pricing per seat
+const SEAT_PRICES: Record<string, number> = {
+  driver: 250,
+  passenger: 250,
+  rear: 350,
+  third_row: 300,
+}
 
 export function BrandSidebar({
   selectedBrand,
@@ -117,44 +215,29 @@ export function BrandSidebar({
   const [loadingMakes, setLoadingMakes] = useState(false)
   const [loadingModels, setLoadingModels] = useState(false)
 
-  // New State for Rev 2b
-  const [selectedLayout, setSelectedLayout] = useState<string | null>(null)
-  const [selectedPieces, setSelectedPieces] = useState<Set<string>>(
-    new Set(["driver", "passenger", "rear"])
-  )
+  // New State for Rev 2b - seat selection
+  const [selectedSeatOption, setSelectedSeatOption] = useState<SeatSelection | null>(null)
 
-  const handleLayoutSelect = (layoutId: string) => {
-    setSelectedLayout(layoutId)
-    // Reset pieces based on layout if needed, for now default to all
-    if (layoutId === "single_cab") {
-      setSelectedPieces(new Set(["driver", "passenger"]))
-    } else {
-      setSelectedPieces(new Set(["driver", "passenger", "rear"]))
-    }
-  }
+  // Detect if model is 7-seater
+  const modelIs7Seater = isSevenSeater(selectedBrand, selectedModel)
 
-  const togglePiece = (pieceId: string) => {
-    const newSet = new Set(selectedPieces)
-    if (newSet.has(pieceId)) {
-      newSet.delete(pieceId)
-    } else {
-      newSet.add(pieceId)
-    }
-    setSelectedPieces(newSet)
+  const handleSeatOptionSelect = (optionId: SeatSelection) => {
+    setSelectedSeatOption(optionId)
   }
 
   const handleStartDesigning = () => {
-    if (!selectedLayout) return
+    if (!selectedSeatOption) return
 
-    // Calculate price
+    const option = SEAT_OPTIONS.find((o) => o.id === selectedSeatOption)
+    if (!option) return
+
+    // Calculate price based on selected seats
     let totalPrice = 0
-    for (const p of SEAT_PIECES) {
-      if (selectedPieces.has(p.id)) totalPrice += p.price
+    for (const seatId of option.seats) {
+      totalPrice += SEAT_PRICES[seatId] || 0
     }
 
-    // If single cab, ensure rear is excluded effectively (though the UI should handle it)
-
-    onConfigSelect(selectedLayout, totalPrice)
+    onConfigSelect(selectedSeatOption, totalPrice)
   }
   useEffect(() => {
     const fetchMakes = async () => {
@@ -393,105 +476,125 @@ export function BrandSidebar({
             Select Seat Configuration
           </Typography>
 
-          {/* Step 1: Layout Selection */}
-          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5 }}>
-            1. Choose your vehicle&apos;s layout
+          {/* Auto-detected seat count info */}
+          {modelIs7Seater && (
+            <Box
+              sx={{
+                mb: 2,
+                p: 1.5,
+                borderRadius: 2,
+                bgcolor: "info.light",
+                border: 1,
+                borderColor: "info.main",
+              }}
+            >
+              <Typography variant="body2" color="info.dark" fontWeight={500}>
+                🚗 This vehicle supports 7 seats
+              </Typography>
+            </Box>
+          )}
+
+          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 2 }}>
+            Choose which seats you want to customize:
           </Typography>
-          <Box sx={{ display: "grid", gap: 2, mb: 4 }}>
-            {LAYOUT_OPTIONS.map((layout) => (
-              <Card
-                key={layout.id}
-                variant="outlined"
-                sx={{
-                  cursor: "pointer",
-                  borderColor: selectedLayout === layout.id ? "primary.main" : "divider",
-                  bgcolor: selectedLayout === layout.id ? "action.selected" : "background.paper",
-                  "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
-                }}
-                onClick={() => handleLayoutSelect(layout.id)}
-              >
-                <Box sx={{ p: 2, display: "flex", alignItems: "center", gap: 2 }}>
+
+          {/* Seat Selection Buttons - Mutually Exclusive */}
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 3 }}>
+            {SEAT_OPTIONS.map((option) => {
+              // Hide 7-seater option if model doesn't support it
+              if (option.requiresSevenSeater && !modelIs7Seater) return null
+
+              const isSelected = selectedSeatOption === option.id
+              const price = option.seats.reduce(
+                (sum, seatId) => sum + (SEAT_PRICES[seatId] || 0),
+                0
+              )
+
+              return (
+                <Button
+                  key={option.id}
+                  variant={isSelected ? "contained" : "outlined"}
+                  onClick={() => handleSeatOptionSelect(option.id)}
+                  sx={{
+                    py: 2,
+                    px: 2.5,
+                    borderRadius: 2,
+                    justifyContent: "flex-start",
+                    textAlign: "left",
+                    textTransform: "none",
+                    borderWidth: isSelected ? 2 : 1,
+                    borderColor: isSelected ? "primary.main" : "divider",
+                    bgcolor: isSelected ? "primary.main" : "background.paper",
+                    "&:hover": {
+                      borderColor: "primary.main",
+                      bgcolor: isSelected ? "primary.dark" : "action.hover",
+                    },
+                  }}
+                >
                   <Box
                     sx={{
-                      p: 1,
-                      bgcolor: selectedLayout === layout.id ? "primary.main" : "primary.light",
-                      color: selectedLayout === layout.id ? "primary.contrastText" : "primary.main",
-                      borderRadius: "50%",
                       display: "flex",
+                      alignItems: "center",
+                      width: "100%",
+                      gap: 2,
                     }}
                   >
-                    {layout.id === selectedLayout ? <CheckIcon /> : layout.icon}
+                    <Box
+                      sx={{
+                        p: 1,
+                        borderRadius: "50%",
+                        bgcolor: isSelected ? "primary.dark" : "action.hover",
+                        color: isSelected ? "primary.contrastText" : "primary.main",
+                        display: "flex",
+                      }}
+                    >
+                      {isSelected ? <CheckIcon /> : option.icon}
+                    </Box>
+                    <Box sx={{ flex: 1 }}>
+                      <Typography
+                        variant="body1"
+                        fontWeight={600}
+                        color={isSelected ? "primary.contrastText" : "text.primary"}
+                      >
+                        {option.label}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color={isSelected ? "primary.contrastText" : "text.secondary"}
+                        sx={{ opacity: 0.8 }}
+                      >
+                        {option.description}
+                      </Typography>
+                    </Box>
+                    <Typography
+                      variant="body2"
+                      fontWeight={700}
+                      color={isSelected ? "primary.contrastText" : "primary.main"}
+                    >
+                      ${price}
+                    </Typography>
                   </Box>
-                  <Typography fontWeight={600}>{layout.label}</Typography>
-                </Box>
-              </Card>
-            ))}
+                </Button>
+              )
+            })}
           </Box>
 
-          {/* Step 2: Piece Selection (Conditional) */}
-          {selectedLayout && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-            >
-              <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5 }}>
-                2. Unselect any seats you do not wish to purchase
-              </Typography>
-
-              <FormGroup sx={{ mb: 3, pl: 1 }}>
-                {SEAT_PIECES.map((piece) => {
-                  // Hide Rear option if Single Cab
-                  if (selectedLayout === "single_cab" && piece.id === "rear") return null
-
-                  return (
-                    <FormControlLabel
-                      key={piece.id}
-                      control={
-                        <Checkbox
-                          checked={selectedPieces.has(piece.id)}
-                          onChange={() => togglePiece(piece.id)}
-                        />
-                      }
-                      label={
-                        <Box
-                          sx={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            width: "100%",
-                            gap: 1,
-                          }}
-                        >
-                          <Typography variant="body2">{piece.label}</Typography>
-                          {/* <Typography variant="caption" color="text.secondary">+${piece.price}</Typography> */}
-                        </Box>
-                      }
-                      sx={{
-                        "& .MuiFormControlLabel-label": { flex: 1 },
-                        mb: 1,
-                      }}
-                    />
-                  )
-                })}
-              </FormGroup>
-
-              <Button
-                variant="contained"
-                fullWidth
-                size="large"
-                onClick={handleStartDesigning}
-                disabled={selectedPieces.size === 0}
-                sx={{
-                  py: 1.5,
-                  fontWeight: 700,
-                  borderRadius: 2,
-                  textTransform: "none",
-                  fontSize: "1rem",
-                }}
-              >
-                Start Designing
-              </Button>
-            </motion.div>
-          )}
+          <Button
+            variant="contained"
+            fullWidth
+            size="large"
+            onClick={handleStartDesigning}
+            disabled={!selectedSeatOption}
+            sx={{
+              py: 1.5,
+              fontWeight: 700,
+              borderRadius: 2,
+              textTransform: "none",
+              fontSize: "1rem",
+            }}
+          >
+            Start Designing
+          </Button>
         </motion.div>
       )}
     </Box>

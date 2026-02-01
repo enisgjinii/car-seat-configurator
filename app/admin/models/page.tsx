@@ -27,12 +27,22 @@ interface Model {
   slug: string
   brand_id: string
   brand_name?: string
+  seat_capacity?: number
 }
 
 interface Brand {
   id: string
   name: string
 }
+
+// Seat capacity options
+const SEAT_CAPACITY_OPTIONS = [
+  { value: 2, label: "2 Seats (Sports/Coupe)" },
+  { value: 4, label: "4 Seats" },
+  { value: 5, label: "5 Seats (Standard)" },
+  { value: 7, label: "7 Seats (SUV/Minivan)" },
+  { value: 8, label: "8 Seats" },
+]
 
 export default function ModelsPage() {
   const [models, setModels] = useState<Model[]>([])
@@ -79,7 +89,7 @@ export default function ModelsPage() {
       setCurrentModel(model)
       setIsEditing(true)
     } else {
-      setCurrentModel({ name: "", slug: "", brand_id: "" })
+      setCurrentModel({ name: "", slug: "", brand_id: "", seat_capacity: 5 })
       setIsEditing(false)
     }
     setIsDialogOpen(true)
@@ -139,6 +149,28 @@ export default function ModelsPage() {
       render: (row: Model) => row.brand_name || "-",
     },
     { id: "slug", label: "Slug", align: "left" as const },
+    {
+      id: "seat_capacity",
+      label: "Seats",
+      align: "center" as const,
+      render: (row: Model) => (
+        <Box
+          sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            px: 1.5,
+            py: 0.5,
+            borderRadius: 2,
+            bgcolor: row.seat_capacity === 7 ? "info.light" : "grey.100",
+            color: row.seat_capacity === 7 ? "info.dark" : "text.secondary",
+            fontWeight: 600,
+            fontSize: 13,
+          }}
+        >
+          {row.seat_capacity || 5}
+        </Box>
+      ),
+    },
     {
       id: "actions",
       label: "Actions",
@@ -209,6 +241,24 @@ export default function ModelsPage() {
                 onChange={(e) => setCurrentModel({ ...currentModel, slug: e.target.value })}
                 helperText="Unique identifier (e.g. 3-series, c-class)"
               />
+              <FormControl fullWidth required>
+                <InputLabel id="seat-capacity-label">Seat Capacity</InputLabel>
+                <Select
+                  labelId="seat-capacity-label"
+                  id="seat-capacity-select"
+                  value={currentModel.seat_capacity || 5}
+                  label="Seat Capacity"
+                  onChange={(e) =>
+                    setCurrentModel({ ...currentModel, seat_capacity: Number(e.target.value) })
+                  }
+                >
+                  {SEAT_CAPACITY_OPTIONS.map((option) => (
+                    <MenuItem key={option.value} value={option.value}>
+                      {option.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
             </Box>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>

@@ -9,10 +9,12 @@ import DownloadIcon from "@mui/icons-material/Download"
 import FolderOpenIcon from "@mui/icons-material/FolderOpen"
 import LockIcon from "@mui/icons-material/Lock"
 import NavigateNextIcon from "@mui/icons-material/NavigateNext"
-import PersonIcon from "@mui/icons-material/Person"
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera"
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart"
 import UndoIcon from "@mui/icons-material/Undo"
+import WeekendIcon from "@mui/icons-material/Weekend"
+import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
+import ChairIcon from "@mui/icons-material/Chair"
 import {
   Alert,
   Box,
@@ -40,6 +42,8 @@ import { useState } from "react"
 import { GalleryModal } from "./gallery-modal"
 import type { SeatPart } from "./seat-configurator"
 
+type SeatSelection = "driver_only" | "driver_passenger" | "full_5" | "full_7"
+
 interface PartSelectorProps {
   activePart: SeatPart
   setActivePart: (part: SeatPart) => void
@@ -48,55 +52,154 @@ interface PartSelectorProps {
     side: string
     thread: string
     head: string
-    ai: string
   }
   onColorChange: (part: SeatPart, color: string) => void
   designTab?: string // "all", "drivers", "passenger", "rear"
   onPriceUpdate?: (additionalPrice: number) => void
   isMember?: boolean
+  seatSelection?: SeatSelection
+  vehicleInfo?: {
+    brand: string
+    model: string
+    year: string
+  }
+  totalPrice?: number
 }
 
-// Leather color options for Middle/Side with pricing
-const leatherColors = [
-  { id: "white", color: "#ffffff", name: "White", price: 0 },
-  { id: "cream", color: "#f5f5dc", name: "Cream", price: 0 },
-  { id: "beige", color: "#d4c4a8", name: "Beige", price: 0 },
-  { id: "lightgray", color: "#c0c0c0", name: "Light Gray", price: 0 },
-  { id: "gray", color: "#808080", name: "Gray", price: 0 },
-  { id: "charcoal", color: "#36454f", name: "Charcoal", price: 25 },
-  { id: "black", color: "#1a1a1a", name: "Black", price: 0 },
-  { id: "brown", color: "#8b4513", name: "Brown", price: 25 },
-  { id: "tan", color: "#d2b48c", name: "Tan", price: 15 },
-  { id: "burgundy", color: "#800020", name: "Burgundy", price: 50 },
-  { id: "red", color: "#8b0000", name: "Red", price: 50 },
-  { id: "blue", color: "#1e3a5f", name: "Navy Blue", price: 35 },
-  { id: "orange", color: "#ff8c00", name: "Orange", price: 75 },
-  { id: "green", color: "#2e8b57", name: "Forest Green", price: 50 },
-  { id: "teal", color: "#008080", name: "Teal", price: 50 },
-  { id: "purple", color: "#4b0082", name: "Indigo", price: 75 },
+// Leather material options with integrated colors and pricing
+const leatherMaterials = [
+  {
+    id: "white-leather",
+    color: "#ffffff",
+    name: "White Leather",
+    material: "Premium Leather",
+    price: 0,
+  },
+  {
+    id: "cream-leather",
+    color: "#f5f5dc",
+    name: "Cream Leather",
+    material: "Premium Leather",
+    price: 0,
+  },
+  {
+    id: "beige-leather",
+    color: "#d4c4a8",
+    name: "Beige Leather",
+    material: "Premium Leather",
+    price: 0,
+  },
+  {
+    id: "lightgray-leather",
+    color: "#c0c0c0",
+    name: "Light Gray Leather",
+    material: "Premium Leather",
+    price: 0,
+  },
+  {
+    id: "gray-leather",
+    color: "#808080",
+    name: "Gray Leather",
+    material: "Premium Leather",
+    price: 0,
+  },
+  {
+    id: "charcoal-leather",
+    color: "#36454f",
+    name: "Charcoal Leather",
+    material: "Premium Leather",
+    price: 25,
+  },
+  {
+    id: "black-leather",
+    color: "#1a1a1a",
+    name: "Black Leather",
+    material: "Premium Leather",
+    price: 0,
+  },
+  {
+    id: "brown-leather",
+    color: "#8b4513",
+    name: "Brown Leather",
+    material: "Premium Leather",
+    price: 25,
+  },
+  {
+    id: "tan-leather",
+    color: "#d2b48c",
+    name: "Tan Leather",
+    material: "Premium Leather",
+    price: 15,
+  },
+  {
+    id: "burgundy-leather",
+    color: "#800020",
+    name: "Burgundy Leather",
+    material: "Premium Leather",
+    price: 50,
+  },
+  {
+    id: "red-leather",
+    color: "#8b0000",
+    name: "Red Leather",
+    material: "Premium Leather",
+    price: 50,
+  },
+  {
+    id: "navy-leather",
+    color: "#1e3a5f",
+    name: "Navy Blue Leather",
+    material: "Premium Leather",
+    price: 35,
+  },
+  {
+    id: "orange-leather",
+    color: "#ff8c00",
+    name: "Orange Leather",
+    material: "Premium Leather",
+    price: 75,
+  },
+  {
+    id: "green-leather",
+    color: "#2e8b57",
+    name: "Forest Green Leather",
+    material: "Premium Leather",
+    price: 50,
+  },
+  {
+    id: "teal-leather",
+    color: "#008080",
+    name: "Teal Leather",
+    material: "Premium Leather",
+    price: 50,
+  },
+  {
+    id: "indigo-leather",
+    color: "#4b0082",
+    name: "Indigo Leather",
+    material: "Premium Leather",
+    price: 75,
+  },
 ]
 
 // Thread color options
 const threadColors = [
-  { id: "white", color: "#ffffff", name: "White", price: 0 },
-  { id: "ivory", color: "#fffff0", name: "Ivory", price: 0 },
-  { id: "black", color: "#1a1a1a", name: "Black", price: 0 },
-  { id: "red", color: "#ff0000", name: "Red", price: 15 },
-  { id: "lightblue", color: "#87ceeb", name: "Light Blue", price: 15 },
-  { id: "tan", color: "#d2b48c", name: "Tan", price: 10 },
-  { id: "brown", color: "#8b4513", name: "Brown", price: 10 },
-  { id: "coffee", color: "#6f4e37", name: "Coffee", price: 10 },
+  { id: "white", color: "#ffffff", name: "White Thread", price: 0 },
+  { id: "ivory", color: "#fffff0", name: "Ivory Thread", price: 0 },
+  { id: "black", color: "#1a1a1a", name: "Black Thread", price: 0 },
+  { id: "red", color: "#ff0000", name: "Red Thread", price: 15 },
+  { id: "lightblue", color: "#87ceeb", name: "Light Blue Thread", price: 15 },
+  { id: "tan", color: "#d2b48c", name: "Tan Thread", price: 10 },
+  { id: "brown", color: "#8b4513", name: "Brown Thread", price: 10 },
+  { id: "coffee", color: "#6f4e37", name: "Coffee Thread", price: 10 },
 ]
 
-// Part selectors for Colour Swatch tab
-const colourSwatchParts = [
-  { id: "center" as SeatPart, label: "Middle", icon: <PersonIcon /> },
-  {
-    id: "side" as SeatPart,
-    label: "Side Part",
-    icon: <PersonIcon sx={{ transform: "scaleX(-1)" }} />,
-  },
-  { id: "thread" as SeatPart, label: "Thread Part", icon: <AutoAwesomeIcon /> },
+// Seat part configuration with icons
+const seatParts: { id: SeatPart; label: string; icon: React.ReactNode }[] = [
+  { id: "center", label: "Center", icon: <WeekendIcon /> },
+  { id: "side", label: "Sides", icon: <AirlineSeatReclineExtraIcon /> },
+  { id: "thread", label: "Thread", icon: <AutoAwesomeIcon /> },
+  { id: "head", label: "Headrest", icon: <ChairIcon /> },
 ]
 
 // Design templates with pricing
@@ -152,7 +255,15 @@ const designTemplates = [
   },
 ]
 
-type SidebarTab = "material" | "colour" | "customise"
+type SidebarTab = "material" | "customise"
+
+// Track applied materials per part to prevent price inflation
+type AppliedMaterials = {
+  center: { id: string; price: number } | null
+  side: { id: string; price: number } | null
+  thread: { id: string; price: number } | null
+  head: { id: string; price: number } | null
+}
 
 export function PartSelector({
   activePart,
@@ -162,6 +273,9 @@ export function PartSelector({
   designTab = "all",
   onPriceUpdate,
   isMember = false,
+  seatSelection = "full_5",
+  vehicleInfo,
+  totalPrice = 0,
 }: PartSelectorProps) {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
@@ -171,11 +285,19 @@ export function PartSelector({
   const [isGenerating, setIsGenerating] = useState(false)
   const [generatedImage, setGeneratedImage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [selectedDesign, setSelectedDesign] = useState<string | null>(null)
+  const [selectedMaterial, setSelectedMaterial] = useState<string | null>(null)
 
-  // AI Customisation State
-  type UploadMode = "photos" | "saved" | "gallery" | "prompt"
-  const [uploadMode, setUploadMode] = useState<UploadMode>("prompt")
+  // Track applied materials to prevent price inflation
+  const [appliedMaterials, setAppliedMaterials] = useState<AppliedMaterials>({
+    center: null,
+    side: null,
+    thread: null,
+    head: null,
+  })
+
+  // AI Customisation State (Headrest only)
+  type UploadMode = "upload" | "gallery" | "ai"
+  const [uploadMode, setUploadMode] = useState<UploadMode>("gallery")
   const [uploadedPhotos, setUploadedPhotos] = useState<File[]>([])
   const [generatedResults, setGeneratedResults] = useState<string[]>([])
   const [selectedResult, setSelectedResult] = useState<string | null>(null)
@@ -183,11 +305,16 @@ export function PartSelector({
   const [hasGeneratedAI, setHasGeneratedAI] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
 
+  // Overview/Checkout Dialog
+  const [showOverview, setShowOverview] = useState(false)
+
   // Copy to All Dialog
   const [copyDialogOpen, setCopyDialogOpen] = useState(false)
   const [pendingColorChange, setPendingColorChange] = useState<{
     part: SeatPart
     color: string
+    materialId: string
+    price: number
   } | null>(null)
 
   // Snackbar for feedback
@@ -199,6 +326,12 @@ export function PartSelector({
 
   // Member Lock Dialog
   const [memberLockOpen, setMemberLockOpen] = useState(false)
+
+  // Check if current seat selection is "Full Set" (changes apply to all)
+  const isFullSetMode = seatSelection === "full_5" || seatSelection === "full_7"
+
+  // Determine if customise tab should be visible (only for headrest)
+  const showCustomiseTab = activePart === "head"
 
   const handleGenerate = async () => {
     if (!prompt) return
@@ -249,8 +382,9 @@ export function PartSelector({
 
   const handleApply = () => {
     if (generatedImage) {
-      onColorChange("ai", generatedImage)
-      setSnackbar({ open: true, message: "AI texture applied!", severity: "success" })
+      // For headrest AI, we apply to the headrest part
+      onColorChange("head", generatedImage)
+      setSnackbar({ open: true, message: "AI design applied to headrest!", severity: "success" })
     }
   }
 
@@ -270,29 +404,112 @@ export function PartSelector({
     setPrompt("")
   }
 
-  const handleColorSelect = (part: SeatPart, color: string, price?: number) => {
-    // If editing specific seat (not "all"), prompt to copy
-    if (designTab === "all") {
-      onColorChange(part, color)
-      if (price && onPriceUpdate) {
-        onPriceUpdate(price)
+  const handleMaterialSelect = (materialId: string, color: string, price?: number) => {
+    // Check if this material is already applied to this part
+    const currentApplied = appliedMaterials[activePart]
+    const effectivePrice = price || 0
+
+    // If same material already applied, do nothing (prevent price inflation)
+    if (currentApplied && currentApplied.id === materialId) {
+      return
+    }
+
+    // Calculate price delta: new price minus previously applied price (if any)
+    const previousPrice = currentApplied?.price || 0
+    const priceDelta = effectivePrice - previousPrice
+
+    setSelectedMaterial(materialId)
+
+    // In full set mode, apply to all seats automatically
+    if (isFullSetMode) {
+      if (activePart === "thread") {
+        onColorChange("thread", color)
+        // Update applied materials for thread only
+        setAppliedMaterials((prev) => ({
+          ...prev,
+          thread: { id: materialId, price: effectivePrice },
+        }))
+      } else {
+        // Apply to center, side, and head if full set
+        onColorChange("center", color)
+        onColorChange("side", color)
+        onColorChange("head", color)
+        // Update applied materials for all parts
+        setAppliedMaterials((prev) => ({
+          ...prev,
+          center: { id: materialId, price: effectivePrice },
+          side: { id: materialId, price: effectivePrice },
+          head: { id: materialId, price: effectivePrice },
+        }))
       }
-      setSnackbar({ open: true, message: "Color applied to all seats", severity: "success" })
+      if (priceDelta !== 0 && onPriceUpdate) {
+        onPriceUpdate(priceDelta)
+      }
+      setSnackbar({ open: true, message: "Applied to all seats", severity: "success" })
+    } else if (seatSelection === "driver_only") {
+      // Only driver seat
+      onColorChange(activePart, color)
+      // Update applied material for this part
+      setAppliedMaterials((prev) => ({
+        ...prev,
+        [activePart]: { id: materialId, price: effectivePrice },
+      }))
+      if (priceDelta !== 0 && onPriceUpdate) {
+        onPriceUpdate(priceDelta)
+      }
+      setSnackbar({ open: true, message: "Applied to driver seat", severity: "success" })
     } else {
-      setPendingColorChange({ part, color })
+      // Driver + Passenger - ask if they want to copy
+      setPendingColorChange({ part: activePart, color, materialId, price: effectivePrice })
       setCopyDialogOpen(true)
     }
   }
 
   const handleCopyConfirm = (copyToAll: boolean) => {
     if (pendingColorChange) {
-      onColorChange(pendingColorChange.part, pendingColorChange.color)
+      const { part, color, materialId, price } = pendingColorChange
+
       if (copyToAll) {
-        setSnackbar({ open: true, message: "Color copied to all seats!", severity: "success" })
+        // Calculate price delta for center and side
+        const centerPrev = appliedMaterials.center?.price || 0
+        const sidePrev = appliedMaterials.side?.price || 0
+        const priceDelta = price * 2 - centerPrev - sidePrev
+
+        onColorChange("center", color)
+        onColorChange("side", color)
+
+        // Update applied materials
+        setAppliedMaterials((prev) => ({
+          ...prev,
+          center: { id: materialId, price },
+          side: { id: materialId, price },
+        }))
+
+        if (priceDelta !== 0 && onPriceUpdate) {
+          onPriceUpdate(priceDelta)
+        }
+
+        setSnackbar({ open: true, message: "Applied to all selected seats!", severity: "success" })
       } else {
+        // Calculate price delta for single part
+        const prevPrice = appliedMaterials[part]?.price || 0
+        const priceDelta = price - prevPrice
+
+        onColorChange(part, color)
+
+        // Update applied material for this part only
+        setAppliedMaterials((prev) => ({
+          ...prev,
+          [part]: { id: materialId, price },
+        }))
+
+        if (priceDelta !== 0 && onPriceUpdate) {
+          onPriceUpdate(priceDelta)
+        }
+
         setSnackbar({
           open: true,
-          message: `Color applied to ${designTab} seat only`,
+          message: `Applied to ${designTab} seat only`,
           severity: "info",
         })
       }
@@ -301,55 +518,39 @@ export function PartSelector({
     setPendingColorChange(null)
   }
 
-  const handleDesignSelect = (design: (typeof designTemplates)[0]) => {
-    if (design.locked && !isMember) {
-      setMemberLockOpen(true)
-      return
-    }
-    setSelectedDesign(design.id)
-    if (onPriceUpdate) {
-      onPriceUpdate(design.price)
-    }
-    setSnackbar({
-      open: true,
-      message: `${design.name} selected (+$${design.price})`,
-      severity: "success",
-    })
-  }
+  // Navigate to next part in sequence: center -> side -> thread -> head
+  const handleNextStep = () => {
+    const partOrder: SeatPart[] = ["center", "side", "thread", "head"]
+    const currentIndex = partOrder.indexOf(activePart)
 
-  const handleNextTab = () => {
-    if (activeTab === "material") {
-      if (!selectedDesign) {
-        setSnackbar({ open: true, message: "Please select a design first", severity: "warning" })
-        return
-      }
-      const design = designTemplates.find((d) => d.id === selectedDesign)
-      if (design?.locked && !isMember) {
-        setMemberLockOpen(true)
-        return
-      }
-      setActiveTab("colour")
-    } else if (activeTab === "colour") {
-      setActiveTab("customise")
+    if (currentIndex < partOrder.length - 1) {
+      const nextPart = partOrder[currentIndex + 1]
+      setActivePart(nextPart)
+      setActiveTab("material")
+      setSnackbar({
+        open: true,
+        message: `Now customizing: ${seatParts.find((p) => p.id === nextPart)?.label}`,
+        severity: "info",
+      })
+    } else {
+      // Last step - show overview
+      setShowOverview(true)
     }
   }
 
-  const getButtonLabel = (tab: SidebarTab) => {
-    switch (tab) {
-      case "material": {
-        return "Save & Continue"
-      }
-      case "colour": {
-        return "Next: Customise"
-      }
-      default: {
-        return "Complete"
-      }
+  const getNextButtonLabel = () => {
+    const partOrder: SeatPart[] = ["center", "side", "thread", "head"]
+    const currentIndex = partOrder.indexOf(activePart)
+
+    if (currentIndex < partOrder.length - 1) {
+      const nextPart = partOrder[currentIndex + 1]
+      return `Next: ${seatParts.find((p) => p.id === nextPart)?.label}`
     }
+    return "Review & Checkout"
   }
 
   const isThreadSelected = activePart === "thread"
-  const currentColors = isThreadSelected ? threadColors : leatherColors
+  const currentMaterials = isThreadSelected ? threadColors : leatherMaterials
 
   return (
     <Box
@@ -361,7 +562,67 @@ export function PartSelector({
         bgcolor: "background.paper",
       }}
     >
-      {/* Top Tabs - Responsive */}
+      {/* Part Selector Icons - Visual representation of seat parts */}
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-around",
+          p: 1.5,
+          borderBottom: 1,
+          borderColor: "divider",
+          bgcolor: "background.default",
+        }}
+      >
+        {seatParts.map((part) => (
+          <Tooltip key={part.id} title={part.label} arrow>
+            <Box
+              onClick={() => {
+                setActivePart(part.id)
+                setActiveTab("material")
+              }}
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 0.5,
+                p: 1,
+                borderRadius: 2,
+                cursor: "pointer",
+                bgcolor: activePart === part.id ? "primary.main" : "transparent",
+                color: activePart === part.id ? "primary.contrastText" : "text.secondary",
+                transition: "all 0.2s",
+                minWidth: 60,
+                "&:hover": {
+                  bgcolor: activePart === part.id ? "primary.dark" : "action.hover",
+                },
+              }}
+            >
+              <Box sx={{ "& svg": { fontSize: 24 } }}>{part.icon}</Box>
+              <Typography
+                variant="caption"
+                sx={{
+                  fontSize: 10,
+                  fontWeight: activePart === part.id ? 600 : 400,
+                }}
+              >
+                {part.label}
+              </Typography>
+              {activePart === part.id && (
+                <Box
+                  sx={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: "50%",
+                    bgcolor: "primary.contrastText",
+                  }}
+                />
+              )}
+            </Box>
+          </Tooltip>
+        ))}
+      </Box>
+
+      {/* Top Tabs - Only show Customise tab for Headrest */}
       <Tabs
         value={activeTab}
         onChange={(_, v) => setActiveTab(v)}
@@ -373,380 +634,157 @@ export function PartSelector({
           "& .MuiTab-root": {
             textTransform: "none",
             fontWeight: 600,
-            fontSize: { xs: 11, md: 13 },
+            fontSize: { xs: 12, md: 14 },
             minHeight: { xs: 40, md: 48 },
             px: { xs: 1, md: 2 },
           },
         }}
       >
-        <Tab label="Material" value="material" />
-        <Tab label="Colour" value="colour" />
-        <Tab label="Customise" value="customise" />
+        <Tab label={isThreadSelected ? "Thread" : "Material & Color"} value="material" />
+        {showCustomiseTab && <Tab label="Customize Patch" value="customise" />}
       </Tabs>
 
       {/* Tab Content */}
       <Box sx={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column" }}>
-        {/* MATERIAL TAB */}
+        {/* MATERIAL TAB - Streamlined material + color selection */}
         {activeTab === "material" && (
           <Box sx={{ p: { xs: 1.5, md: 2 }, flex: 1 }}>
             <Typography
-              variant="caption"
-              color="text.secondary"
-              fontWeight={500}
-              sx={{ mb: 2, display: "block", fontSize: { xs: 10, md: 12 } }}
+              variant="subtitle2"
+              fontWeight={600}
+              sx={{ mb: 1.5, fontSize: { xs: 13, md: 14 } }}
             >
-              SELECT DESIGN
+              {isThreadSelected
+                ? "Select Thread Color"
+                : `Select ${seatParts.find((p) => p.id === activePart)?.label} Material`}
             </Typography>
 
-            {/* Group by collection */}
-            {["Angel Wings Collection", "Original Car-like Series", "Ling du Awakening Series"].map(
-              (collection) => (
-                <Box key={collection} sx={{ mb: 2 }}>
-                  <Typography
-                    variant="caption"
-                    fontWeight={600}
-                    sx={{
-                      mb: 1,
-                      display: "block",
-                      color: "text.secondary",
-                      fontSize: { xs: 9, md: 11 },
-                    }}
-                  >
-                    {collection}
-                  </Typography>
-                  <Box
-                    sx={{
-                      display: "grid",
-                      gridTemplateColumns: { xs: "repeat(4, 1fr)", md: "repeat(3, 1fr)" },
-                      gap: { xs: 0.5, md: 1 },
-                    }}
-                  >
-                    {designTemplates
-                      .filter((d) => d.collection === collection)
-                      .map((design) => (
-                        <Card
-                          key={design.id}
-                          variant="outlined"
-                          onClick={() => handleDesignSelect(design)}
-                          sx={{
-                            position: "relative",
-                            aspectRatio: "1/1",
-                            cursor: design.locked && !isMember ? "not-allowed" : "pointer",
-                            opacity: design.locked && !isMember ? 0.6 : 1,
-                            borderColor: selectedDesign === design.id ? "primary.main" : "divider",
-                            borderWidth: selectedDesign === design.id ? 2 : 1,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            bgcolor: "action.hover",
-                            transition: "all 0.2s",
-                            "&:hover": {
-                              borderColor: design.locked && !isMember ? "divider" : "primary.light",
-                              transform: design.locked && !isMember ? "none" : "scale(1.02)",
-                            },
-                          }}
-                        >
-                          {design.locked && !isMember && (
-                            <LockIcon
-                              sx={{ fontSize: { xs: 16, md: 20 }, color: "text.disabled" }}
-                            />
-                          )}
-                          {(!design.locked || isMember) && selectedDesign === design.id && (
-                            <CheckIcon
-                              sx={{ fontSize: { xs: 16, md: 20 }, color: "primary.main" }}
-                            />
-                          )}
-                          {/* Price Badge */}
-                          <Typography
-                            variant="caption"
-                            sx={{
-                              position: "absolute",
-                              bottom: 2,
-                              right: 2,
-                              fontSize: { xs: 8, md: 10 },
-                              bgcolor: "background.paper",
-                              px: 0.5,
-                              borderRadius: 0.5,
-                              opacity: 0.8,
-                            }}
-                          >
-                            +${design.price}
-                          </Typography>
-                        </Card>
-                      ))}
-                  </Box>
-                </Box>
-              )
-            )}
-          </Box>
-        )}
-
-        {/* COLOUR SWATCH TAB */}
-        {activeTab === "colour" && (
-          <Box sx={{ display: "flex", height: "100%", flexDirection: { xs: "column", md: "row" } }}>
-            {/* Part Selectors - Horizontal on mobile, Vertical on desktop */}
+            {/* Scope indicator */}
             <Box
               sx={{
-                width: { xs: "100%", md: 80 },
-                // Borders removed as per user request
-                display: "flex",
-                flexDirection: { xs: "row", md: "column" },
-                py: { xs: 1, md: 2 },
-                px: { xs: 1, md: 0 },
-                gap: { xs: 0.5, md: 1 },
-                justifyContent: { xs: "space-around", md: "flex-start" },
+                mb: 2,
+                p: 1,
+                borderRadius: 1,
+                bgcolor: isFullSetMode ? "success.light" : "info.light",
+                border: 1,
+                borderColor: isFullSetMode ? "success.main" : "info.main",
               }}
             >
-              {colourSwatchParts.map((part) => (
-                <Box
-                  key={part.id}
-                  onClick={() => setActivePart(part.id)}
-                  sx={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    py: 1,
-                    px: 1,
-                    cursor: "pointer",
-                    my: 0.25,
-                    mx: { xs: 0.5, md: 1 },
-                    borderRadius: 2,
-                    bgcolor: activePart === part.id ? "primary.light" : "transparent",
-                    color: activePart === part.id ? "primary.main" : "text.secondary",
-                    transition: "all 0.2s ease",
-                    background: activePart === part.id ? "rgba(25, 118, 210, 0.08)" : "transparent",
-                    "&:hover": {
-                      bgcolor: activePart === part.id ? "rgba(25, 118, 210, 0.12)" : "action.hover",
-                      transform: "translateY(-1px)",
-                    },
-                    minWidth: { xs: 64, md: "auto" },
-                  }}
-                >
-                  <Box
+              <Typography variant="caption" fontWeight={500}>
+                {isFullSetMode
+                  ? "🔗 Full Set Mode: Changes apply to all seats"
+                  : seatSelection === "driver_only"
+                    ? "🎯 Driver Only: Changes apply to driver seat"
+                    : "👥 Front Seats: You'll be asked to copy to all"}
+              </Typography>
+            </Box>
+
+            {/* Material/Color Grid - Click to apply instantly */}
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "repeat(3, 1fr)",
+                  sm: "repeat(3, 1fr)",
+                  md: "repeat(2, 1fr)",
+                },
+                gap: 1.5,
+              }}
+            >
+              {currentMaterials.map((material) => {
+                const isSelected =
+                  selectedMaterial === material.id || partColors[activePart] === material.color
+
+                return (
+                  <Card
+                    key={material.id}
+                    variant="outlined"
+                    onClick={() =>
+                      handleMaterialSelect(material.id, material.color, material.price)
+                    }
                     sx={{
-                      mb: 0.5,
-                      "& svg": {
-                        fontSize: { xs: 20, md: 24 },
-                        filter:
-                          activePart === part.id
-                            ? "drop-shadow(0 2px 4px rgba(25,118,210,0.2))"
-                            : "none",
+                      cursor: "pointer",
+                      borderColor: isSelected ? "primary.main" : "divider",
+                      borderWidth: isSelected ? 2 : 1,
+                      transition: "all 0.2s",
+                      "&:hover": {
+                        borderColor: "primary.light",
+                        transform: "scale(1.02)",
                       },
                     }}
                   >
-                    {part.icon}
-                  </Box>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      fontSize: { xs: 9, md: 10 },
-                      textAlign: "center",
-                      color: activePart === part.id ? "primary.main" : "text.secondary",
-                      fontWeight: activePart === part.id ? 600 : 400,
-                    }}
-                  >
-                    {part.label}
-                  </Typography>
-                </Box>
-              ))}
-
-              {/* Individual Selection (Locked - Members Only) */}
-              <Box
-                onClick={() => (isMember ? setActivePart("head") : setMemberLockOpen(true))}
-                sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  py: 1,
-                  px: 1,
-                  my: 0.25,
-                  mx: { xs: 0.5, md: 1 },
-                  opacity: isMember ? 1 : 0.6,
-                  cursor: isMember ? "pointer" : "not-allowed",
-                  mt: 1,
-                  borderRadius: 2,
-                  bgcolor: "transparent",
-                  border: 1,
-                  borderStyle: "dashed",
-                  borderColor: "divider",
-                  transition: "all 0.2s ease",
-                  "&:hover": {
-                    bgcolor: isMember ? "rgba(25, 118, 210, 0.05)" : "transparent",
-                    borderColor: isMember ? "primary.main" : "divider",
-                  },
-                  minWidth: { xs: 64, md: "auto" },
-                }}
-              >
-                <LockIcon
-                  sx={{
-                    fontSize: { xs: 18, md: 20 },
-                    color: isMember ? "primary.main" : "text.disabled",
-                    mb: 0.25,
-                  }}
-                />
-                <Typography
-                  variant="caption"
-                  sx={{
-                    fontSize: { xs: 9, md: 10 },
-                    textAlign: "center",
-                    color: isMember ? "primary.main" : "text.disabled",
-                    fontWeight: 500,
-                  }}
-                >
-                  Individual
-                </Typography>
-              </Box>
-            </Box>
-
-            {/* Color Grid */}
-            <Box sx={{ flex: 1, p: { xs: 1.5, md: 2 } }}>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                fontWeight={500}
-                sx={{ mb: 1.5, display: "block", fontSize: { xs: 10, md: 12 } }}
-              >
-                {isThreadSelected ? "SELECT THREAD" : "SELECT COLOR"}
-              </Typography>
-              <Box
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: {
-                    xs: "repeat(6, 1fr)",
-                    sm: "repeat(5, 1fr)",
-                    md: "repeat(4, 1fr)",
-                  },
-                  gap: 1,
-                }}
-              >
-                {currentColors.map((option) => (
-                  <Tooltip
-                    key={option.id}
-                    title={`${option.name}${option.price > 0 ? " (+$" + option.price + ")" : ""}`}
-                    arrow
-                    placement="top"
-                  >
-                    <IconButton
-                      onClick={() => handleColorSelect(activePart, option.color, option.price)}
-                      sx={{
-                        width: { xs: 36, md: 40 },
-                        height: isThreadSelected ? { xs: 48, md: 56 } : { xs: 36, md: 40 },
-                        bgcolor: option.color,
-                        border: partColors[activePart] === option.color ? 2 : 1,
-                        borderColor:
-                          partColors[activePart] === option.color
-                            ? "primary.main"
-                            : "rgba(0,0,0,0.08)",
-                        borderRadius: isThreadSelected ? 2 : "50%",
-                        boxShadow:
-                          partColors[activePart] === option.color
-                            ? "0 4px 12px rgba(0,0,0,0.15)"
-                            : "0 2px 4px rgba(0,0,0,0.05)",
-                        transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-                        transform:
-                          partColors[activePart] === option.color ? "scale(1.1)" : "scale(1)",
-                        "&:hover": {
-                          transform: "scale(1.15)",
-                          boxShadow: "0 4px 8px rgba(0,0,0,0.12)",
-                          borderColor: "primary.light",
-                          zIndex: 1,
-                        },
-                      }}
-                    >
-                      {partColors[activePart] === option.color && (
-                        <CheckIcon
-                          sx={{
-                            fontSize: { xs: 18, md: 22 },
-                            color:
-                              option.color === "#1a1a1a" ||
-                              option.color === "#36454f" ||
-                              option.color === "#800020" ||
-                              option.color === "#8b0000" ||
-                              option.color === "#1e3a5f" ||
-                              option.color === "#4b0082" ||
-                              option.color === "#6f4e37" ||
-                              option.color === "#8b4513"
-                                ? "white"
-                                : "black",
-                            opacity: 0.9,
-                          }}
-                        />
-                      )}
-                    </IconButton>
-                  </Tooltip>
-                ))}
-              </Box>
-
-              {/* Individual Patch Selection (Members Only) */}
-              {activePart === "head" && (
-                <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: "divider" }}>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    fontWeight={500}
-                    sx={{ mb: 1.5, display: "block", fontSize: { xs: 10, md: 12 } }}
-                  >
-                    SELECT PATCH TO CUSTOMIZE
-                  </Typography>
-                  <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                    {[
-                      { id: "left-bolster", label: "Left Bolster" },
-                      { id: "right-bolster", label: "Right Bolster" },
-                      { id: "center-cushion", label: "Center Cushion" },
-                      { id: "headrest", label: "Headrest" },
-                      { id: "back-panel", label: "Back Panel" },
-                    ].map((patch) => (
+                    <Box sx={{ p: 1 }}>
+                      {/* Color swatch */}
                       <Box
-                        key={patch.id}
                         sx={{
+                          width: "100%",
+                          aspectRatio: "1/1",
+                          bgcolor: material.color,
+                          borderRadius: 1,
+                          mb: 1,
                           display: "flex",
                           alignItems: "center",
-                          justifyContent: "space-between",
-                          p: 1.5,
-                          borderRadius: 2,
+                          justifyContent: "center",
                           border: 1,
                           borderColor: "divider",
-                          cursor: "pointer",
-                          transition: "all 0.2s",
-                          "&:hover": {
-                            borderColor: "primary.main",
-                            bgcolor: "action.hover",
-                          },
-                        }}
-                        onClick={() => {
-                          setSnackbar({
-                            open: true,
-                            message: `Selected ${patch.label} - Choose a color from the palette above`,
-                            severity: "info",
-                          })
                         }}
                       >
-                        <Typography variant="body2" fontWeight={500}>
-                          {patch.label}
-                        </Typography>
-                        <Box
-                          sx={{
-                            width: 24,
-                            height: 24,
-                            borderRadius: "50%",
-                            bgcolor: partColors.center,
-                            border: 1,
-                            borderColor: "divider",
-                          }}
-                        />
+                        {isSelected && (
+                          <CheckIcon
+                            sx={{
+                              fontSize: 28,
+                              color:
+                                material.color === "#1a1a1a" ||
+                                material.color === "#36454f" ||
+                                material.color === "#800020" ||
+                                material.color === "#8b0000" ||
+                                material.color === "#1e3a5f" ||
+                                material.color === "#4b0082" ||
+                                material.color === "#6f4e37" ||
+                                material.color === "#8b4513"
+                                  ? "white"
+                                  : "black",
+                            }}
+                          />
+                        )}
                       </Box>
-                    ))}
-                  </Box>
-                </Box>
-              )}
+                      {/* Material name */}
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          display: "block",
+                          textAlign: "center",
+                          fontWeight: isSelected ? 600 : 400,
+                          fontSize: { xs: 9, md: 11 },
+                          color: isSelected ? "primary.main" : "text.primary",
+                        }}
+                      >
+                        {material.name}
+                      </Typography>
+                      {/* Price badge */}
+                      {material.price > 0 && (
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            display: "block",
+                            textAlign: "center",
+                            fontSize: { xs: 8, md: 10 },
+                            color: "text.secondary",
+                          }}
+                        >
+                          +${material.price}
+                        </Typography>
+                      )}
+                    </Box>
+                  </Card>
+                )
+              })}
             </Box>
           </Box>
         )}
 
-        {/* CUSTOMISE TAB (AI Generator) */}
-        {activeTab === "customise" && (
+        {/* CUSTOMISE TAB (AI Generator) - HEADREST ONLY */}
+        {activeTab === "customise" && showCustomiseTab && (
           <Box
             sx={{
               p: { xs: 1.5, md: 2 },
@@ -757,103 +795,157 @@ export function PartSelector({
               flex: 1,
             }}
           >
-            {/* Header */}
-            <Typography variant="subtitle2" fontWeight={600} sx={{ fontSize: { xs: 13, md: 14 } }}>
-              AI Design Studio
-            </Typography>
-
-            {/* Upload Mode Selector */}
-            <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
-              {[
-                {
-                  id: "photos" as UploadMode,
-                  label: "Upload",
-                  icon: <PhotoCameraIcon sx={{ fontSize: 16 }} />,
-                },
-                {
-                  id: "saved" as UploadMode,
-                  label: "Saved",
-                  icon: <FolderOpenIcon sx={{ fontSize: 16 }} />,
-                },
-                {
-                  id: "gallery" as UploadMode,
-                  label: "Gallery",
-                  icon: <CollectionsIcon sx={{ fontSize: 16 }} />,
-                },
-                {
-                  id: "prompt" as UploadMode,
-                  label: "AI Prompt",
-                  icon: <AutoAwesomeIcon sx={{ fontSize: 16 }} />,
-                },
-              ].map((mode) => (
-                <Button
-                  key={mode.id}
-                  variant={uploadMode === mode.id ? "contained" : "outlined"}
-                  size="small"
-                  startIcon={mode.icon}
-                  onClick={() => setUploadMode(mode.id)}
-                  sx={{
-                    textTransform: "none",
-                    borderRadius: 2,
-                    fontSize: 11,
-                    px: 1.5,
-                    py: 0.5,
-                    minWidth: "auto",
-                  }}
-                >
-                  {mode.label}
-                </Button>
-              ))}
+            {/* Header with explanation */}
+            <Box sx={{ mb: 1 }}>
+              <Typography
+                variant="subtitle2"
+                fontWeight={600}
+                sx={{ fontSize: { xs: 13, md: 14 } }}
+              >
+                Headrest Patch Customization
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Customize the embroidered patch area on your headrest
+              </Typography>
             </Box>
 
-            {/* Photo Upload Section */}
-            {uploadMode === "photos" && (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                <Typography variant="caption" color="text.secondary">
-                  Upload photos to combine with AI
+            {/* Three distinct options as buttons */}
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+              <Button
+                variant={uploadMode === "upload" ? "contained" : "outlined"}
+                onClick={() => setUploadMode("upload")}
+                startIcon={<PhotoCameraIcon />}
+                sx={{
+                  py: 1.5,
+                  justifyContent: "flex-start",
+                  textTransform: "none",
+                  borderRadius: 2,
+                }}
+              >
+                <Box sx={{ textAlign: "left" }}>
+                  <Typography variant="body2" fontWeight={600}>
+                    Upload Logo
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    color={uploadMode === "upload" ? "inherit" : "text.secondary"}
+                  >
+                    Upload your own image or logo
+                  </Typography>
+                </Box>
+              </Button>
+
+              <Button
+                variant={uploadMode === "gallery" ? "contained" : "outlined"}
+                onClick={() => setUploadMode("gallery")}
+                startIcon={<CollectionsIcon />}
+                sx={{
+                  py: 1.5,
+                  justifyContent: "flex-start",
+                  textTransform: "none",
+                  borderRadius: 2,
+                }}
+              >
+                <Box sx={{ textAlign: "left" }}>
+                  <Typography variant="body2" fontWeight={600}>
+                    Gallery
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    color={uploadMode === "gallery" ? "inherit" : "text.secondary"}
+                  >
+                    Choose from pre-set patches & logos
+                  </Typography>
+                </Box>
+              </Button>
+
+              <Button
+                variant={uploadMode === "ai" ? "contained" : "outlined"}
+                onClick={() => setUploadMode("ai")}
+                startIcon={<AutoAwesomeIcon />}
+                sx={{
+                  py: 1.5,
+                  justifyContent: "flex-start",
+                  textTransform: "none",
+                  borderRadius: 2,
+                }}
+              >
+                <Box sx={{ textAlign: "left" }}>
+                  <Typography variant="body2" fontWeight={600}>
+                    AI Generate
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    color={uploadMode === "ai" ? "inherit" : "text.secondary"}
+                  >
+                    Create a custom patch with AI (+$50)
+                  </Typography>
+                </Box>
+              </Button>
+            </Box>
+
+            {/* Upload Logo Section */}
+            {uploadMode === "upload" && (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 1 }}>
+                <Typography variant="caption" color="text.secondary" fontWeight={500}>
+                  UPLOAD YOUR LOGO OR IMAGE
                 </Typography>
                 <Button
                   variant="outlined"
                   component="label"
+                  size="large"
                   startIcon={<PhotoCameraIcon />}
-                  sx={{ textTransform: "none", borderRadius: 2 }}
+                  sx={{ textTransform: "none", borderRadius: 2, py: 2 }}
                 >
-                  Choose Photos
+                  Choose Image File
                   <input
                     type="file"
                     hidden
-                    multiple
                     accept="image/*"
                     onChange={(e) => {
-                      if (e.target.files) {
-                        setUploadedPhotos([...e.target.files])
+                      if (e.target.files && e.target.files[0]) {
+                        const file = e.target.files[0]
+                        setUploadedPhotos([file])
+                        // Create preview and apply
+                        const url = URL.createObjectURL(file)
+                        onColorChange("head", url)
+                        setSnackbar({
+                          open: true,
+                          message: "Logo uploaded to headrest patch!",
+                          severity: "success",
+                        })
                       }
                     }}
                   />
                 </Button>
                 {uploadedPhotos.length > 0 && (
-                  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                    {uploadedPhotos.map((file, i) => (
-                      <Box
-                        key={i}
-                        sx={{
-                          width: 50,
-                          height: 50,
-                          borderRadius: 1,
-                          overflow: "hidden",
-                          border: 1,
-                          borderColor: "divider",
-                        }}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={URL.createObjectURL(file)}
-                          alt={`Upload ${i + 1}`}
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        />
-                      </Box>
-                    ))}
-                    <IconButton size="small" onClick={() => setUploadedPhotos([])}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Box
+                      sx={{
+                        width: 80,
+                        height: 80,
+                        borderRadius: 2,
+                        overflow: "hidden",
+                        border: 2,
+                        borderColor: "primary.main",
+                      }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={URL.createObjectURL(uploadedPhotos[0])}
+                        alt="Uploaded logo"
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    </Box>
+                    <Box sx={{ flex: 1 }}>
+                      <Typography variant="body2" fontWeight={500}>
+                        {uploadedPhotos[0].name}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Applied to headrest patch
+                      </Typography>
+                    </Box>
+                    <IconButton size="small" onClick={() => setUploadedPhotos([])} color="error">
                       <DeleteIcon fontSize="small" />
                     </IconButton>
                   </Box>
@@ -861,64 +953,44 @@ export function PartSelector({
               </Box>
             )}
 
-            {/* Saved Design Upload */}
-            {uploadMode === "saved" && (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                <Typography variant="caption" color="text.secondary">
-                  Upload a previously saved design
-                </Typography>
-                <Button
-                  variant="outlined"
-                  component="label"
-                  startIcon={<FolderOpenIcon />}
-                  sx={{ textTransform: "none", borderRadius: 2 }}
-                >
-                  Choose File
-                  <input type="file" hidden accept=".json,image/*" />
-                </Button>
-              </Box>
-            )}
-
-            {/* Gallery Trigger */}
+            {/* Gallery Section */}
             {uploadMode === "gallery" && (
               <Box
                 sx={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: 1,
+                  gap: 1.5,
                   alignItems: "center",
                   py: 2,
+                  mt: 1,
                 }}
               >
-                <CollectionsIcon sx={{ fontSize: 48, color: "text.secondary" }} />
-                <Typography variant="body2" color="text.secondary">
-                  Browse the MySeat Gallery
+                <CollectionsIcon sx={{ fontSize: 48, color: "primary.main" }} />
+                <Typography variant="body2" color="text.secondary" textAlign="center">
+                  Browse the MySeat Gallery for pre-designed patches and logos
                 </Typography>
                 <Button
                   variant="contained"
+                  size="large"
                   onClick={() => setGalleryOpen(true)}
-                  sx={{ textTransform: "none", borderRadius: 2 }}
+                  sx={{ textTransform: "none", borderRadius: 2, px: 4 }}
                 >
                   Open Gallery
                 </Button>
               </Box>
             )}
 
-            {/* AI Prompt Section */}
-            {uploadMode === "prompt" && (
-              <Box>
-                <Typography
-                  variant="caption"
-                  color="text.secondary"
-                  sx={{ mb: 1, display: "block", fontSize: { xs: 10, md: 12 } }}
-                >
-                  Type what you&apos;d like to design
+            {/* AI Generate Section */}
+            {uploadMode === "ai" && (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 1 }}>
+                <Typography variant="caption" color="text.secondary" fontWeight={500}>
+                  DESCRIBE YOUR PATCH DESIGN
                 </Typography>
                 <TextField
                   fullWidth
                   multiline
                   rows={isMobile ? 2 : 3}
-                  placeholder="E.g., Create an image with all three of my kids across the backrest..."
+                  placeholder="E.g., A minimalist lion head logo, metallic silver with black outline..."
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   disabled={isGenerating}
@@ -927,235 +999,177 @@ export function PartSelector({
                     bgcolor: "background.default",
                   }}
                 />
-              </Box>
-            )}
 
-            {/* Generate Button */}
-            <Button
-              variant="contained"
-              fullWidth
-              onClick={handleGenerate}
-              disabled={!prompt || isGenerating}
-              startIcon={
-                isGenerating ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />
-              }
-              sx={{
-                py: 1.5,
-                borderRadius: 3,
-                textTransform: "none",
-                fontSize: 15,
-                fontWeight: 600,
-                boxShadow: 2,
-              }}
-            >
-              {isGenerating ? "Generating..." : "Generate Designs"}
-            </Button>
-
-            {/* Loading Skeleton */}
-            {isGenerating && (
-              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
-                {[1, 2, 3, 4].map((i) => (
-                  <Skeleton key={i} variant="rectangular" height={100} sx={{ borderRadius: 2 }} />
-                ))}
-              </Box>
-            )}
-
-            {/* Error Display */}
-            {error && (
-              <Typography variant="caption" color="error" sx={{ textAlign: "center" }}>
-                {error}
-              </Typography>
-            )}
-
-            {/* Multi-Result Grid */}
-            {generatedResults.length > 0 && (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-                <Typography variant="caption" fontWeight={600} color="text.secondary">
-                  SELECT A DESIGN
-                </Typography>
-                <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
-                  {generatedResults.map((result, i) => (
-                    <Card
-                      key={i}
-                      variant="outlined"
-                      onClick={() => setSelectedResult(result)}
-                      sx={{
-                        cursor: "pointer",
-                        border: selectedResult === result ? 2 : 1,
-                        borderColor: selectedResult === result ? "primary.main" : "divider",
-                        borderRadius: 2,
-                        overflow: "hidden",
-                        position: "relative",
-                        aspectRatio: "1/1",
-                        transition: "all 0.2s",
-                        "&:hover": { borderColor: "primary.light" },
-                      }}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={result}
-                        alt={`Option ${i + 1}`}
-                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      />
-                      {selectedResult === result && (
-                        <Box
-                          sx={{
-                            position: "absolute",
-                            top: 4,
-                            right: 4,
-                            bgcolor: "primary.main",
-                            borderRadius: "50%",
-                            width: 24,
-                            height: 24,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <CheckIcon sx={{ fontSize: 16, color: "white" }} />
-                        </Box>
-                      )}
-                    </Card>
-                  ))}
-                </Box>
-
-                {/* Save & Undo Buttons */}
-                <Box sx={{ display: "flex", gap: 1 }}>
-                  <Button
-                    variant="contained"
-                    fullWidth
-                    onClick={() => {
-                      if (selectedResult) {
-                        setDesignHistory((prev) => [...prev, selectedResult])
-                        onColorChange("ai", selectedResult)
-                        setSnackbar({ open: true, message: "Design saved!", severity: "success" })
-                      }
-                    }}
-                    disabled={!selectedResult}
-                    startIcon={<CheckIcon />}
-                    sx={{ textTransform: "none", borderRadius: 2 }}
-                  >
-                    Save Design
-                  </Button>
-                  {designHistory.length > 0 && (
-                    <Button
-                      variant="outlined"
-                      onClick={() => {
-                        const prev = designHistory.at(-2)
-                        if (prev) {
-                          onColorChange("ai", prev)
-                          setDesignHistory((h) => h.slice(0, -1))
-                          setSnackbar({
-                            open: true,
-                            message: "Reverted to previous design",
-                            severity: "info",
-                          })
-                        }
-                      }}
-                      startIcon={<UndoIcon />}
-                      sx={{ textTransform: "none", borderRadius: 2, minWidth: "auto", px: 2 }}
-                    >
-                      Undo
-                    </Button>
-                  )}
-                </Box>
-              </Box>
-            )}
-
-            {/* Legacy Single Image Preview (fallback) */}
-            {generatedImage && generatedResults.length === 0 && (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 1 }}>
-                <Typography variant="caption" fontWeight={600} color="text.secondary">
-                  PREVIEW
-                </Typography>
-                <Card
-                  variant="outlined"
+                <Button
+                  variant="contained"
+                  fullWidth
+                  onClick={handleGenerate}
+                  disabled={!prompt || isGenerating}
+                  startIcon={
+                    isGenerating ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : (
+                      <AutoAwesomeIcon />
+                    )
+                  }
                   sx={{
-                    position: "relative",
-                    aspectRatio: "1/1",
-                    overflow: "hidden",
-                    maxHeight: { xs: 150, md: 200 },
+                    py: 1.5,
+                    borderRadius: 2,
+                    textTransform: "none",
+                    fontSize: 14,
+                    fontWeight: 600,
                   }}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={generatedImage || ""}
-                    alt="Generated Texture"
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  />
-                </Card>
-                <Box sx={{ display: "flex", gap: 1 }}>
-                  <Button
-                    variant="contained"
-                    color="primary"
-                    size="small"
-                    fullWidth
-                    onClick={handleApply}
-                    startIcon={<CheckIcon />}
-                    sx={{ textTransform: "none" }}
-                  >
-                    Apply
-                  </Button>
-                  <Tooltip title="Download">
-                    <IconButton
-                      size="small"
-                      onClick={handleDownload}
-                      sx={{ border: 1, borderColor: "divider" }}
-                    >
-                      <DownloadIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title="Delete">
-                    <IconButton
-                      size="small"
-                      onClick={handleDelete}
-                      color="error"
-                      sx={{ border: 1, borderColor: "divider" }}
-                    >
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </Box>
+                  {isGenerating ? "Generating..." : "Generate Patch Design"}
+                </Button>
+
+                {/* Loading Skeleton */}
+                {isGenerating && (
+                  <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+                    {[1, 2, 3, 4].map((i) => (
+                      <Skeleton
+                        key={i}
+                        variant="rectangular"
+                        height={80}
+                        sx={{ borderRadius: 2 }}
+                      />
+                    ))}
+                  </Box>
+                )}
+
+                {/* Error Display */}
+                {error && (
+                  <Typography variant="caption" color="error" sx={{ textAlign: "center" }}>
+                    {error}
+                  </Typography>
+                )}
+
+                {/* Generated Results Grid */}
+                {generatedResults.length > 0 && (
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                    <Typography variant="caption" fontWeight={600} color="text.secondary">
+                      SELECT A DESIGN
+                    </Typography>
+                    <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+                      {generatedResults.map((result, i) => (
+                        <Card
+                          key={i}
+                          variant="outlined"
+                          onClick={() => setSelectedResult(result)}
+                          sx={{
+                            cursor: "pointer",
+                            border: selectedResult === result ? 2 : 1,
+                            borderColor: selectedResult === result ? "primary.main" : "divider",
+                            borderRadius: 2,
+                            overflow: "hidden",
+                            position: "relative",
+                            aspectRatio: "1/1",
+                            transition: "all 0.2s",
+                            "&:hover": { borderColor: "primary.light" },
+                          }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={result}
+                            alt={`Option ${i + 1}`}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                          {selectedResult === result && (
+                            <Box
+                              sx={{
+                                position: "absolute",
+                                top: 4,
+                                right: 4,
+                                bgcolor: "primary.main",
+                                borderRadius: "50%",
+                                width: 24,
+                                height: 24,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
+                            >
+                              <CheckIcon sx={{ fontSize: 16, color: "white" }} />
+                            </Box>
+                          )}
+                        </Card>
+                      ))}
+                    </Box>
+
+                    {/* Apply & Undo Buttons */}
+                    <Box sx={{ display: "flex", gap: 1 }}>
+                      <Button
+                        variant="contained"
+                        fullWidth
+                        onClick={() => {
+                          if (selectedResult) {
+                            setDesignHistory((prev) => [...prev, selectedResult])
+                            onColorChange("head", selectedResult)
+                            setSnackbar({
+                              open: true,
+                              message: "Design applied to headrest!",
+                              severity: "success",
+                            })
+                          }
+                        }}
+                        disabled={!selectedResult}
+                        startIcon={<CheckIcon />}
+                        sx={{ textTransform: "none", borderRadius: 2 }}
+                      >
+                        Apply Design
+                      </Button>
+                      {designHistory.length > 0 && (
+                        <Button
+                          variant="outlined"
+                          onClick={() => {
+                            const prev = designHistory.at(-2)
+                            if (prev) {
+                              onColorChange("head", prev)
+                              setDesignHistory((h) => h.slice(0, -1))
+                              setSnackbar({
+                                open: true,
+                                message: "Reverted to previous design",
+                                severity: "info",
+                              })
+                            }
+                          }}
+                          startIcon={<UndoIcon />}
+                          sx={{ textTransform: "none", borderRadius: 2, minWidth: "auto", px: 2 }}
+                        >
+                          Undo
+                        </Button>
+                      )}
+                    </Box>
+                  </Box>
+                )}
               </Box>
             )}
-
-            {/* Proceed to Checkout Button */}
-            <Button
-              variant="outlined"
-              fullWidth
-              color="success"
-              startIcon={<ShoppingCartIcon />}
-              onClick={() => {
-                // Navigate to checkout (mock for now)
-                setSnackbar({ open: true, message: "Proceeding to checkout...", severity: "info" })
-              }}
-              sx={{
-                mt: 2,
-                py: 1.25,
-                textTransform: "none",
-                borderRadius: 3,
-                fontWeight: 600,
-              }}
-            >
-              Proceed to Checkout
-            </Button>
           </Box>
         )}
       </Box>
 
-      <Box sx={{ p: { xs: 1.5, md: 2 }, borderTop: 0 }}>
+      {/* Bottom Action Button - Fixed position for visibility */}
+      <Box
+        sx={{
+          p: { xs: 1.5, md: 2 },
+          borderTop: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+          position: "sticky",
+          bottom: 0,
+        }}
+      >
         <Button
           variant="contained"
           fullWidth
           endIcon={<NavigateNextIcon />}
-          onClick={handleNextTab}
-          disabled={activeTab === "customise"}
+          onClick={handleNextStep}
           sx={{
             textTransform: "none",
-            py: { xs: 1.25, md: 1.5 },
+            py: { xs: 1.5, md: 1.75 },
             borderRadius: 3,
             fontWeight: 700,
-            fontSize: 15,
+            fontSize: { xs: 14, md: 16 },
             boxShadow: "0 4px 14px rgba(25, 118, 210, 0.3)",
             "&:hover": {
               boxShadow: "0 6px 20px rgba(25, 118, 210, 0.4)",
@@ -1163,9 +1177,183 @@ export function PartSelector({
             },
           }}
         >
-          {getButtonLabel(activeTab)}
+          {getNextButtonLabel()}
         </Button>
       </Box>
+
+      {/* Overview/Summary Dialog (Pre-Checkout) */}
+      <Dialog
+        open={showOverview}
+        onClose={() => setShowOverview(false)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: { borderRadius: 3 },
+        }}
+      >
+        <DialogTitle sx={{ pb: 1 }}>
+          <Typography variant="h5" fontWeight={700}>
+            Review Your Configuration
+          </Typography>
+        </DialogTitle>
+        <DialogContent>
+          {/* Vehicle Info */}
+          {vehicleInfo && (
+            <Box sx={{ mb: 3 }}>
+              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                Vehicle
+              </Typography>
+              <Typography variant="h6" fontWeight={600}>
+                {vehicleInfo.brand} {vehicleInfo.model} {vehicleInfo.year}
+              </Typography>
+            </Box>
+          )}
+
+          {/* 3D Preview Placeholder */}
+          <Box
+            sx={{
+              width: "100%",
+              height: 200,
+              bgcolor: "grey.100",
+              borderRadius: 2,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              mb: 3,
+              border: 1,
+              borderColor: "divider",
+            }}
+          >
+            <Typography variant="body1" color="text.secondary">
+              3D Seat Preview
+            </Typography>
+          </Box>
+
+          {/* Configuration Summary */}
+          <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+            Selected Configuration
+          </Typography>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 3 }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Typography variant="body2">Center Material</Typography>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <Box
+                  sx={{
+                    width: 20,
+                    height: 20,
+                    borderRadius: "50%",
+                    bgcolor: partColors.center,
+                    border: 1,
+                    borderColor: "divider",
+                  }}
+                />
+                <Typography variant="body2" fontWeight={500}>
+                  {leatherMaterials.find((m) => m.color === partColors.center)?.name || "Custom"}
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Typography variant="body2">Side Material</Typography>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <Box
+                  sx={{
+                    width: 20,
+                    height: 20,
+                    borderRadius: "50%",
+                    bgcolor: partColors.side,
+                    border: 1,
+                    borderColor: "divider",
+                  }}
+                />
+                <Typography variant="body2" fontWeight={500}>
+                  {leatherMaterials.find((m) => m.color === partColors.side)?.name || "Custom"}
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Typography variant="body2">Thread Color</Typography>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <Box
+                  sx={{
+                    width: 20,
+                    height: 20,
+                    borderRadius: 1,
+                    bgcolor: partColors.thread,
+                    border: 1,
+                    borderColor: "divider",
+                  }}
+                />
+                <Typography variant="body2" fontWeight={500}>
+                  {threadColors.find((t) => t.color === partColors.thread)?.name || "Custom"}
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Typography variant="body2">Headrest</Typography>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <Box
+                  sx={{
+                    width: 20,
+                    height: 20,
+                    borderRadius: "50%",
+                    bgcolor: partColors.head,
+                    border: 1,
+                    borderColor: "divider",
+                  }}
+                />
+                <Typography variant="body2" fontWeight={500}>
+                  {leatherMaterials.find((m) => m.color === partColors.head)?.name || "Custom/AI"}
+                </Typography>
+              </Box>
+            </Box>
+          </Box>
+
+          {/* Total Price */}
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              p: 2,
+              bgcolor: "primary.light",
+              borderRadius: 2,
+            }}
+          >
+            <Typography variant="subtitle1" fontWeight={600}>
+              Total Price
+            </Typography>
+            <Typography variant="h5" fontWeight={700} color="primary.main">
+              ${totalPrice}
+            </Typography>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 3, pt: 1 }}>
+          <Button
+            onClick={() => setShowOverview(false)}
+            color="inherit"
+            sx={{ textTransform: "none" }}
+          >
+            Back to Editor
+          </Button>
+          <Button
+            variant="contained"
+            size="large"
+            startIcon={<ShoppingCartIcon />}
+            onClick={() => {
+              // Navigate to checkout
+              globalThis.open("https://myseat.com/checkout", "_blank", "noopener,noreferrer")
+            }}
+            sx={{
+              textTransform: "none",
+              borderRadius: 2,
+              px: 4,
+              fontWeight: 700,
+            }}
+          >
+            Proceed to Checkout
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Copy to All Seats Dialog */}
       <Dialog
