@@ -544,14 +544,14 @@ export function PartSelector({
         message: "Capturing preview images...",
         severity: "info",
       })
-      
+
       try {
         if (onCaptureScreenshots) {
           const screenshots = await onCaptureScreenshots()
           setSeatPreviewImages(screenshots)
         }
       } catch (error) {
-        console.error('Error capturing screenshots:', error)
+        console.error("Error capturing screenshots:", error)
       } finally {
         setIsCapturingScreenshots(false)
         setShowOverview(true)
@@ -1212,11 +1212,7 @@ export function PartSelector({
           sx: { borderRadius: 3 },
         }}
       >
-        <DialogTitle sx={{ pb: 1 }}>
-          <Typography variant="h5" fontWeight={700}>
-            Review Your Configuration
-          </Typography>
-        </DialogTitle>
+        <DialogTitle sx={{ pb: 1, fontWeight: 700 }}>Review Your Configuration</DialogTitle>
         <DialogContent>
           {/* Vehicle Info */}
           {vehicleInfo && (

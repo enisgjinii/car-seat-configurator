@@ -358,6 +358,7 @@ export function BrandSidebar({
         bgcolor: "background.paper",
         p: 3,
         gap: 4,
+        overflow: "auto",
       }}
     >
       <Box>

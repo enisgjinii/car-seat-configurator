@@ -49,7 +49,7 @@ export default function SeatConfigurator() {
   const [materialPrice, setMaterialPrice] = useState(0)
   const [isMember] = useState(false)
   const [seatPreviewImages, setSeatPreviewImages] = useState<string[]>([])
-  
+
   // Ref for SeatCanvas to capture screenshots
   const seatCanvasRef = useRef<SeatCanvasRef>(null)
 
@@ -107,7 +107,7 @@ export default function SeatConfigurator() {
         setSeatPreviewImages(screenshots)
         return screenshots
       } catch (error) {
-        console.error('Error capturing screenshots:', error)
+        console.error("Error capturing screenshots:", error)
         return []
       }
     }
