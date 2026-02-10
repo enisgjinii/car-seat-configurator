@@ -1,12 +1,11 @@
 "use client"
 
-import { Box, Drawer, useTheme } from "@mui/material"
+import { Box, Drawer } from "@mui/material"
 import { AnimatePresence, motion } from "framer-motion"
 import { useRouter } from "next/navigation"
 
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
 import { BrandSidebar } from "./brand-sidebar"
-import { useThemeMode } from "./mui-provider"
 import { PartSelector } from "./part-selector"
 import { SeatCanvas } from "./seat-canvas"
 import { ConfiguratorHeader } from "./seat-configurator/configurator-header"
@@ -32,7 +31,6 @@ export default function SeatConfigurator() {
     activePart,
     seatSelection,
     designTab,
-    partColors,
     partColors,
     // basePrice, // Removed unused
     totalPrice,
