@@ -1,7 +1,6 @@
 "use client"
 
 import { Box, Tooltip, Typography } from "@mui/material"
-import { Box, Tooltip, Typography } from "@mui/material"
 
 import type { SeatPart } from "../../hooks/use-seat-configurator"
 

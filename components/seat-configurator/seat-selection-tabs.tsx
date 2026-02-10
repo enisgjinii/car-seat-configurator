@@ -13,8 +13,6 @@ export function SeatSelectionTabs({ seatSelection, onSelect }: SeatSelectionTabs
   return (
     <Box
       sx={{
-    <Box
-      sx={{
         bgcolor: "rgba(255, 255, 255, 0.9)",
         backdropFilter: "blur(10px)",
         borderRadius: 4,
