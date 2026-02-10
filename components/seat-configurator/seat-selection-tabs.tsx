@@ -13,17 +13,15 @@ export function SeatSelectionTabs({ seatSelection, onSelect }: SeatSelectionTabs
   return (
     <Box
       sx={{
-        position: "absolute",
-        bottom: 30,
-        left: "50%",
-        transform: "translateX(-50%)",
-        zIndex: 10,
+    <Box
+      sx={{
         bgcolor: "rgba(255, 255, 255, 0.9)",
         backdropFilter: "blur(10px)",
         borderRadius: 4,
         p: 0.5,
         boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
         display: { xs: "none", md: "block" },
+        // Positioning is handled by parent
       }}
     >
       <Tabs
