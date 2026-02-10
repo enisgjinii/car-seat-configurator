@@ -8,122 +8,60 @@ import CloseIcon from "@mui/icons-material/Close"
 import MenuIcon from "@mui/icons-material/Menu"
 import PaletteIcon from "@mui/icons-material/Palette"
 import WeekendIcon from "@mui/icons-material/Weekend"
-import {
-  Box,
-  Drawer,
-  IconButton,
-  Tooltip,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material"
+import { Box, Drawer, IconButton, Tooltip, Typography } from "@mui/material"
 import { AnimatePresence, motion } from "framer-motion"
-import { useRef, useState } from "react"
 
+import type { SeatPart } from "../hooks/use-seat-configurator"
+import { useSeatConfigurator } from "../hooks/use-seat-configurator"
 import { BrandSidebar } from "./brand-sidebar"
 import { useThemeMode } from "./mui-provider"
 import { PartSelector } from "./part-selector"
-// SeatVisualizer removed as per user request
-import { SeatCanvas, type SeatCanvasRef } from "./seat-canvas"
+import { SeatCanvas } from "./seat-canvas"
 
-export type SeatPart = "center" | "side" | "thread" | "head"
-export type Step = "brand" | "model" | "year" | "config"
-export type SeatSelection = "driver_only" | "driver_passenger" | "full_5" | "full_7"
-
-export interface ColorOption {
-  id: string
-  name: string
-  color: string
-}
+export type { SeatPart, SeatSelection, Step } from "../hooks/use-seat-configurator"
 
 export default function SeatConfigurator() {
-  const theme = useTheme()
   const { mode } = useThemeMode()
-  const isMobile = useMediaQuery(theme.breakpoints.down("lg"))
-  const isTablet = useMediaQuery(theme.breakpoints.down("md"))
 
-  const [selectedBrand, setSelectedBrand] = useState<string | null>(null)
-  const [selectedModel, setSelectedModel] = useState<string | null>(null)
-  const [selectedYear, setSelectedYear] = useState<string | null>(null)
-  const [selectedConfig, setSelectedConfig] = useState<string | null>(null)
-  const [activeStep, setActiveStep] = useState<Step>("brand")
-  const [activePart, setActivePart] = useState<SeatPart>("center")
-  // Pricing State
-  const [basePrice, setBasePrice] = useState(0)
-  const [materialPrice, setMaterialPrice] = useState(0)
-  const [isMember] = useState(false)
+  const {
+    // State
+    selectedBrand,
+    selectedModel,
+    selectedYear,
+    activeStep,
+    activePart,
+    seatSelection,
+    designTab,
+    partColors,
+    basePrice,
+    totalPrice,
+    isMember,
+    showBrandSidebar,
+    showPartSelector,
+    isSelectionComplete,
+    isMobile,
+    sidebarWidth,
+    partSelectorWidth,
 
-  // Ref for SeatCanvas to capture screenshots
-  const seatCanvasRef = useRef<SeatCanvasRef>(null)
+    // Setters
+    setActiveStep,
+    setActivePart,
+    setDesignTab,
+    setShowBrandSidebar,
+    setShowPartSelector,
 
-  const [partColors, setPartColors] = useState({
-    center: "#f5f5f5",
-    side: "#e0e0e0",
-    thread: "#cccccc",
-    head: "#f5f5f5",
-  })
-  const [showBrandSidebar, setShowBrandSidebar] = useState(true)
-  const [showPartSelector, setShowPartSelector] = useState(false)
-  const [seatSelection, setSeatSelection] = useState<SeatSelection>("full_5")
+    // Refs
+    seatCanvasRef,
 
-  const handleBrandSelect = (brand: string) => {
-    setSelectedBrand(brand)
-    setSelectedModel(null)
-    setSelectedYear(null)
-    setSelectedConfig(null)
-    setActiveStep("model")
-  }
-
-  const handleModelSelect = (model: string) => {
-    setSelectedModel(model)
-    setSelectedConfig(null)
-    setActiveStep("year")
-  }
-
-  const handleYearSelect = (year: string) => {
-    setSelectedYear(year)
-    setActiveStep("config")
-  }
-
-  const handleConfigSelect = (config: string, price: number) => {
-    setSelectedConfig(config)
-    setSeatSelection(config as SeatSelection)
-    setBasePrice(price)
-    setShowBrandSidebar(false)
-    setShowPartSelector(true) // Auto-open right sidebar
-  }
-
-  const [designTab, setDesignTab] = useState("all")
-
-  const handlePartColorChange = (part: SeatPart, color: string) => {
-    setPartColors((prev) => ({ ...prev, [part]: color }))
-  }
-
-  const handlePriceUpdate = (additionalPrice: number) => {
-    setMaterialPrice((prev) => prev + additionalPrice)
-  }
-
-  const handleCaptureScreenshots = async () => {
-    if (seatCanvasRef.current) {
-      try {
-        const screenshots = await seatCanvasRef.current.captureScreenshots()
-        setSeatPreviewImages(screenshots)
-        return screenshots
-      } catch (error) {
-        console.error("Error capturing screenshots:", error)
-        return []
-      }
-    }
-    return []
-  }
-
-  const totalPrice = basePrice + materialPrice
-
-  const isSelectionComplete =
-    !!selectedBrand && !!selectedModel && !!selectedYear && !!selectedConfig
-
-  const sidebarWidth = isTablet ? 280 : 320
-  const partSelectorWidth = isTablet ? 260 : 300
+    // Handlers
+    handleBrandSelect,
+    handleModelSelect,
+    handleYearSelect,
+    handleConfigSelect,
+    handlePartColorChange,
+    handlePriceUpdate,
+    handleCaptureScreenshots,
+  } = useSeatConfigurator()
 
   return (
     <Box
@@ -135,8 +73,6 @@ export default function SeatConfigurator() {
         bgcolor: "background.default",
       }}
     >
-      {/* App Bar REMOVED */}
-
       <Box sx={{ display: "flex", flex: 1, overflow: "hidden" }}>
         {/* Left Sidebar - Desktop */}
         <AnimatePresence mode="popLayout">
