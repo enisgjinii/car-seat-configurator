@@ -693,10 +693,10 @@ export function PartSelector({
             >
               <Typography variant="caption" fontWeight={500}>
                 {isFullSetMode
-                  ? "🔗 Full Set Mode: Changes apply to all seats"
+                  ? "Full Set Mode: Changes apply to all seats"
                   : seatSelection === "driver_only"
-                    ? "🎯 Driver Only: Changes apply to driver seat"
-                    : "👥 Front Seats: You'll be asked to copy to all"}
+                    ? "Driver Only: Changes apply to driver seat"
+                    : "Front Seats: You'll be asked to copy to all"}
               </Typography>
             </Box>
 

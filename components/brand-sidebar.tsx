@@ -504,7 +504,7 @@ export function BrandSidebar({
               }}
             >
               <Typography variant="body2" color="info.dark" fontWeight={500}>
-                🚗 This vehicle supports 7 seats
+                This vehicle supports 7 seats
               </Typography>
             </Box>
           )}
