@@ -457,8 +457,28 @@ export function PartSelector({
           bgcolor: "background.default",
         }}
       >
-        {/* Simple Summary */}
-        <Box sx={{ mb: 2, display: "flex", flexDirection: "column", gap: 1 }}>
+        {/* Summary & Price */}
+        <Box sx={{ mb: 2, display: "flex", flexDirection: "column", gap: 1.5 }}>
+          {/* Price Row */}
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              pb: 1.5,
+              borderBottom: "1px dashed",
+              borderColor: "divider",
+            }}
+          >
+            <Typography variant="caption" color="text.secondary" fontWeight={600}>
+              TOTAL PRICE
+            </Typography>
+            <Typography variant="h6" fontWeight={800} color="primary.main">
+              ${totalPrice?.toLocaleString()}
+            </Typography>
+          </Box>
+
+          {/* Part Detail Row */}
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <Typography variant="body2" color="text.secondary">
               {seatParts.find((p) => p.id === activePart)?.label}

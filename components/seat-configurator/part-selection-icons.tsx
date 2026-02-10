@@ -68,7 +68,7 @@ export function PartSelectionIcons({
                 }}
               />
               <Typography variant="caption" fontWeight={700}>
-                {part.label.substring(0, 1)}
+                {part.label.slice(0, 1)}
               </Typography>
             </Box>
           </motion.div>
