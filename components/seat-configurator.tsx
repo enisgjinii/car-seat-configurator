@@ -1,7 +1,6 @@
 "use client"
 
-import { Box, Drawer } from "@mui/material"
-import { AnimatePresence, motion } from "framer-motion"
+import { Box, Drawer, Slide } from "@mui/material"
 import { useRouter } from "next/navigation"
 
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
@@ -89,39 +88,41 @@ export default function SeatConfigurator() {
   return (
     <Box sx={{ display: "flex", height: "100vh", overflow: "hidden", bgcolor: "grey.100" }}>
       {/* 1. Left Sidebar: Brand/Model Selection */}
-      <AnimatePresence mode="wait">
-        {(showBrandSidebar || !isSelectionComplete) && (
-          <motion.div
-            initial={{ x: -sidebarWidth, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: -sidebarWidth, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            style={{
-              position: isMobile ? "fixed" : "relative",
-              zIndex: 30,
-              height: "100%",
+      {/* 1. Left Sidebar: Brand/Model Selection */}
+      <Slide
+        direction="right"
+        in={showBrandSidebar || !isSelectionComplete}
+        mountOnEnter
+        unmountOnExit
+      >
+        <Box
+          sx={{
+            position: isMobile ? "fixed" : "relative",
+            zIndex: 30,
+            height: "100%",
+            width: sidebarWidth, // Ensure width is set
+            flexShrink: 0,
+          }}
+        >
+          <BrandSidebar
+            activeStep={activeStep}
+            setActiveStep={setActiveStep}
+            selectedBrand={selectedBrand}
+            selectedModel={selectedModel}
+            selectedYear={selectedYear}
+            onBrandSelect={handleBrandSelect}
+            onModelSelect={handleModelSelect}
+            onYearSelect={handleYearSelect}
+            onConfigSelect={handleConfigSelect}
+            onBack={() => {
+              if (activeStep === "model") setActiveStep("brand")
+              if (activeStep === "year") setActiveStep("model")
+              if (activeStep === "config") setActiveStep("year")
             }}
-          >
-            <BrandSidebar
-              activeStep={activeStep}
-              setActiveStep={setActiveStep}
-              selectedBrand={selectedBrand}
-              selectedModel={selectedModel}
-              selectedYear={selectedYear}
-              onBrandSelect={handleBrandSelect}
-              onModelSelect={handleModelSelect}
-              onYearSelect={handleYearSelect}
-              onConfigSelect={handleConfigSelect}
-              onBack={() => {
-                if (activeStep === "model") setActiveStep("brand")
-                if (activeStep === "year") setActiveStep("model")
-                if (activeStep === "config") setActiveStep("year")
-              }}
-              onClose={() => setShowBrandSidebar(false)}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+            onClose={() => setShowBrandSidebar(false)}
+          />
+        </Box>
+      </Slide>
 
       {/* 2. Main Configurator Area */}
       <Box sx={{ flex: 1, position: "relative", height: "100%" }}>
@@ -154,60 +155,54 @@ export default function SeatConfigurator() {
         </Box>
 
         {/* UI Controls (Visible only when selection complete) */}
-        <AnimatePresence>
-          {isSelectionComplete && (
-            <>
-              {/* Floating Price & Buy Button - Always visible, slides with sidebar */}
-              <Box
-                component={motion.div}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  right: showPartSelector ? partSelectorWidth + 30 : 30,
-                }}
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                sx={{ position: "absolute", bottom: 30, zIndex: 10 }}
-              >
-                <PriceDisplay price={totalPrice} onBuyNow={handleBuyNow} />
-              </Box>
+        {/* UI Controls (Visible only when selection complete) */}
+        {isSelectionComplete && (
+          <>
+            {/* Floating Price & Buy Button - Always visible, slides with sidebar */}
+            <Box
+              sx={{
+                position: "absolute",
+                bottom: 30,
+                right: showPartSelector ? partSelectorWidth + 30 : 30,
+                zIndex: 10,
+                transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)", // Smooth Material-like transition
+              }}
+            >
+              <PriceDisplay price={totalPrice} onBuyNow={handleBuyNow} />
+            </Box>
 
-              {/* Bottom Tabs: Seat Selection */}
-              <SeatSelectionTabs seatSelection={seatSelection} onSelect={setSeatSelection} />
+            {/* Bottom Tabs: Seat Selection */}
+            <SeatSelectionTabs seatSelection={seatSelection} onSelect={setSeatSelection} />
 
-              {/* Right Side: Part Selection Icons (Desktop) */}
-              <Box
-                component={motion.div}
-                animate={{
-                  right: showPartSelector ? partSelectorWidth + 30 : 30,
+            {/* Right Side: Part Selection Icons (Desktop) */}
+            <Box
+              sx={{
+                display: { xs: "none", md: "block" },
+                position: "absolute",
+                top: "50%",
+                transform: "translateY(-50%)",
+                zIndex: 10,
+                right: showPartSelector ? partSelectorWidth + 30 : 30,
+                transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+              }}
+            >
+              <PartSelectionIcons
+                activePart={activePart}
+                onPartSelect={(part) => {
+                  setActivePart(part)
+                  setShowPartSelector(true)
                 }}
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                sx={{
-                  display: { xs: "none", md: "block" },
-                  position: "absolute",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  zIndex: 10,
-                }}
-              >
-                <PartSelectionIcons
-                  activePart={activePart}
-                  onPartSelect={(part) => {
-                    setActivePart(part)
-                    setShowPartSelector(true)
-                  }}
-                  partColors={partColors}
-                />
-              </Box>
-
-              {/* Mobile Controls */}
-              <MobileControls
-                onToggleSidebar={() => setShowBrandSidebar(true)}
-                onTogglePartSelector={() => setShowPartSelector(true)}
+                partColors={partColors}
               />
-            </>
-          )}
-        </AnimatePresence>
+            </Box>
+
+            {/* Mobile Controls */}
+            <MobileControls
+              onToggleSidebar={() => setShowBrandSidebar(true)}
+              onTogglePartSelector={() => setShowPartSelector(true)}
+            />
+          </>
+        )}
       </Box>
 
       {/* 3. Right Sidebar: Part/Material Customization */}

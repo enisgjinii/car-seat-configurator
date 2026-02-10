@@ -2,7 +2,7 @@
 
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart"
 import { Box, Button, Typography } from "@mui/material"
-import { motion } from "framer-motion"
+import { Box, Button, Typography } from "@mui/material"
 
 interface PriceDisplayProps {
   price: number
@@ -12,9 +12,6 @@ interface PriceDisplayProps {
 export function PriceDisplay({ price, onBuyNow }: PriceDisplayProps) {
   return (
     <Box
-      component={motion.div}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
       sx={{
         zIndex: 10,
         bgcolor: "rgba(255, 255, 255, 0.95)",
