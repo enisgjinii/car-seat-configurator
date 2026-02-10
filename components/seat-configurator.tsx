@@ -45,7 +45,6 @@ export default function SeatConfigurator() {
     // Setters
     setActiveStep,
     setActivePart,
-    setActivePart,
     // setDesignTab, // Removed unused
     setShowBrandSidebar,
     setShowPartSelector,
