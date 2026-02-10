@@ -2,19 +2,21 @@
 
 import { OrbitControls, Stage, useGLTF } from "@react-three/drei"
 import { Canvas, useThree } from "@react-three/fiber"
-import { useEffect, useImperativeHandle, useRef, forwardRef, useCallback } from "react"
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react"
 import * as THREE from "three"
 
 // Preload the model to avoid pop-in
 useGLTF.preload("/models/Car Seat 3D Model.glb")
 
 interface SeatCanvasProps {
+  activePart: string // Changed from specific type for simplicity or import it
   partColors: {
     center: string
     side: string
     thread: string
     head: string
   }
+  seatSelection: string
 }
 
 export interface SeatCanvasRef {
@@ -96,8 +98,8 @@ function ScreenshotHandler({
       try {
         const dataUrl = gl.domElement.toDataURL("image/png")
         screenshots.push(dataUrl)
-      } catch (e) {
-        console.error("Error capturing screenshot:", e)
+      } catch (error) {
+        console.error("Error capturing screenshot:", error)
         screenshots.push("")
       }
 
@@ -121,40 +123,42 @@ function ScreenshotHandler({
   return null
 }
 
-export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(({ partColors }, ref) => {
-  const captureRef = useRef<(() => Promise<string[]>) | null>(null)
+export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
+  ({ partColors, activePart, seatSelection }, ref) => {
+    const captureRef = useRef<(() => Promise<string[]>) | null>(null)
 
-  useImperativeHandle(ref, () => ({
-    captureScreenshots: async () => {
-      if (captureRef.current) {
-        return await captureRef.current()
-      }
-      return []
-    },
-  }))
+    useImperativeHandle(ref, () => ({
+      captureScreenshots: async () => {
+        if (captureRef.current) {
+          return await captureRef.current()
+        }
+        return []
+      },
+    }))
 
-  return (
-    <div className="relative h-full w-full overflow-hidden rounded-3xl border border-gray-200 bg-gray-100">
-      {/* Helper Hint */}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-lg bg-white/80 px-3 py-1.5 text-xs font-medium text-gray-500 backdrop-blur-sm">
-        Drag to Rotate • Scroll to Zoom
+    return (
+      <div className="relative h-full w-full overflow-hidden rounded-3xl border border-gray-200 bg-gray-100">
+        {/* Helper Hint */}
+        <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-lg bg-white/80 px-3 py-1.5 text-xs font-medium text-gray-500 backdrop-blur-sm">
+          Drag to Rotate • Scroll to Zoom
+        </div>
+
+        <Canvas
+          shadows
+          dpr={[1, 2]}
+          camera={{ fov: 50, position: [0, 0, 150] }}
+          gl={{ preserveDrawingBuffer: true }}
+        >
+          {/* Stage handles lighting and centering automatically */}
+          <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
+            <SeatModel partColors={partColors} />
+          </Stage>
+          <OrbitControls makeDefault minPolarAngle={0} maxPolarAngle={Math.PI / 1.5} />
+          <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
+        </Canvas>
       </div>
-
-      <Canvas
-        shadows
-        dpr={[1, 2]}
-        camera={{ fov: 50, position: [0, 0, 150] }}
-        gl={{ preserveDrawingBuffer: true }}
-      >
-        {/* Stage handles lighting and centering automatically */}
-        <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
-          <SeatModel partColors={partColors} />
-        </Stage>
-        <OrbitControls makeDefault minPolarAngle={0} maxPolarAngle={Math.PI / 1.5} />
-        <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
-      </Canvas>
-    </div>
-  )
-})
+    )
+  }
+)
 
 SeatCanvas.displayName = "SeatCanvas"

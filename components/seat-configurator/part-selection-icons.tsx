@@ -26,11 +26,6 @@ export function PartSelectionIcons({
   return (
     <Box
       sx={{
-        position: "absolute",
-        right: 30,
-        top: "50%",
-        transform: "translateY(-50%)",
-        zIndex: 10,
         display: "flex",
         flexDirection: "column",
         gap: 2,

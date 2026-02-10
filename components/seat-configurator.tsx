@@ -33,7 +33,8 @@ export default function SeatConfigurator() {
     seatSelection,
     designTab,
     partColors,
-    basePrice,
+    partColors,
+    // basePrice, // Removed unused
     totalPrice,
     isMember,
     showBrandSidebar,
@@ -46,7 +47,8 @@ export default function SeatConfigurator() {
     // Setters
     setActiveStep,
     setActivePart,
-    setDesignTab,
+    setActivePart,
+    // setDesignTab, // Removed unused
     setShowBrandSidebar,
     setShowPartSelector,
     setSeatSelection,
@@ -159,13 +161,38 @@ export default function SeatConfigurator() {
           {isSelectionComplete && (
             <>
               {/* Floating Price & Buy Button */}
-              <PriceDisplay price={totalPrice} onBuyNow={handleBuyNow} />
+              <Box
+                component={motion.div}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  right: showPartSelector ? partSelectorWidth + 30 : 30,
+                }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                sx={{ position: "absolute", top: 30, zIndex: 10 }}
+              >
+                <PriceDisplay price={totalPrice} onBuyNow={handleBuyNow} />
+              </Box>
 
               {/* Bottom Tabs: Seat Selection */}
               <SeatSelectionTabs seatSelection={seatSelection} onSelect={setSeatSelection} />
 
               {/* Right Side: Part Selection Icons (Desktop) */}
-              <Box sx={{ display: { xs: "none", md: "block" } }}>
+              <Box
+                component={motion.div}
+                animate={{
+                  right: showPartSelector ? partSelectorWidth + 30 : 30,
+                }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                sx={{
+                  display: { xs: "none", md: "block" },
+                  position: "absolute",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  zIndex: 10,
+                }}
+              >
                 <PartSelectionIcons
                   activePart={activePart}
                   onPartSelect={(part) => {

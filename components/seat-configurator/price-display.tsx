@@ -16,9 +16,6 @@ export function PriceDisplay({ price, onBuyNow }: PriceDisplayProps) {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       sx={{
-        position: "absolute",
-        top: 30,
-        right: 30,
         zIndex: 10,
         bgcolor: "rgba(255, 255, 255, 0.95)",
         backdropFilter: "blur(10px)",
