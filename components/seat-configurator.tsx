@@ -1,27 +1,27 @@
 "use client"
 
-import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
-import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome"
-import ChairIcon from "@mui/icons-material/Chair"
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft"
-import CloseIcon from "@mui/icons-material/Close"
-import MenuIcon from "@mui/icons-material/Menu"
-import PaletteIcon from "@mui/icons-material/Palette"
-import WeekendIcon from "@mui/icons-material/Weekend"
-import { Box, Drawer, IconButton, Tooltip, Typography } from "@mui/material"
+import { Box, Drawer, useTheme } from "@mui/material"
 import { AnimatePresence, motion } from "framer-motion"
+import { useRouter } from "next/navigation"
 
-import type { SeatPart } from "../hooks/use-seat-configurator"
+import { useThemeMode } from "../components/theme-provider"
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
 import { BrandSidebar } from "./brand-sidebar"
-import { useThemeMode } from "./mui-provider"
 import { PartSelector } from "./part-selector"
-import { SeatCanvas } from "./seat-canvas"
+import SeatCanvas from "./seat-canvas"
+import { ConfiguratorHeader } from "./seat-configurator/configurator-header"
+import { MobileControls } from "./seat-configurator/mobile-controls"
+import { PartSelectionIcons } from "./seat-configurator/part-selection-icons"
+import { PriceDisplay } from "./seat-configurator/price-display"
+import { SeatSelectionTabs } from "./seat-configurator/seat-selection-tabs"
 
+// Re-export types if needed by other components, or keep them here if used explicitly
 export type { SeatPart, SeatSelection, Step } from "../hooks/use-seat-configurator"
 
 export default function SeatConfigurator() {
   const { mode } = useThemeMode()
+  const theme = useTheme()
+  const router = useRouter()
 
   const {
     // State
@@ -49,6 +49,7 @@ export default function SeatConfigurator() {
     setDesignTab,
     setShowBrandSidebar,
     setShowPartSelector,
+    setSeatSelection,
 
     // Refs
     seatCanvasRef,
@@ -63,461 +64,154 @@ export default function SeatConfigurator() {
     handleCaptureScreenshots,
   } = useSeatConfigurator()
 
+  const handleBuyNow = async () => {
+    // 1. Capture screenshot(s)
+    const screenshots = await handleCaptureScreenshots()
+
+    // 2. Prepare checkout payload
+    const checkoutData = {
+      vehicleInfo: {
+        brand: selectedBrand?.name || "Unknown",
+        model: selectedModel?.name || "Unknown",
+        year: selectedYear || "Unknown",
+      },
+      seatSelection,
+      partColors,
+      totalPrice,
+      seatPreviewImages: screenshots,
+      appliedMaterials: null, // If tracking exact materials, pass here
+    }
+
+    // 3. Save to storage & Navigate
+    sessionStorage.setItem("checkoutData", JSON.stringify(checkoutData))
+    router.push("/checkout")
+  }
+
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100vh",
-        overflow: "hidden",
-        bgcolor: "background.default",
-      }}
-    >
-      <Box sx={{ display: "flex", flex: 1, overflow: "hidden" }}>
-        {/* Left Sidebar - Desktop */}
-        <AnimatePresence mode="popLayout">
-          {!isMobile && showBrandSidebar && (
-            <motion.div
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: sidebarWidth, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              style={{ overflow: "hidden" }}
-            >
-              <Box
-                sx={{
-                  width: sidebarWidth,
-                  height: "100%",
-                  borderRight: 1,
-                  borderColor: "divider",
-                  bgcolor: "background.paper",
-                }}
-              >
-                <IconButton
-                  onClick={() => setShowBrandSidebar(false)}
-                  sx={{ position: "absolute", top: 12, right: 12, zIndex: 1 }}
-                  size="small"
-                >
-                  <ChevronLeftIcon />
-                </IconButton>
-
-                <BrandSidebar
-                  selectedBrand={selectedBrand}
-                  selectedModel={selectedModel}
-                  onBrandSelect={handleBrandSelect}
-                  onModelSelect={handleModelSelect}
-                  onYearSelect={handleYearSelect}
-                  onConfigSelect={handleConfigSelect}
-                  activeStep={activeStep}
-                  setActiveStep={setActiveStep}
-                />
-              </Box>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Mobile Left Drawer */}
-        <Drawer
-          anchor="left"
-          open={isMobile && showBrandSidebar}
-          onClose={() => setShowBrandSidebar(false)}
-          PaperProps={{
-            sx: {
-              width: sidebarWidth,
-              maxWidth: "90vw",
-              bgcolor: "background.paper",
-            },
-          }}
-        >
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              p: 2,
-              borderBottom: 1,
-              borderColor: "divider",
+    <Box sx={{ display: "flex", height: "100vh", overflow: "hidden", bgcolor: "grey.100" }}>
+      {/* 1. Left Sidebar: Brand/Model Selection */}
+      <AnimatePresence mode="wait">
+        {(showBrandSidebar || !isSelectionComplete) && (
+          <motion.div
+            initial={{ x: -sidebarWidth, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: -sidebarWidth, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            style={{
+              position: isMobile ? "fixed" : "relative",
+              zIndex: 30,
+              height: "100%",
             }}
           >
-            <Typography variant="subtitle1" fontWeight={600}>
-              Select Brand
-            </Typography>
-            <IconButton onClick={() => setShowBrandSidebar(false)} size="small">
-              <CloseIcon />
-            </IconButton>
-          </Box>
-          <BrandSidebar
-            selectedBrand={selectedBrand}
-            selectedModel={selectedModel}
-            onBrandSelect={handleBrandSelect}
-            onModelSelect={handleModelSelect}
-            onYearSelect={handleYearSelect}
-            onConfigSelect={handleConfigSelect}
-            activeStep={activeStep}
-            setActiveStep={setActiveStep}
-          />
-        </Drawer>
+            <BrandSidebar
+              activeStep={activeStep}
+              selectedBrand={selectedBrand}
+              selectedModel={selectedModel}
+              selectedYear={selectedYear}
+              onBrandSelect={handleBrandSelect}
+              onModelSelect={handleModelSelect}
+              onYearSelect={handleYearSelect}
+              onConfigSelect={handleConfigSelect}
+              onBack={() => {
+                if (activeStep === "model") setActiveStep("brand")
+                if (activeStep === "year") setActiveStep("model")
+                if (activeStep === "config") setActiveStep("year")
+              }}
+              onClose={() => setShowBrandSidebar(false)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-        {/* Main Content */}
+      {/* 2. Main Configurator Area */}
+      <Box sx={{ flex: 1, position: "relative", height: "100%" }}>
+        {/* Header Overlay */}
+        {isSelectionComplete && selectedBrand && selectedModel && (
+          <ConfiguratorHeader
+            logo={selectedBrand.logo}
+            brand={selectedBrand.name}
+            model={selectedModel.name}
+            year={selectedYear || ""}
+          />
+        )}
+
+        {/* 3D Canvas */}
         <Box
-          component={motion.div}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.1 }}
           sx={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            bgcolor: mode === "light" ? "#f0f0f0" : "#0a0a0a",
-            minWidth: 0,
-            position: "relative",
-            pt: 0,
+            width: "100%",
+            height: "100%",
+            position: "absolute",
+            top: 0,
+            left: 0,
           }}
         >
-          {/* Main 3D Preview Area */}
-          {selectedModel ? (
-            <Box sx={{ width: "100%", height: "100%", position: "relative" }}>
-              {/* Header: Logo & Vehicle Info - Only show when sidebar is closed */}
-              {!showBrandSidebar && (
-                <Box
-                  sx={{
-                    position: "absolute",
-                    top: { xs: 16, md: 24 },
-                    left: { xs: 56, md: 80 },
-                    zIndex: 10,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: { xs: 1, md: 2 },
-                    flexWrap: "wrap",
-                  }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/logo.jpg"
-                    alt="MySeat Logo"
-                    style={{
-                      height: 40,
-                      width: "auto",
-                      objectFit: "contain",
-                    }}
-                  />
-                  <Box
-                    sx={{
-                      height: { xs: 16, md: 24 },
-                      width: 2,
-                      bgcolor: "divider",
-                      display: { xs: "none", sm: "block" },
-                    }}
-                  />
-                  <Typography
-                    variant="h6"
-                    color="text.secondary"
-                    sx={{ fontSize: { xs: 12, md: 18 } }}
-                  >
-                    {selectedBrand} {selectedModel} {selectedYear}
-                  </Typography>
-                </Box>
-              )}
-              <SeatCanvas ref={seatCanvasRef} partColors={partColors} />
-
-              {/* Bottom Tabs: Seat Selection */}
-              {isSelectionComplete && (
-                <Box
-                  sx={{
-                    position: "absolute",
-                    bottom: { xs: 24, md: 32 },
-                    left: "50%",
-                    transform: "translateX(-50%)",
-                    zIndex: 10,
-                    bgcolor: "background.paper",
-                    borderRadius: 4,
-                    boxShadow: 3,
-                    p: 0.5,
-                    display: "flex",
-                    gap: 0.5,
-                  }}
-                >
-                  {["All Seats", "Drivers", "Passenger", "Rear"].map((tab) => {
-                    const value = tab.toLowerCase().split(" ")[0]
-                    const isActive = designTab === value || (value === "all" && designTab === "all")
-
-                    return (
-                      <Box
-                        key={tab}
-                        onClick={() => setDesignTab(value)}
-                        sx={{
-                          px: 2,
-                          py: 1,
-                          borderRadius: 3,
-                          cursor: "pointer",
-                          bgcolor: isActive ? "primary.main" : "transparent",
-                          color: isActive ? "primary.contrastText" : "text.secondary",
-                          transition: "all 0.2s",
-                          "&:hover": { bgcolor: isActive ? "primary.main" : "action.hover" },
-                        }}
-                      >
-                        <Typography variant="body2" fontWeight={600}>
-                          {tab}
-                        </Typography>
-                      </Box>
-                    )
-                  })}
-                </Box>
-              )}
-            </Box>
-          ) : (
-            <Box
-              sx={{
-                flex: 1,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: (theme) =>
-                  theme.palette.mode === "dark"
-                    ? "linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%)"
-                    : "linear-gradient(135deg, #e0e0e0 0%, #f5f5f5 100%)",
-              }}
-            >
-              <Typography variant="h5" color="text.secondary" fontWeight={500}>
-                Select your vehicle to begin
-              </Typography>
-            </Box>
-          )}
-
-          {/* Floating Menu Button (Mobile & Desktop when closed) */}
-          {!showBrandSidebar && (
-            <Box sx={{ position: "absolute", top: 16, left: 16, zIndex: 20 }}>
-              <IconButton
-                onClick={() => setShowBrandSidebar(true)}
-                sx={{
-                  bgcolor: "background.paper",
-                  boxShadow: 2,
-                  "&:hover": { bgcolor: "background.paper" },
-                }}
-              >
-                <MenuIcon />
-              </IconButton>
-            </Box>
-          )}
-
-          {isMobile && isSelectionComplete && (
-            <Box sx={{ position: "absolute", top: 16, right: 16, zIndex: 20 }}>
-              <IconButton
-                onClick={() => setShowPartSelector(true)}
-                sx={{
-                  bgcolor: "background.paper",
-                  boxShadow: 2,
-                  "&:hover": { bgcolor: "background.paper" },
-                }}
-              >
-                <PaletteIcon />
-              </IconButton>
-            </Box>
-          )}
-
-          {/* Price Display - Bottom Right */}
-          {basePrice > 0 && (
-            <Box
-              sx={{
-                position: "absolute",
-                top: { xs: 70, md: "auto" },
-                bottom: { xs: "auto", md: 24 },
-                right: { xs: 16, md: 24 },
-                zIndex: 10,
-                pointerEvents: "auto",
-                bgcolor: "background.paper",
-                px: 2,
-                py: 1,
-                borderRadius: 3,
-                boxShadow: 2,
-                display: "flex",
-                alignItems: "center",
-                gap: 1,
-                minWidth: "auto",
-              }}
-            >
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                fontWeight={600}
-                sx={{
-                  textTransform: "uppercase",
-                  letterSpacing: 0.5,
-                  fontSize: { xs: 10, md: 12 },
-                }}
-              >
-                Total
-              </Typography>
-              <Typography
-                variant="subtitle1"
-                fontWeight={700}
-                color="primary"
-                sx={{ fontSize: { xs: 14, md: 18 } }}
-              >
-                ${totalPrice}
-              </Typography>
-            </Box>
-          )}
-
-          {/* Floating Part Selector Icons - Outside Right */}
-          {!isMobile && isSelectionComplete && (
-            <Box
-              sx={{
-                position: "absolute",
-                top: 24,
-                right: 24,
-                display: "flex",
-                flexDirection: "column",
-                gap: 1.5,
-                zIndex: 10,
-              }}
-            >
-              {[
-                {
-                  id: "center" as SeatPart,
-                  label: "Center",
-                  icon: <WeekendIcon />,
-                  tooltip: "Center Part",
-                },
-                {
-                  id: "side" as SeatPart,
-                  label: "Sides",
-                  icon: <AirlineSeatReclineExtraIcon />,
-                  tooltip: "Side Parts",
-                },
-                {
-                  id: "thread" as SeatPart,
-                  label: "Thread",
-                  icon: <AutoAwesomeIcon />,
-                  tooltip: "Thread/Stitching",
-                },
-                {
-                  id: "head" as SeatPart,
-                  label: "Headrest",
-                  icon: <ChairIcon />,
-                  tooltip: "Headrest",
-                },
-              ].map((part) => (
-                <Tooltip key={part.id} title={part.tooltip} placement="left" arrow>
-                  <IconButton
-                    onClick={() => setActivePart(part.id)}
-                    sx={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: "50%",
-                      bgcolor: activePart === part.id ? "primary.main" : "background.paper",
-                      color: activePart === part.id ? "primary.contrastText" : "text.primary",
-                      border: 1,
-                      borderColor: activePart === part.id ? "primary.main" : "divider",
-                      boxShadow: 3,
-                      transition: "all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)",
-                      "&:hover": {
-                        bgcolor: activePart === part.id ? "primary.dark" : "action.hover",
-                        transform: "scale(1.1)",
-                      },
-                    }}
-                  >
-                    {part.icon}
-                  </IconButton>
-                </Tooltip>
-              ))}
-            </Box>
-          )}
+          <SeatCanvas
+            ref={seatCanvasRef}
+            activePart={activePart}
+            partColors={partColors}
+            seatSelection={seatSelection}
+          />
         </Box>
 
-        {/* Right Sidebar - Desktop */}
-        <AnimatePresence mode="popLayout">
-          {!isMobile && isSelectionComplete && (
-            <motion.div
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: partSelectorWidth, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              style={{ overflow: "hidden" }}
-            >
-              <Box
-                sx={{
-                  width: partSelectorWidth,
-                  height: "100%",
-                  borderLeft: 1,
-                  borderColor: "divider",
-                  bgcolor: "background.paper",
-                  overflow: "hidden",
-                }}
-              >
-                <PartSelector
+        {/* UI Controls (Visible only when selection complete) */}
+        <AnimatePresence>
+          {isSelectionComplete && (
+            <>
+              {/* Floating Price & Buy Button */}
+              <PriceDisplay price={totalPrice} onBuyNow={handleBuyNow} />
+
+              {/* Bottom Tabs: Seat Selection */}
+              <SeatSelectionTabs seatSelection={seatSelection} onSelect={setSeatSelection} />
+
+              {/* Right Side: Part Selection Icons (Desktop) */}
+              <Box sx={{ display: { xs: "none", md: "block" } }}>
+                <PartSelectionIcons
                   activePart={activePart}
-                  setActivePart={setActivePart}
-                  partColors={partColors}
-                  onColorChange={handlePartColorChange}
-                  designTab={designTab}
-                  onPriceUpdate={handlePriceUpdate}
-                  isMember={isMember}
-                  seatSelection={seatSelection}
-                  vehicleInfo={{
-                    brand: selectedBrand || "",
-                    model: selectedModel || "",
-                    year: selectedYear || "",
+                  onPartSelect={(part) => {
+                    setActivePart(part)
+                    setShowPartSelector(true)
                   }}
-                  totalPrice={totalPrice}
-                  onCaptureScreenshots={handleCaptureScreenshots}
+                  partColors={partColors}
                 />
               </Box>
-            </motion.div>
+
+              {/* Mobile Controls */}
+              <MobileControls
+                onToggleSidebar={() => setShowBrandSidebar(true)}
+                onTogglePartSelector={() => setShowPartSelector(true)}
+              />
+            </>
           )}
         </AnimatePresence>
-
-        {/* Mobile Right Drawer */}
-        {isMobile && isSelectionComplete && (
-          <Drawer
-            anchor="right"
-            open={showPartSelector}
-            onClose={() => setShowPartSelector(false)}
-            PaperProps={{
-              sx: {
-                width: partSelectorWidth,
-                maxWidth: "90vw",
-                bgcolor: "background.paper",
-              },
-            }}
-          >
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                p: 2,
-                borderBottom: 1,
-                borderColor: "divider",
-              }}
-            >
-              <Typography variant="subtitle1" fontWeight={600}>
-                Customize Colors
-              </Typography>
-              <IconButton onClick={() => setShowPartSelector(false)} size="small">
-                <CloseIcon />
-              </IconButton>
-            </Box>
-            <PartSelector
-              activePart={activePart}
-              setActivePart={setActivePart}
-              partColors={partColors}
-              onColorChange={handlePartColorChange}
-              designTab={designTab}
-              onPriceUpdate={handlePriceUpdate}
-              isMember={isMember}
-              seatSelection={seatSelection}
-              vehicleInfo={{
-                brand: selectedBrand || "",
-                model: selectedModel || "",
-                year: selectedYear || "",
-              }}
-              totalPrice={totalPrice}
-              onCaptureScreenshots={handleCaptureScreenshots}
-            />
-          </Drawer>
-        )}
       </Box>
+
+      {/* 3. Right Sidebar: Part/Material Customization */}
+      <Drawer
+        anchor="right"
+        open={showPartSelector}
+        onClose={() => setShowPartSelector(false)}
+        variant={isMobile ? "temporary" : "persistent"}
+        PaperProps={{
+          sx: {
+            width: partSelectorWidth,
+            borderLeft: "none",
+            boxShadow: "-4px 0 20px rgba(0,0,0,0.1)",
+          },
+        }}
+      >
+        <PartSelector
+          activePart={activePart}
+          onPartChange={setActivePart}
+          currentDesign={designTab}
+          onDesignChange={setDesignTab}
+          onColorChange={handlePartColorChange}
+          onPriceUpdate={handlePriceUpdate}
+          basePrice={basePrice}
+          selectedColors={partColors}
+          isMember={isMember}
+          onClose={() => setShowPartSelector(false)}
+        />
+      </Drawer>
     </Box>
   )
 }
