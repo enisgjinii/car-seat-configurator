@@ -1,9 +1,13 @@
 "use client"
 
+import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome"
+import ChairIcon from "@mui/icons-material/Chair"
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft"
 import CloseIcon from "@mui/icons-material/Close"
 import MenuIcon from "@mui/icons-material/Menu"
 import PaletteIcon from "@mui/icons-material/Palette"
+import WeekendIcon from "@mui/icons-material/Weekend"
 import {
   Box,
   Drawer,
@@ -48,7 +52,6 @@ export default function SeatConfigurator() {
   const [basePrice, setBasePrice] = useState(0)
   const [materialPrice, setMaterialPrice] = useState(0)
   const [isMember] = useState(false)
-  const [seatPreviewImages, setSeatPreviewImages] = useState<string[]>([])
 
   // Ref for SeatCanvas to capture screenshots
   const seatCanvasRef = useRef<SeatCanvasRef>(null)
@@ -420,47 +423,65 @@ export default function SeatConfigurator() {
             </Box>
           )}
 
-          {/* Floating Part Selector Tabs - Outside Right */}
+          {/* Floating Part Selector Icons - Outside Right */}
           {!isMobile && isSelectionComplete && (
             <Box
               sx={{
                 position: "absolute",
-                top: 16,
-                right: 12,
+                top: 24,
+                right: 24,
                 display: "flex",
                 flexDirection: "column",
-                gap: 0.5,
+                gap: 1.5,
                 zIndex: 10,
               }}
             >
               {[
-                { id: "center" as SeatPart, label: "Center", tooltip: "Center Part" },
-                { id: "side" as SeatPart, label: "Sides", tooltip: "Side Parts" },
-                { id: "thread" as SeatPart, label: "Thread", tooltip: "Thread/Stitching" },
-                { id: "head" as SeatPart, label: "Headrest", tooltip: "Headrest" },
+                {
+                  id: "center" as SeatPart,
+                  label: "Center",
+                  icon: <WeekendIcon />,
+                  tooltip: "Center Part",
+                },
+                {
+                  id: "side" as SeatPart,
+                  label: "Sides",
+                  icon: <AirlineSeatReclineExtraIcon />,
+                  tooltip: "Side Parts",
+                },
+                {
+                  id: "thread" as SeatPart,
+                  label: "Thread",
+                  icon: <AutoAwesomeIcon />,
+                  tooltip: "Thread/Stitching",
+                },
+                {
+                  id: "head" as SeatPart,
+                  label: "Headrest",
+                  icon: <ChairIcon />,
+                  tooltip: "Headrest",
+                },
               ].map((part) => (
                 <Tooltip key={part.id} title={part.tooltip} placement="left" arrow>
                   <IconButton
                     onClick={() => setActivePart(part.id)}
                     sx={{
-                      width: "auto",
-                      px: 2,
-                      height: 36,
-                      borderRadius: 1.5,
+                      width: 48,
+                      height: 48,
+                      borderRadius: "50%",
                       bgcolor: activePart === part.id ? "primary.main" : "background.paper",
                       color: activePart === part.id ? "primary.contrastText" : "text.primary",
                       border: 1,
                       borderColor: activePart === part.id ? "primary.main" : "divider",
-                      fontWeight: 600,
-                      fontSize: 11,
-                      whiteSpace: "nowrap",
-                      boxShadow: 2,
+                      boxShadow: 3,
+                      transition: "all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)",
                       "&:hover": {
                         bgcolor: activePart === part.id ? "primary.dark" : "action.hover",
+                        transform: "scale(1.1)",
                       },
                     }}
                   >
-                    {part.label}
+                    {part.icon}
                   </IconButton>
                 </Tooltip>
               ))}

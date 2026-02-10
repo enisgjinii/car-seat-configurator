@@ -12,6 +12,9 @@ const inter = Inter({ subsets: ["latin"] })
 export const metadata: Metadata = {
   title: "SeatConfig - Car Seat Cover Customizer",
   description: "Customize your car seat covers with our interactive 3D configurator",
+  icons: {
+    icon: "/icon.svg",
+  },
 }
 
 export default function RootLayout({
