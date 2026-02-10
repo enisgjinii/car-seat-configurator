@@ -97,11 +97,13 @@ export default function CheckoutPage() {
   return (
     <Box
       sx={{
-        minHeight: "100vh",
+        height: "100vh", // Fixed height
+        width: "100vw", // Full width
         bgcolor: "black",
         p: { xs: 2, lg: 4 },
         display: "flex",
         flexDirection: "column",
+        overflow: "hidden", // No window scroll
       }}
     >
       <CheckoutHeader />
@@ -109,25 +111,31 @@ export default function CheckoutPage() {
       {/* Main Dashboard Grid */}
       <Grid
         container
-        sx={{ flex: 1, border: "1px solid #333", borderRadius: 1, overflow: "hidden" }}
+        sx={{
+          flex: 1,
+          height: "calc(100% - 60px)", // Subtract header space
+          border: "1px solid #333",
+          borderRadius: 1,
+          overflow: "hidden",
+        }}
       >
         {/* COLUMN 1: VEHICLE INFORMATION */}
-        <Grid item xs={12} md={6} lg={3}>
+        <Grid item xs={12} md={6} lg={3} sx={{ height: "100%" }}>
           <VehicleInfoTable vehicleInfo={vehicleInfo} seatSelection={seatSelection} />
         </Grid>
 
         {/* COLUMN 2: MATERIAL SELECTIONS */}
-        <Grid item xs={12} md={6} lg={3}>
+        <Grid item xs={12} md={6} lg={3} sx={{ height: "100%" }}>
           <MaterialSelections partColors={partColors} appliedMaterials={appliedMaterials} />
         </Grid>
 
         {/* COLUMN 3: 3D PREVIEW */}
-        <Grid item xs={12} md={12} lg={4}>
+        <Grid item xs={12} md={12} lg={4} sx={{ height: "100%" }}>
           <PreviewSection seatPreviewImages={seatPreviewImages} />
         </Grid>
 
         {/* COLUMN 4: ACTIONS SIDEBAR */}
-        <Grid item xs={12} md={12} lg={2}>
+        <Grid item xs={12} md={12} lg={2} sx={{ height: "100%" }}>
           <ActionSidebar totalPrice={totalPrice} />
         </Grid>
       </Grid>
