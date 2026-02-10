@@ -157,19 +157,20 @@ export default function SeatConfigurator() {
         <AnimatePresence>
           {isSelectionComplete && (
             <>
-              {/* Floating Price & Buy Button - Only visible when sidebar is closed */}
-              {!showPartSelector && (
-                <Box
-                  component={motion.div}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 20 }}
-                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                  sx={{ position: "absolute", top: 30, right: 30, zIndex: 10 }}
-                >
-                  <PriceDisplay price={totalPrice} onBuyNow={handleBuyNow} />
-                </Box>
-              )}
+              {/* Floating Price & Buy Button - Always visible, slides with sidebar */}
+              <Box
+                component={motion.div}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{
+                  opacity: 1,
+                  y: 0,
+                  right: showPartSelector ? partSelectorWidth + 30 : 30,
+                }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                sx={{ position: "absolute", bottom: 30, zIndex: 10 }}
+              >
+                <PriceDisplay price={totalPrice} onBuyNow={handleBuyNow} />
+              </Box>
 
               {/* Bottom Tabs: Seat Selection */}
               <SeatSelectionTabs seatSelection={seatSelection} onSelect={setSeatSelection} />
