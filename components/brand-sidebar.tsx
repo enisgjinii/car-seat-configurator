@@ -14,12 +14,15 @@ import type { Step } from "./seat-configurator"
 interface BrandSidebarProps {
   selectedBrand: string | null
   selectedModel: string | null
+  selectedYear: string | null
   onBrandSelect: (brand: string) => void
   onModelSelect: (model: string) => void
   onYearSelect: (year: string) => void
   onConfigSelect: (config: string, price: number) => void
   activeStep: Step
   setActiveStep: (step: Step) => void
+  onBack?: () => void
+  onClose?: () => void
 }
 
 interface Make {
@@ -203,12 +206,15 @@ const SEAT_PRICES: Record<string, number> = {
 export function BrandSidebar({
   selectedBrand,
   selectedModel,
+  selectedYear,
   onBrandSelect,
   onModelSelect,
   onYearSelect,
   onConfigSelect,
   activeStep,
   setActiveStep,
+  onBack,
+  onClose,
 }: BrandSidebarProps) {
   const [makes, setMakes] = useState<Make[]>([])
   const [models, setModels] = useState<Model[]>([])

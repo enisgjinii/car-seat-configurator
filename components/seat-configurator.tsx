@@ -4,11 +4,11 @@ import { Box, Drawer, useTheme } from "@mui/material"
 import { AnimatePresence, motion } from "framer-motion"
 import { useRouter } from "next/navigation"
 
-import { useThemeMode } from "../components/theme-provider"
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
 import { BrandSidebar } from "./brand-sidebar"
+import { useThemeMode } from "./mui-provider"
 import { PartSelector } from "./part-selector"
-import SeatCanvas from "./seat-canvas"
+import { SeatCanvas } from "./seat-canvas"
 import { ConfiguratorHeader } from "./seat-configurator/configurator-header"
 import { MobileControls } from "./seat-configurator/mobile-controls"
 import { PartSelectionIcons } from "./seat-configurator/part-selection-icons"
@@ -71,8 +71,8 @@ export default function SeatConfigurator() {
     // 2. Prepare checkout payload
     const checkoutData = {
       vehicleInfo: {
-        brand: selectedBrand?.name || "Unknown",
-        model: selectedModel?.name || "Unknown",
+        brand: selectedBrand || "Unknown",
+        model: selectedModel || "Unknown",
         year: selectedYear || "Unknown",
       },
       seatSelection,
@@ -105,6 +105,7 @@ export default function SeatConfigurator() {
           >
             <BrandSidebar
               activeStep={activeStep}
+              setActiveStep={setActiveStep}
               selectedBrand={selectedBrand}
               selectedModel={selectedModel}
               selectedYear={selectedYear}
@@ -128,9 +129,9 @@ export default function SeatConfigurator() {
         {/* Header Overlay */}
         {isSelectionComplete && selectedBrand && selectedModel && (
           <ConfiguratorHeader
-            logo={selectedBrand.logo}
-            brand={selectedBrand.name}
-            model={selectedModel.name}
+            logo={undefined} // Logo not available in string-only mode
+            brand={selectedBrand}
+            model={selectedModel}
             year={selectedYear || ""}
           />
         )}
@@ -201,15 +202,20 @@ export default function SeatConfigurator() {
       >
         <PartSelector
           activePart={activePart}
-          onPartChange={setActivePart}
-          currentDesign={designTab}
-          onDesignChange={setDesignTab}
+          setActivePart={setActivePart}
+          designTab={designTab}
+          // onDesignChange removed as it is not part of PartSelectorProps
           onColorChange={handlePartColorChange}
           onPriceUpdate={handlePriceUpdate}
-          basePrice={basePrice}
-          selectedColors={partColors}
+          totalPrice={totalPrice} // Changed from basePrice to totalPrice or passed explicitly
+          // BasePrice was passed as basePrice, but interface asks for totalPrice?
+          // Interface: totalPrice?: number. BasePrice not in interface?
+          // Let's check PartSelectorProps again: totalPrice?: number.
+          // So passing basePrice={basePrice} was wrong.
+          partColors={partColors} // Interface: partColors: { ... }
+          // selectedColors={partColors} // Wrong prop name
           isMember={isMember}
-          onClose={() => setShowPartSelector(false)}
+          // onClose removed
         />
       </Drawer>
     </Box>
