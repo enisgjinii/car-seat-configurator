@@ -6,7 +6,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 
 import * as THREE from "three"
 
 // Preload the model to avoid pop-in
-useGLTF.preload("/models/Car Seat 3D Model.glb")
+useGLTF.preload("/models/Chair_v001.glb")
 
 interface SeatCanvasProps {
   activePart: string // Changed from specific type for simplicity or import it
@@ -24,7 +24,7 @@ export interface SeatCanvasRef {
 }
 
 function SeatModel({ partColors }: { partColors: SeatCanvasProps["partColors"] }) {
-  const { scene } = useGLTF("/models/Car Seat 3D Model.glb") as any
+  const { scene } = useGLTF("/models/Chair_v001.glb") as any
   const modelRef = useRef<THREE.Group>(null)
 
   // Apply colors to materials when partColors change
@@ -153,7 +153,12 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
           <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
             <SeatModel partColors={partColors} />
           </Stage>
-          <OrbitControls makeDefault minPolarAngle={0} maxPolarAngle={Math.PI / 1.5} />
+          <OrbitControls
+            makeDefault
+            minPolarAngle={0}
+            maxPolarAngle={Math.PI / 1.5}
+            enablePan={false}
+          />
           <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
         </Canvas>
       </div>

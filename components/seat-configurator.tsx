@@ -175,7 +175,7 @@ export default function SeatConfigurator() {
             <Box
               sx={{
                 position: "absolute",
-                bottom: 30,
+                bottom: 80,
                 left: showPartSelector ? `calc(50% - ${partSelectorWidth / 2}px)` : "50%",
                 transform: "translateX(-50%)",
                 zIndex: 10,
