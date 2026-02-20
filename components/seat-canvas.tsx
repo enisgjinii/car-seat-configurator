@@ -28,31 +28,38 @@ function SeatModel({ partColors }: { partColors: SeatCanvasProps["partColors"] }
   const modelRef = useRef<THREE.Group>(null)
 
   // Apply colors to materials when partColors change
-  // Note: Since we don't know the exact material names yet, we will try to apply
-  // the 'center' color to the main body as a test, or log names to console for debugging.
   useEffect(() => {
     if (!scene) return
 
-    // Temporarily disabled to display the 3D model exactly as it was made with all original materials and textures.
-    /*
     scene.traverse((child: any) => {
       if (child.isMesh && child.material) {
-        // Simple heuristic for now:
-        // formatting names to lower case for easier matching
-        const name = child.name.toLowerCase()
-        const matName = child.material.name.toLowerCase()
+        const name = child.name
 
-        if (name.includes("thread") || matName.includes("stitch")) {
-          child.material.color.set(partColors.thread)
-        } else if (name.includes("side") || matName.includes("bolster")) {
-          child.material.color.set(partColors.side)
-        } else {
-          // Default everything else to center color for now
-          child.material.color.set(partColors.center)
+        // Map specific mesh names to parts
+        switch (name) {
+          case "plySurface1": {
+            // Side part
+            child.material.color.set(partColors.side)
+
+            break
+          }
+          case "polySurface2": {
+            // Middle/Center part
+            child.material.color.set(partColors.center)
+
+            break
+          }
+          case "polySurface3": {
+            // Headrest part
+            child.material.color.set(partColors.head)
+
+            break
+          }
+          // No default
         }
+        // Thread color would need to be identified with its mesh name
       }
     })
-    */
   }, [scene, partColors])
 
   return <primitive object={scene} ref={modelRef} />
@@ -166,7 +173,7 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
             filter: "grayscale(30%)",
           }}
         >
-          {[...Array(9)].map((_, index) => (
+          {Array.from({ length: 9 }).map((_, index) => (
             <div
               key={index}
               style={{
