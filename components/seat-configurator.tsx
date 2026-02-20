@@ -29,6 +29,7 @@ export default function SeatConfigurator() {
     activeStep,
     activePart,
     seatSelection,
+    individualSeat,
     designTab,
     partColors,
     // basePrice, // Removed unused
@@ -48,6 +49,7 @@ export default function SeatConfigurator() {
     setShowBrandSidebar,
     setShowPartSelector,
     setSeatSelection,
+    setIndividualSeat,
 
     // Refs
     seatCanvasRef,
@@ -193,14 +195,14 @@ export default function SeatConfigurator() {
             <Box
               sx={{
                 position: "absolute",
-                bottom: 80,
+                bottom: 20,
                 left: showPartSelector ? `calc(50% - ${partSelectorWidth / 2}px)` : "50%",
                 transform: "translateX(-50%)",
                 zIndex: 10,
                 transition: "left 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
               }}
             >
-              <SeatSelectionTabs seatSelection={seatSelection} onSelect={setSeatSelection} />
+              <SeatSelectionTabs selectedSeat={individualSeat} onSelect={setIndividualSeat} />
             </Box>
 
             {/* Right Side: Part Selection Icons (Desktop) */}
@@ -263,6 +265,8 @@ export default function SeatConfigurator() {
           partColors={partColors} // Interface: partColors: { ... }
           // selectedColors={partColors} // Wrong prop name
           isMember={isMember}
+          seatSelection={seatSelection}
+          individualSeat={individualSeat}
           // onClose removed
         />
       </Drawer>

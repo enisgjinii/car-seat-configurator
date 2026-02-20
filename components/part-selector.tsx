@@ -25,6 +25,7 @@ import { CopyDialog } from "./part-selector/copy-dialog"
 import { MaterialGrid } from "./part-selector/material-grid"
 import { MemberLockDialog } from "./part-selector/member-lock-dialog"
 import type { SeatPart, SeatSelection } from "./seat-configurator"
+import type { IndividualSeat } from "../hooks/use-seat-configurator"
 
 interface PartSelectorProps {
   activePart: SeatPart
@@ -40,6 +41,7 @@ interface PartSelectorProps {
   onPriceUpdate?: (additionalPrice: number) => void
   isMember?: boolean
   seatSelection?: SeatSelection
+  individualSeat?: IndividualSeat
   vehicleInfo?: {
     brand: string
     model: string
@@ -75,6 +77,7 @@ export function PartSelector({
   onPriceUpdate,
   isMember = false,
   seatSelection = "full_5",
+  individualSeat = "all",
   vehicleInfo,
   totalPrice = 0,
   onCaptureScreenshots,
@@ -154,17 +157,16 @@ export function PartSelector({
 
     setSelectedMaterial(materialId)
 
-    if (isFullSetMode) {
+    if (individualSeat === "all") {
+      // Apply to all parts when editing all seats
       if (activePart === "thread") {
         applyMaterialToParts(["thread"], materialId, color, effectivePrice)
       } else {
         applyMaterialToParts(["center", "side", "head"], materialId, color, effectivePrice)
       }
       setSnackbar({ open: true, message: "Applied to all seats", severity: "success" })
-    } else if (seatSelection === "driver_only") {
-      applyMaterialToParts([activePart], materialId, color, effectivePrice)
-      setSnackbar({ open: true, message: "Applied to driver seat", severity: "success" })
     } else {
+      // Individual seat editing - show copy dialog
       setPendingColorChange({ part: activePart, color, materialId, price: effectivePrice })
       setCopyDialogOpen(true)
     }
@@ -174,13 +176,25 @@ export function PartSelector({
     if (pendingColorChange) {
       const { part, color, materialId, price } = pendingColorChange
       if (copyToAll) {
-        applyMaterialToParts(["center", "side"], materialId, color, price)
-        setSnackbar({ open: true, message: "Applied to all selected seats!", severity: "success" })
+        // Copy to all seats - apply to all parts except thread
+        if (part === "thread") {
+          applyMaterialToParts(["thread"], materialId, color, price)
+        } else {
+          applyMaterialToParts(["center", "side", "head"], materialId, color, price)
+        }
+        setSnackbar({ open: true, message: "Applied to all seats", severity: "success" })
       } else {
+        // Apply to individual seat only
         applyMaterialToParts([part], materialId, color, price)
+        const seatLabel =
+          individualSeat === "driver"
+            ? "driver"
+            : individualSeat === "passenger"
+              ? "passenger"
+              : "rear"
         setSnackbar({
           open: true,
-          message: `Applied to ${designTab} seat only`,
+          message: `Applied to ${seatLabel} seat only`,
           severity: "info",
         })
       }
@@ -425,7 +439,7 @@ export function PartSelector({
       </Box>
 
       {/* Modals */}
-      <CopyDialog open={copyDialogOpen} onClose={handleCopyConfirm} designTab={designTab} />
+      <CopyDialog open={copyDialogOpen} onClose={handleCopyConfirm} designTab={individualSeat} />
       <MemberLockDialog open={memberLockOpen} onClose={() => setMemberLockOpen(false)} />
 
       {/* Snackbar for feedback */}
@@ -433,7 +447,7 @@ export function PartSelector({
         open={snackbar.open}
         autoHideDuration={3000}
         onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
       >
         <Alert
           severity={snackbar.severity}

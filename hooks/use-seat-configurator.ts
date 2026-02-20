@@ -8,6 +8,7 @@ import type { SeatCanvasRef } from "../components/seat-canvas"
 export type SeatPart = "center" | "side" | "thread" | "head"
 export type Step = "brand" | "model" | "year" | "config"
 export type SeatSelection = "driver_only" | "driver_passenger" | "full_5" | "full_7"
+export type IndividualSeat = "all" | "driver" | "passenger" | "rear"
 
 export function useSeatConfigurator() {
   const theme = useTheme()
@@ -24,6 +25,7 @@ export function useSeatConfigurator() {
   // Customization State
   const [activePart, setActivePart] = useState<SeatPart>("center")
   const [seatSelection, setSeatSelection] = useState<SeatSelection>("full_5")
+  const [individualSeat, setIndividualSeat] = useState<IndividualSeat>("all")
   const [designTab, setDesignTab] = useState("all")
   const [partColors, setPartColors] = useState({
     center: "#f5f5f5",
@@ -108,6 +110,7 @@ export function useSeatConfigurator() {
     activeStep,
     activePart,
     seatSelection,
+    individualSeat,
     designTab,
     partColors,
     basePrice,
@@ -126,6 +129,7 @@ export function useSeatConfigurator() {
     setActiveStep,
     setActivePart,
     setSeatSelection,
+    setIndividualSeat,
     setDesignTab,
     setShowBrandSidebar,
     setShowPartSelector,

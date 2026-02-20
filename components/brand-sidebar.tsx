@@ -528,6 +528,7 @@ export function BrandSidebar({
           renderInput={(params) => (
             <TextField
               {...params}
+              id="vehicle-make-select"
               label="Make"
               placeholder="Select Make"
               InputProps={{
@@ -562,6 +563,7 @@ export function BrandSidebar({
           renderInput={(params) => (
             <TextField
               {...params}
+              id="vehicle-model-select"
               label="Model"
               placeholder="Select Model"
               InputProps={{
@@ -604,7 +606,14 @@ export function BrandSidebar({
               onYearSelect(newValue)
             }
           }}
-          renderInput={(params) => <TextField {...params} label="Year" placeholder="Select Year" />}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              id="vehicle-year-select"
+              label="Year"
+              placeholder="Select Year"
+            />
+          )}
         />
       </Box>
 

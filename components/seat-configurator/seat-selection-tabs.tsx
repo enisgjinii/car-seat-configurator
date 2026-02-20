@@ -2,14 +2,14 @@
 
 import { Box, Tab, Tabs } from "@mui/material"
 
-import type { SeatSelection } from "../../hooks/use-seat-configurator"
+import type { IndividualSeat } from "../../hooks/use-seat-configurator"
 
 interface SeatSelectionTabsProps {
-  seatSelection: SeatSelection
-  onSelect: (selection: SeatSelection) => void
+  selectedSeat: IndividualSeat
+  onSelect: (selection: IndividualSeat) => void
 }
 
-export function SeatSelectionTabs({ seatSelection, onSelect }: SeatSelectionTabsProps) {
+export function SeatSelectionTabs({ selectedSeat, onSelect }: SeatSelectionTabsProps) {
   return (
     <Box
       sx={{
@@ -23,8 +23,8 @@ export function SeatSelectionTabs({ seatSelection, onSelect }: SeatSelectionTabs
       }}
     >
       <Tabs
-        value={seatSelection}
-        onChange={(_, v) => onSelect(v as SeatSelection)}
+        value={selectedSeat}
+        onChange={(_, v) => onSelect(v as IndividualSeat)}
         sx={{
           minHeight: 40,
           "& .MuiTab-root": {
@@ -45,10 +45,10 @@ export function SeatSelectionTabs({ seatSelection, onSelect }: SeatSelectionTabs
           },
         }}
       >
-        <Tab value="driver_only" label="Driver Only" />
-        <Tab value="driver_passenger" label="Driver + Passenger" />
-        <Tab value="full_5" label="Full Set (5 Seats)" />
-        <Tab value="full_7" label="Full Set (7 Seats)" />
+        <Tab value="all" label="All Seats" />
+        <Tab value="driver" label="Driver" />
+        <Tab value="passenger" label="Passenger" />
+        <Tab value="rear" label="Rear" />
       </Tabs>
     </Box>
   )

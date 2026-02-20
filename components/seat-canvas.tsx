@@ -131,6 +131,7 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
           dpr={[1, 2]}
           camera={{ fov: 50, position: [0, 0, 150] }}
           gl={{ preserveDrawingBuffer: true }}
+          style={{ position: "relative", zIndex: 0 }}
         >
           {/* Stage handles lighting and centering automatically */}
           <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
@@ -144,6 +145,59 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
           />
           <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
         </Canvas>
+
+        {/* Transparent Watermark Overlay - Repeated Pattern */}
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            pointerEvents: "none",
+            userSelect: "none",
+            zIndex: 10,
+            display: "grid",
+            gridTemplateColumns: "repeat(3, 1fr)",
+            gridTemplateRows: "repeat(3, 1fr)",
+            alignItems: "center",
+            justifyItems: "center",
+            opacity: 0.15,
+            filter: "grayscale(30%)",
+          }}
+        >
+          {[...Array(9)].map((_, index) => (
+            <div
+              key={index}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                transform: `rotate(-15deg)`,
+              }}
+            >
+              <img
+                src="/logo.jpg"
+                alt="MySeat"
+                style={{
+                  height: "32px",
+                  width: "auto",
+                }}
+              />
+              <div
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  color: "#000",
+                  letterSpacing: "0.5px",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                MySeat
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     )
   }

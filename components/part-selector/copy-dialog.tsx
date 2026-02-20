@@ -19,6 +19,17 @@ interface CopyDialogProps {
 }
 
 export function CopyDialog({ open, onClose, designTab = "current" }: CopyDialogProps) {
+  // Format seat label
+  const getSeatLabel = (seat: string) => {
+    if (seat === "driver") return "driver"
+    if (seat === "passenger") return "passenger"
+    if (seat === "rear") return "rear"
+    return seat
+  }
+
+  const seatLabel = getSeatLabel(designTab)
+  const pluralSuffix = designTab === "rear" ? "seats" : "seat"
+
   return (
     <Dialog open={open} onClose={() => onClose(false)} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ pb: 1 }}>
@@ -29,8 +40,11 @@ export function CopyDialog({ open, onClose, designTab = "current" }: CopyDialogP
       </DialogTitle>
       <DialogContent>
         <DialogContentText>
-          You are editing the <strong>{designTab}</strong> seat. Would you like to apply this color
-          to all seats?
+          You are editing the{" "}
+          <strong>
+            {seatLabel} {pluralSuffix}
+          </strong>
+          . Would you like to apply this color to all seats?
         </DialogContentText>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
