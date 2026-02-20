@@ -4,8 +4,8 @@ import { Box, CircularProgress, Typography } from "@mui/material"
 import { Center, Html, OrbitControls, Stage, useGLTF } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
 import { Suspense, useEffect, useRef } from "react"
-import * as THREE from "three"
 
+// import * as THREE from "three"
 import type { SeatPart } from "./seat-configurator"
 
 interface SeatPreviewProps {
@@ -48,9 +48,11 @@ interface ModelProps {
 
 function Model({ partColors }: ModelProps) {
   const gltf = useGLTF("/models/Chair_v001.glb")
-  const textureLoader = useRef(new THREE.TextureLoader())
+  // const textureLoader = useRef(new THREE.TextureLoader())
 
   useEffect(() => {
+    // Temporarily disabled to display the 3D model exactly as it was made with all original materials and textures.
+    /*
     gltf.scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh
@@ -94,6 +96,7 @@ function Model({ partColors }: ModelProps) {
         }
       }
     })
+    */
   }, [gltf, partColors])
 
   return (
@@ -146,18 +149,6 @@ export function SeatPreview({ partColors, activePart }: SeatPreviewProps) {
           target={[0, 0, 0]}
         />
       </Canvas>
-      <Typography
-        variant="caption"
-        sx={{
-          position: "absolute",
-          bottom: 16,
-          left: 16,
-          color: "text.secondary",
-          pointerEvents: "none",
-        }}
-      >
-        Scroll to zoom, drag to rotate
-      </Typography>
     </Box>
   )
 }

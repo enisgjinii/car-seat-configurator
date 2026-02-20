@@ -1,6 +1,6 @@
 "use client"
 
-import { Box, Button, CircularProgress, Grid, Typography } from "@mui/material"
+import { Box, Button, CircularProgress, Typography } from "@mui/material"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
@@ -11,12 +11,7 @@ import { PreviewSection } from "./_components/PreviewSection"
 import type { ItemDetails } from "./_components/types"
 import { VehicleInfoTable } from "./_components/VehicleInfoTable"
 
-/**
- * Checkout Page - Dashboard Redesign
- *
- * Implements a high-density "dashboard" view showing all configuration details at once.
- * Refactored to use sub-components for better maintainability.
- */
+const BG = "#f9f8f6"
 
 export default function CheckoutPage() {
   const router = useRouter()
@@ -28,10 +23,8 @@ export default function CheckoutPage() {
     const stored = sessionStorage.getItem("checkoutData")
     if (stored) {
       try {
-        const parsed = JSON.parse(stored)
-        setData(parsed)
-      } catch (error_) {
-        console.error("Failed to parse checkout data", error_)
+        setData(JSON.parse(stored))
+      } catch {
         setError("Invalid checkout data found.")
       }
     } else {
@@ -44,15 +37,14 @@ export default function CheckoutPage() {
     return (
       <Box
         sx={{
-          height: "100vh",
+          minHeight: "100vh",
+          bgcolor: BG,
           display: "flex",
-          justifyContent: "center",
           alignItems: "center",
-          bgcolor: "#000",
-          color: "white",
+          justifyContent: "center",
         }}
       >
-        <CircularProgress sx={{ color: "white" }} />
+        <CircularProgress sx={{ color: "#1a1a1a" }} />
       </Box>
     )
   }
@@ -61,25 +53,59 @@ export default function CheckoutPage() {
     return (
       <Box
         sx={{
-          height: "100vh",
+          minHeight: "100vh",
+          bgcolor: BG,
           display: "flex",
           flexDirection: "column",
-          justifyContent: "center",
           alignItems: "center",
-          gap: 2,
-          bgcolor: "#000",
-          color: "white",
+          justifyContent: "center",
+          gap: 3,
+          px: 3,
         }}
       >
-        <Typography variant="h6" color="error">
+        <Box
+          sx={{
+            width: 56,
+            height: 56,
+            borderRadius: "50%",
+            border: "2px solid #e0e0e0",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Typography sx={{ fontSize: 24 }}>⚠</Typography>
+        </Box>
+        <Typography
+          variant="h5"
+          fontWeight={700}
+          sx={{ color: "#1a1a1a", textAlign: "center", letterSpacing: "0.02em" }}
+        >
           {error || "Something went wrong."}
         </Typography>
-        <Button
-          variant="contained"
-          onClick={() => router.push("/")}
-          sx={{ bgcolor: "white", color: "black", "&:hover": { bgcolor: "grey.200" } }}
+        <Typography
+          variant="body2"
+          sx={{ color: "#888", textAlign: "center", maxWidth: 360, lineHeight: 1.7 }}
         >
-          Return to Configurator
+          Return to the configurator and create your seat setup again.
+        </Typography>
+        <Button
+          onClick={() => router.push("/")}
+          sx={{
+            mt: 1,
+            px: 4,
+            py: 1.25,
+            bgcolor: "#1a1a1a",
+            color: "#fff",
+            fontWeight: 700,
+            borderRadius: "2px",
+            textTransform: "none",
+            letterSpacing: "0.08em",
+            fontSize: "0.85rem",
+            "&:hover": { bgcolor: "#333" },
+          }}
+        >
+          RETURN TO CONFIGURATOR
         </Button>
       </Box>
     )
@@ -95,50 +121,54 @@ export default function CheckoutPage() {
   } = data
 
   return (
-    <Box
-      sx={{
-        height: "100vh", // Fixed height
-        width: "100vw", // Full width
-        bgcolor: "black",
-        p: { xs: 2, lg: 4 },
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden", // No window scroll
-      }}
-    >
+    <Box sx={{ minHeight: "100vh", bgcolor: BG, display: "flex", flexDirection: "column" }}>
+      {/* ── Header ── */}
       <CheckoutHeader />
 
-      {/* Main Dashboard Grid */}
-      <Grid
-        container
+      {/* ── Body ── */}
+      <Box
         sx={{
           flex: 1,
-          height: "calc(100% - 60px)", // Subtract header space
-          border: "1px solid #333",
-          borderRadius: 1,
-          overflow: "hidden",
+          display: "flex",
+          flexDirection: { xs: "column", lg: "row" },
+          overflow: { lg: "hidden" },
+          height: { lg: "calc(100vh - 64px)" },
         }}
       >
-        {/* COLUMN 1: VEHICLE INFORMATION */}
-        <Grid item xs={12} md={6} lg={3} sx={{ height: "100%" }}>
+        {/* LEFT — Preview */}
+        <Box
+          sx={{
+            flex: { lg: "0 0 60%" },
+            minHeight: { xs: 320, lg: "auto" },
+            borderRight: { lg: "1px solid #e8e7e3" },
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
+          <PreviewSection partColors={partColors} />
+        </Box>
+
+        {/* RIGHT — Details + Order */}
+        <Box
+          sx={{
+            flex: { lg: "0 0 40%" },
+            display: "flex",
+            flexDirection: "column",
+            overflowY: { lg: "auto" },
+            bgcolor: "#ffffff",
+            "&::-webkit-scrollbar": { width: 4 },
+            "&::-webkit-scrollbar-thumb": { bgcolor: "#d0cfc9" },
+          }}
+        >
           <VehicleInfoTable vehicleInfo={vehicleInfo} seatSelection={seatSelection} />
-        </Grid>
-
-        {/* COLUMN 2: MATERIAL SELECTIONS */}
-        <Grid item xs={12} md={6} lg={3} sx={{ height: "100%" }}>
-          <MaterialSelections partColors={partColors} appliedMaterials={appliedMaterials} />
-        </Grid>
-
-        {/* COLUMN 3: 3D PREVIEW */}
-        <Grid item xs={12} md={12} lg={4} sx={{ height: "100%" }}>
-          <PreviewSection seatPreviewImages={seatPreviewImages} />
-        </Grid>
-
-        {/* COLUMN 4: ACTIONS SIDEBAR */}
-        <Grid item xs={12} md={12} lg={2} sx={{ height: "100%" }}>
+          <MaterialSelections
+            partColors={partColors}
+            appliedMaterials={appliedMaterials}
+            seatPreviewImages={seatPreviewImages}
+          />
           <ActionSidebar totalPrice={totalPrice} />
-        </Grid>
-      </Grid>
+        </Box>
+      </Box>
     </Box>
   )
 }

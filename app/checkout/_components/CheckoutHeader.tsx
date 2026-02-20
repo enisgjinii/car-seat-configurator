@@ -1,21 +1,69 @@
 "use client"
 
-import ArrowBackIcon from "@mui/icons-material/ArrowBack"
-import { Box, Button } from "@mui/material"
+import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew"
+import { Box, Button, Typography } from "@mui/material"
 import { useRouter } from "next/navigation"
 
 export function CheckoutHeader() {
   const router = useRouter()
 
   return (
-    <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
+    <Box
+      sx={{
+        height: 64,
+        px: { xs: 2, md: 4 },
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        borderBottom: "1px solid #e8e7e3",
+        bgcolor: "#ffffff",
+        flexShrink: 0,
+      }}
+    >
+      {/* Back */}
       <Button
-        startIcon={<ArrowBackIcon />}
+        startIcon={<ArrowBackIosNewIcon sx={{ fontSize: "14px !important" }} />}
         onClick={() => router.back()}
-        sx={{ color: "white", textTransform: "none" }}
+        sx={{
+          color: "#aaa",
+          textTransform: "none",
+          fontSize: "0.8rem",
+          letterSpacing: "0.06em",
+          p: 0,
+          "&:hover": { color: "#1a1a1a", bgcolor: "transparent" },
+        }}
       >
-        Back to Edit
+        BACK
       </Button>
+
+      {/* Title */}
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+        <Typography
+          sx={{
+            color: "#1a1a1a",
+            fontWeight: 600,
+            fontSize: "0.82rem",
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+          }}
+        >
+          Configuration Summary
+        </Typography>
+      </Box>
+
+      {/* Brand mark */}
+      <Typography
+        sx={{
+          color: "#bbb",
+          fontSize: "0.72rem",
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
+          fontWeight: 700,
+          display: { xs: "none", sm: "block" },
+        }}
+      >
+        Seat Studio
+      </Typography>
     </Box>
   )
 }

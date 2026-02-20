@@ -1,104 +1,123 @@
 "use client"
 
-import { Box, Typography } from "@mui/material"
+import { Box, CircularProgress, Typography } from "@mui/material"
+import { Center, Html, OrbitControls, Stage, useGLTF } from "@react-three/drei"
+import { Canvas } from "@react-three/fiber"
+import { Suspense, useEffect } from "react"
+import * as THREE from "three"
+
+useGLTF.preload("/models/Chair_v001.glb")
 
 interface PreviewSectionProps {
-  seatPreviewImages: string[]
+  partColors: Record<string, string>
 }
 
-export function PreviewSection({ seatPreviewImages }: PreviewSectionProps) {
-  // Column Header Style
-  const headerStyle = {
-    bgcolor: "#e0e0e0",
-    color: "black",
-    py: 1.5,
-    px: 2,
-    fontWeight: 700,
-    textTransform: "uppercase" as const,
-    textAlign: "center" as const,
-    borderBottom: "1px solid #ccc",
-    fontSize: "0.9rem",
-  }
-
-  // Column Content Style
-  const columnStyle = {
-    bgcolor: "white",
-    height: "100%",
-    minHeight: "60vh",
-    display: "flex",
-    flexDirection: "column" as const,
-    borderRight: "1px solid #eee",
-  }
-
+function Loader() {
   return (
-    <Box sx={{ ...columnStyle, bgcolor: "white" }}>
-      <Box sx={headerStyle}>3D Configuration</Box>
+    <Html center>
       <Box
         sx={{
-          flex: 1,
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          justifyContent: "center",
-          p: 2,
-          bgcolor: "#fff",
+          gap: 1.5,
+          userSelect: "none",
         }}
       >
-        <Box
+        <CircularProgress size={28} thickness={2} sx={{ color: "#1a1a1a" }} />
+        <Typography
           sx={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            position: "relative",
-            minHeight: 300,
+            color: "#aaa",
+            fontSize: "0.65rem",
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
           }}
         >
-          {seatPreviewImages && seatPreviewImages.length > 0 ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={seatPreviewImages[0]}
-              alt="3D Preview"
-              style={{
-                maxWidth: "100%",
-                maxHeight: "100%",
-                objectFit: "contain",
-                filter: "drop-shadow(0px 10px 20px rgba(0,0,0,0.2))",
-              }}
-            />
-          ) : (
-            <Typography color="text.secondary">Preview Loading...</Typography>
-          )}
-        </Box>
+          Loading model…
+        </Typography>
+      </Box>
+    </Html>
+  )
+}
 
-        {/* Thumbnail strip if multiple images */}
-        {seatPreviewImages && seatPreviewImages.length > 1 && (
-          <Box
-            sx={{
-              mt: 2,
-              display: "flex",
-              gap: 1,
-              overflowX: "auto",
-              maxWidth: "100%",
-              pb: 1,
-            }}
-          >
-            {seatPreviewImages.slice(1).map((img, i) => (
-              <Box
-                key={i}
-                sx={{ width: 50, height: 50, border: "1px solid #ddd", cursor: "pointer" }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={img}
-                  alt={`thumb-${i}`}
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-              </Box>
-            ))}
-          </Box>
-        )}
+function SeatModel({ partColors }: { partColors: Record<string, string> }) {
+  const gltf = useGLTF("/models/Chair_v001.glb")
+
+  useEffect(() => {
+    gltf.scene.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh
+        const mat = mesh.material as THREE.MeshStandardMaterial
+        const name = mesh.name.toLowerCase()
+
+        mat.map = null
+        mat.needsUpdate = true
+
+        if (name.includes("center") || name.includes("cushion") || name.includes("main")) {
+          mat.color.set(partColors.center ?? "#808080")
+        } else if (name.includes("side") || name.includes("bolster")) {
+          mat.color.set(partColors.side ?? "#808080")
+        } else if (name.includes("head") || name.includes("rest")) {
+          mat.color.set(partColors.head ?? "#808080")
+        } else if (name.includes("thread") || name.includes("stitch")) {
+          mat.color.set(partColors.thread ?? "#808080")
+        } else {
+          mat.color.set(partColors.center ?? "#808080")
+        }
+      }
+    })
+  }, [gltf, partColors])
+
+  return (
+    <Center>
+      <primitive object={gltf.scene} />
+    </Center>
+  )
+}
+
+export function PreviewSection({ partColors }: PreviewSectionProps) {
+  return (
+    <Box
+      sx={{
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        bgcolor: "#f0eeeb",
+        position: "relative",
+        minHeight: { xs: 380, lg: "auto" },
+      }}
+    >
+      {/* Canvas */}
+      <Box sx={{ flex: 1, minHeight: { xs: 340, lg: 0 } }}>
+        <Canvas
+          shadows
+          dpr={[1, 2]}
+          camera={{ fov: 35, position: [1.3, 0.4, 2.2], near: 0.1, far: 100 }}
+          style={{ width: "100%", height: "100%" }}
+          gl={{ preserveDrawingBuffer: true }}
+        >
+          <color attach="background" args={["#f0eeeb"]} />
+          <Suspense fallback={<Loader />}>
+            <Stage
+              environment="city"
+              intensity={0.6}
+              adjustCamera={false}
+              shadows={{ type: "contact", opacity: 0.3, blur: 2 }}
+            >
+              <SeatModel partColors={partColors} />
+            </Stage>
+          </Suspense>
+          <OrbitControls
+            makeDefault
+            enablePan={false}
+            minDistance={1.5}
+            maxDistance={8}
+            minPolarAngle={Math.PI / 6}
+            maxPolarAngle={(Math.PI * 2) / 3}
+            autoRotate
+            autoRotateSpeed={0.6}
+          />
+        </Canvas>
       </Box>
     </Box>
   )

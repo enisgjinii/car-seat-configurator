@@ -33,14 +33,10 @@ function SeatModel({ partColors }: { partColors: SeatCanvasProps["partColors"] }
   useEffect(() => {
     if (!scene) return
 
+    // Temporarily disabled to display the 3D model exactly as it was made with all original materials and textures.
+    /*
     scene.traverse((child: any) => {
       if (child.isMesh && child.material) {
-        // Clone material to avoid shared state issues if needed (though usually fine here)
-        // child.material = child.material.clone()
-
-        // DEBUG: Log material names to help us map them later
-        // console.log("Mesh:", child.name, "Material:", child.material.name)
-
         // Simple heuristic for now:
         // formatting names to lower case for easier matching
         const name = child.name.toLowerCase()
@@ -56,6 +52,7 @@ function SeatModel({ partColors }: { partColors: SeatCanvasProps["partColors"] }
         }
       }
     })
+    */
   }, [scene, partColors])
 
   return <primitive object={scene} ref={modelRef} />
@@ -76,35 +73,26 @@ function ScreenshotHandler({
     const originalPosition = camera.position.clone()
     const originalQuaternion = camera.quaternion.clone()
 
-    // Define camera positions for different angles (relative to model center)
-    const cameraAngles = [
-      { position: new THREE.Vector3(0, 30, 120), name: "front" },
-      { position: new THREE.Vector3(120, 30, 0), name: "side-right" },
-      { position: new THREE.Vector3(-120, 30, 0), name: "side-left" },
-      { position: new THREE.Vector3(0, 150, 30), name: "top" },
-      { position: new THREE.Vector3(80, 60, 80), name: "three-quarter" },
-    ]
+    // Define rotation angles around Y axis (horizontal orbit) to capture multiple views
+    const yRotations = [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2, Math.PI / 4]
+    const radius = originalPosition.length() || 150
+    const height = originalPosition.y || 30
 
-    for (const angle of cameraAngles) {
-      // Set camera position
-      camera.position.copy(angle.position)
-      camera.lookAt(0, 0, 0)
+    for (const angle of yRotations) {
+      camera.position.set(Math.sin(angle) * radius, height, Math.cos(angle) * radius)
+      camera.lookAt(0, height * 0.5, 0)
       camera.updateMatrixWorld()
 
-      // Render the scene
       gl.render(scene, camera)
 
-      // Capture the image
       try {
         const dataUrl = gl.domElement.toDataURL("image/png")
         screenshots.push(dataUrl)
-      } catch (error) {
-        console.error("Error capturing screenshot:", error)
+      } catch {
         screenshots.push("")
       }
 
-      // Small delay between captures
-      await new Promise((resolve) => setTimeout(resolve, 50))
+      await new Promise((resolve) => setTimeout(resolve, 80))
     }
 
     // Restore original camera state
@@ -138,11 +126,6 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
 
     return (
       <div className="relative h-full w-full overflow-hidden rounded-3xl border border-gray-200 bg-gray-100">
-        {/* Helper Hint */}
-        <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-lg bg-white/80 px-3 py-1.5 text-xs font-medium text-gray-500 backdrop-blur-sm">
-          Drag to Rotate • Scroll to Zoom
-        </div>
-
         <Canvas
           shadows
           dpr={[1, 2]}
