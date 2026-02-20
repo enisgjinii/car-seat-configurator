@@ -36,10 +36,12 @@
     "nhtsa",
     "ossp",
     "Customizer",
+    "customizer",
     "SORENTO",
     "TIGUAN",
     "ALLSPACE",
-    "WAGONEER"
+    "WAGONEER",
+    "newyork"
   ],
   "ignorePaths": [
     "node_modules",

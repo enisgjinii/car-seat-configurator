@@ -3,9 +3,11 @@
 import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
 import CheckIcon from "@mui/icons-material/Check"
 import EventSeatIcon from "@mui/icons-material/EventSeat"
+import { Clone, Stage, useGLTF } from "@react-three/drei"
+import { Canvas } from "@react-three/fiber"
 import { Autocomplete, Box, Button, CircularProgress, TextField, Typography } from "@mui/material"
 import { motion } from "framer-motion"
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 
 import type { Step } from "./seat-configurator"
 
@@ -201,6 +203,127 @@ const SEAT_PRICES: Record<string, number> = {
   passenger: 250,
   rear: 350,
   third_row: 300,
+}
+
+useGLTF.preload("/models/Chair_v001.glb")
+
+function SeatOptionPreview({
+  isSelected,
+  optionId,
+}: {
+  isSelected: boolean
+  optionId: SeatSelection
+}) {
+  const { scene } = useGLTF("/models/Chair_v001.glb") as any
+
+  const previewConfig: Record<
+    SeatSelection,
+    {
+      positions: Array<[number, number, number]>
+      scale: number
+      camera: [number, number, number]
+    }
+  > = {
+    driver_only: {
+      positions: [[0, -0.48, 0]],
+      scale: 0.62,
+      camera: [0, 0.3, 2.1],
+    },
+    driver_passenger: {
+      positions: [
+        [-0.42, -0.5, 0.18],
+        [0.42, -0.5, 0.18],
+      ],
+      scale: 0.46,
+      camera: [0, 0.32, 2.45],
+    },
+    full_5: {
+      positions: [
+        [-0.45, -0.52, 0.22],
+        [0.45, -0.52, 0.22],
+        [-0.48, -0.52, -0.34],
+        [0.0, -0.52, -0.34],
+        [0.48, -0.52, -0.34],
+      ],
+      scale: 0.35,
+      camera: [0, 0.38, 2.85],
+    },
+    full_7: {
+      positions: [
+        [-0.46, -0.52, 0.28],
+        [0.46, -0.52, 0.28],
+        [-0.5, -0.52, -0.06],
+        [0.0, -0.52, -0.06],
+        [0.5, -0.52, -0.06],
+        [-0.36, -0.52, -0.42],
+        [0.36, -0.52, -0.42],
+      ],
+      scale: 0.32,
+      camera: [0, 0.44, 3.05],
+    },
+  }
+
+  const config = previewConfig[optionId]
+
+  return (
+    <Box
+      sx={{
+        width: 80,
+        height: 66,
+        borderRadius: 2,
+        overflow: "hidden",
+        bgcolor: isSelected ? "grey.900" : "grey.100",
+        border: isSelected ? "1px solid" : "none",
+        borderColor: isSelected ? "primary.contrastText" : "transparent",
+        boxShadow: isSelected ? "inset 0 0 0 1px rgba(255,255,255,0.25)" : "none",
+        pointerEvents: "none",
+        position: "relative",
+      }}
+    >
+      <Canvas dpr={[1, 2]} camera={{ fov: 34, position: config.camera }}>
+        <Suspense
+          fallback={
+            <mesh>
+              <boxGeometry args={[0.65, 0.45, 0.65]} />
+              <meshStandardMaterial color="#d7d7d7" />
+            </mesh>
+          }
+        >
+          <Stage environment="city" intensity={0.62} adjustCamera={false}>
+            {config.positions.map((position, index) => (
+              <Clone
+                key={`${optionId}-${index}`}
+                object={scene}
+                scale={config.scale}
+                position={position}
+                rotation={[0, Math.PI / 6 + index * 0.06, 0]}
+              />
+            ))}
+          </Stage>
+        </Suspense>
+      </Canvas>
+      {isSelected && (
+        <Box
+          sx={{
+            position: "absolute",
+            top: 4,
+            right: 4,
+            width: 18,
+            height: 18,
+            borderRadius: "50%",
+            bgcolor: "common.white",
+            color: "common.black",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            boxShadow: "0 1px 4px rgba(0,0,0,0.25)",
+          }}
+        >
+          <CheckIcon sx={{ fontSize: 14 }} />
+        </Box>
+      )}
+    </Box>
+  )
 }
 
 export function BrandSidebar({
@@ -492,8 +615,9 @@ export function BrandSidebar({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
+          style={{ display: "flex", flexDirection: "column", height: "100%" }}
         >
-          <Typography variant="h6" sx={{ mb: 2, mt: 2 }}>
+          <Typography variant="h6" sx={{ mb: 1.5, mt: 0.5 }}>
             Select Seat Configuration
           </Typography>
 
@@ -501,8 +625,8 @@ export function BrandSidebar({
           {modelIs7Seater && (
             <Box
               sx={{
-                mb: 2,
-                p: 1.5,
+                mb: 1.5,
+                p: 1.25,
                 borderRadius: 2,
                 bgcolor: "info.light",
                 border: 1,
@@ -515,12 +639,12 @@ export function BrandSidebar({
             </Box>
           )}
 
-          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5 }}>
             Choose which seats you want to customize:
           </Typography>
 
           {/* Seat Selection Buttons - Mutually Exclusive */}
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 3 }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, mb: 2 }}>
             {SEAT_OPTIONS.map((option) => {
               // Hide 7-seater option if model doesn't support it
               if (option.requiresSevenSeater && !modelIs7Seater) return null
@@ -537,8 +661,8 @@ export function BrandSidebar({
                   variant={isSelected ? "contained" : "outlined"}
                   onClick={() => handleSeatOptionSelect(option.id)}
                   sx={{
-                    py: 2,
-                    px: 2.5,
+                    py: 1.5,
+                    px: 2,
                     borderRadius: 2,
                     justifyContent: "flex-start",
                     textAlign: "left",
@@ -562,18 +686,14 @@ export function BrandSidebar({
                   >
                     <Box
                       sx={{
-                        p: 1,
-                        borderRadius: "50%",
-                        bgcolor: isSelected ? "primary.dark" : "action.hover",
-                        color: isSelected ? "primary.contrastText" : "primary.main",
-                        display: "flex",
+                        position: "relative",
                       }}
                     >
-                      {isSelected ? <CheckIcon /> : option.icon}
+                      <SeatOptionPreview isSelected={isSelected} optionId={option.id} />
                     </Box>
                     <Box sx={{ flex: 1 }}>
                       <Typography
-                        variant="body1"
+                        variant="body2"
                         fontWeight={600}
                         color={isSelected ? "primary.contrastText" : "text.primary"}
                       >
@@ -611,7 +731,7 @@ export function BrandSidebar({
               fontWeight: 700,
               borderRadius: 2,
               textTransform: "none",
-              fontSize: "1rem",
+              fontSize: "0.95rem",
             }}
           >
             Start Designing

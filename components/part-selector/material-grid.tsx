@@ -1,47 +1,136 @@
 "use client"
 
 import CheckIcon from "@mui/icons-material/Check"
-import { Box, Card, Typography } from "@mui/material"
+import { Box, Typography } from "@mui/material"
 
 import { SeatPart } from "../seat-configurator"
 
-// Leather material options
-export const leatherMaterials = [
-  { id: "white-leather", color: "#ffffff", name: "White Leather", price: 0 },
-  { id: "cream-leather", color: "#f5f5dc", name: "Cream Leather", price: 0 },
-  { id: "beige-leather", color: "#d4c4a8", name: "Beige Leather", price: 0 },
-  { id: "lightgray-leather", color: "#c0c0c0", name: "Light Gray Leather", price: 0 },
-  { id: "gray-leather", color: "#808080", name: "Gray Leather", price: 0 },
-  { id: "charcoal-leather", color: "#36454f", name: "Charcoal Leather", price: 25 },
-  { id: "black-leather", color: "#1a1a1a", name: "Black Leather", price: 0 },
-  { id: "brown-leather", color: "#8b4513", name: "Brown Leather", price: 25 },
-  { id: "tan-leather", color: "#d2b48c", name: "Tan Leather", price: 15 },
-  { id: "burgundy-leather", color: "#800020", name: "Burgundy Leather", price: 50 },
-  { id: "red-leather", color: "#8b0000", name: "Red Leather", price: 50 },
-  { id: "navy-leather", color: "#1e3a5f", name: "Navy Blue Leather", price: 35 },
-  { id: "orange-leather", color: "#ff8c00", name: "Orange Leather", price: 75 },
-  { id: "green-leather", color: "#2e8b57", name: "Forest Green Leather", price: 50 },
-  { id: "teal-leather", color: "#008080", name: "Teal Leather", price: 50 },
-  { id: "indigo-leather", color: "#4b0082", name: "Indigo Leather", price: 75 },
+export interface MaterialOption {
+  id: string
+  color: string
+  name: string
+  code: string
+  price: number
+}
+
+export interface MaterialDesign {
+  id: string
+  name: string
+  options: MaterialOption[]
+}
+
+// Leather material options grouped by design
+export const seatDesigns: MaterialDesign[] = [
+  {
+    id: "london",
+    name: "SUEDE TAIL / LONDON DESIGN",
+    options: [
+      { id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 },
+      { id: "tt302", color: "#bfa38f", name: "BEIGE", code: "TT 302", price: 0 },
+      { id: "tt303", color: "#54565b", name: "DARK GRAY", code: "TT 303", price: 0 },
+      { id: "tt304", color: "#9e1b1d", name: "RED", code: "TT 304", price: 0 },
+      { id: "tt306", color: "#e3e3e3", name: "OFF WHITE", code: "TT 306", price: 0 },
+      { id: "tt307", color: "#1d2938", name: "BLUE", code: "TT 307", price: 0 },
+    ],
+  },
+  {
+    id: "milano",
+    name: "MILANO SUEDE / MILANO DESIGN",
+    options: [
+      { id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 },
+      { id: "tt302", color: "#bfa38f", name: "BEIGE", code: "TT 302", price: 0 },
+      { id: "tt303", color: "#54565b", name: "DARK GRAY", code: "TT 303", price: 0 },
+    ],
+  },
+  {
+    id: "newyork",
+    name: "X-TYPE LEATHER / NEW YORK DESIGN",
+    options: [{ id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 }],
+  },
+  {
+    id: "istanbul",
+    name: "DOT TYPE LEATHER / ISTANBUL DESIGN",
+    options: [{ id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 }],
+  },
+  {
+    id: "natural",
+    name: "SMOOTH LEATHER / NATURAL DESIGN",
+    options: [
+      { id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 },
+      { id: "tt302", color: "#bfa38f", name: "BEIGE", code: "TT 302", price: 0 },
+      { id: "tt303", color: "#54565b", name: "DARK GRAY", code: "TT 303", price: 0 },
+    ],
+  },
+  {
+    id: "madrid",
+    name: "EMBROIDERED LEATHER-FABRIC / MADRID DESIGN",
+    options: [{ id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 }],
+  },
+  {
+    id: "amsterdam",
+    name: "EMBROIDERED LEATHER-FABRIC / AMSTERDAM DESIGN",
+    options: [{ id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 }],
+  },
+  {
+    id: "tokyo",
+    name: "EMBROIDERED LEATHER-FABRIC / TOKYO DESIGN",
+    options: [{ id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 }],
+  },
+  {
+    id: "paris",
+    name: "PARIS JACQUARD FABRIC / PARIS DESIGN",
+    options: [{ id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 }],
+  },
+  {
+    id: "original",
+    name: "JACQUARD FABRIC / ORIGINAL DESIGN",
+    options: [{ id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 }],
+  },
 ]
 
 // Thread color options
-export const threadColors = [
-  { id: "white", color: "#ffffff", name: "White Thread", price: 0 },
-  { id: "ivory", color: "#fffff0", name: "Ivory Thread", price: 0 },
-  { id: "black", color: "#1a1a1a", name: "Black Thread", price: 0 },
-  { id: "red", color: "#ff0000", name: "Red Thread", price: 15 },
-  { id: "lightblue", color: "#87ceeb", name: "Light Blue Thread", price: 15 },
-  { id: "tan", color: "#d2b48c", name: "Tan Thread", price: 10 },
-  { id: "brown", color: "#8b4513", name: "Brown Thread", price: 10 },
-  { id: "coffee", color: "#6f4e37", name: "Coffee Thread", price: 10 },
+export const threadDesigns: MaterialDesign[] = [
+  {
+    id: "threads",
+    name: "THREAD COLORS",
+    options: [
+      { id: "white", color: "#ffffff", name: "WHITE", code: "T 01", price: 0 },
+      { id: "black", color: "#1a1a1a", name: "BLACK", code: "T 02", price: 0 },
+      { id: "red", color: "#ff0000", name: "RED", code: "T 03", price: 15 },
+      { id: "lightblue", color: "#87ceeb", name: "LIGHT BLUE", code: "T 04", price: 15 },
+      { id: "tan", color: "#d2b48c", name: "TAN", code: "T 05", price: 10 },
+      { id: "brown", color: "#8b4513", name: "BROWN", code: "T 06", price: 10 },
+      { id: "coffee", color: "#6f4e37", name: "COFFEE", code: "T 07", price: 10 },
+    ],
+  },
 ]
+
+// Helper function to find a material name by color across all designs
+export const getMaterialNameByColor = (color: string, isThread: boolean = false) => {
+  const designs = isThread ? threadDesigns : seatDesigns
+  for (const design of designs) {
+    const found = design.options.find((opt) => opt.color === color)
+    if (found) return found.name
+  }
+  return "Custom"
+}
+
+export const getMaterialByColor = (color: string, isThread: boolean = false) => {
+  const designs = isThread ? threadDesigns : seatDesigns
+  for (const design of designs) {
+    const found = design.options.find((opt) => opt.color === color)
+    if (found) return found
+  }
+  return null
+}
 
 interface MaterialGridProps {
   activePart: SeatPart
   selectedMaterial: string | null
   partColor: string
   onSelect: (materialId: string, color: string, price: number) => void
+  selectedDesignId: string | null
+  onDesignSelect: (designId: string) => void
 }
 
 export function MaterialGrid({
@@ -49,9 +138,54 @@ export function MaterialGrid({
   selectedMaterial,
   partColor,
   onSelect,
+  selectedDesignId,
+  onDesignSelect,
 }: MaterialGridProps) {
   const isThreadSelected = activePart === "thread"
-  const currentMaterials = isThreadSelected ? threadColors : leatherMaterials
+  const currentDesigns = isThreadSelected ? threadDesigns : seatDesigns
+
+  // 1. If no design is selected, show the DESIGN LIST
+  if (!selectedDesignId) {
+    return (
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+        {currentDesigns.map((design) => (
+          <Box
+            key={design.id}
+            onClick={() => onDesignSelect(design.id)}
+            sx={{
+              bgcolor: "#ececec",
+              borderRadius: 1,
+              py: 2,
+              px: 2,
+              cursor: "pointer",
+              textAlign: "center",
+              transition: "background-color 0.2s",
+              "&:hover": {
+                bgcolor: "#e0e0e0",
+              },
+            }}
+          >
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontWeight: 600,
+                fontSize: 12,
+                color: "text.primary",
+                letterSpacing: "0.5px",
+              }}
+            >
+              {design.name}
+            </Typography>
+          </Box>
+        ))}
+      </Box>
+    )
+  }
+
+  // 2. If a design is selected, show the COLOR GRID for that design
+  const selectedDesign = currentDesigns.find((d) => d.id === selectedDesignId)
+
+  if (!selectedDesign) return null
 
   return (
     <Box
@@ -60,94 +194,109 @@ export function MaterialGrid({
         gridTemplateColumns: {
           xs: "repeat(3, 1fr)",
           sm: "repeat(3, 1fr)",
-          md: "repeat(2, 1fr)",
+          md: "repeat(3, 1fr)",
         },
         gap: 1.5,
       }}
     >
-      {currentMaterials.map((material) => {
+      {selectedDesign.options.map((material) => {
         const isSelected = selectedMaterial === material.id || partColor === material.color
 
         return (
-          <Card
+          <Box
             key={material.id}
-            variant="outlined"
             onClick={() => onSelect(material.id, material.color, material.price)}
             sx={{
               cursor: "pointer",
-              borderColor: isSelected ? "primary.main" : "divider",
-              borderWidth: isSelected ? 2 : 1,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 0.5,
               transition: "all 0.2s",
               "&:hover": {
-                borderColor: "primary.light",
                 transform: "scale(1.02)",
               },
             }}
           >
-            <Box sx={{ p: 1 }}>
-              {/* Color swatch */}
-              <Box
-                sx={{
-                  width: "100%",
-                  aspectRatio: "1/1",
-                  bgcolor: material.color,
-                  borderRadius: 1,
-                  mb: 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  border: 1,
-                  borderColor: "divider",
-                }}
-              >
-                {isSelected && (
-                  <CheckIcon
-                    sx={{
-                      fontSize: 28,
-                      color:
-                        material.color === "#1a1a1a" ||
-                        material.color === "#36454f" ||
-                        material.color === "#800020" ||
-                        material.color === "#8b0000" ||
-                        material.color === "#1e3a5f" ||
-                        material.color === "#4b0082" ||
-                        material.color === "#6f4e37" ||
-                        material.color === "#8b4513"
-                          ? "white"
-                          : "black",
-                    }}
-                  />
-                )}
-              </Box>
-              {/* Material name */}
+            {/* Color swatch */}
+            <Box
+              sx={{
+                width: "100%",
+                aspectRatio: "1/1",
+                bgcolor: material.color,
+                borderRadius: 2,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                border: isSelected ? "3px solid" : "1px solid",
+                borderColor: isSelected ? "primary.main" : "divider",
+                boxShadow: isSelected ? "0 4px 12px rgba(0,0,0,0.15)" : "none",
+              }}
+            >
+              {isSelected && (
+                <CheckIcon
+                  sx={{
+                    fontSize: 32,
+                    color:
+                      material.color === "#1a1a1a" ||
+                      material.color === "#36454f" ||
+                      material.color === "#800020" ||
+                      material.color === "#8b0000" ||
+                      material.color === "#1e3a5f" ||
+                      material.color === "#4b0082" ||
+                      material.color === "#6f4e37" ||
+                      material.color === "#8b4513" ||
+                      material.color === "#1d2938" ||
+                      material.color === "#54565b"
+                        ? "white"
+                        : "black",
+                  }}
+                />
+              )}
+            </Box>
+            {/* Material name */}
+            <Typography
+              variant="caption"
+              sx={{
+                display: "block",
+                textAlign: "center",
+                fontWeight: 700,
+                fontSize: 11,
+                mt: 0.5,
+                color: "text.primary",
+                lineHeight: 1.1,
+              }}
+            >
+              {material.name}
+            </Typography>
+            {/* Material code */}
+            <Typography
+              variant="caption"
+              sx={{
+                display: "block",
+                textAlign: "center",
+                fontSize: 10,
+                color: "text.secondary",
+              }}
+            >
+              {material.code}
+            </Typography>
+            {/* Price badge */}
+            {material.price > 0 && (
               <Typography
                 variant="caption"
                 sx={{
                   display: "block",
                   textAlign: "center",
-                  fontWeight: isSelected ? 600 : 400,
-                  fontSize: { xs: 9, md: 11 },
-                  color: isSelected ? "primary.main" : "text.primary",
+                  fontSize: 10,
+                  color: "error.main",
+                  fontWeight: 600,
                 }}
               >
-                {material.name}
+                +${material.price}
               </Typography>
-              {/* Price badge */}
-              {material.price > 0 && (
-                <Typography
-                  variant="caption"
-                  sx={{
-                    display: "block",
-                    textAlign: "center",
-                    fontSize: { xs: 8, md: 10 },
-                    color: "text.secondary",
-                  }}
-                >
-                  +${material.price}
-                </Typography>
-              )}
-            </Box>
-          </Card>
+            )}
+          </Box>
         )
       })}
     </Box>

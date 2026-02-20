@@ -5,7 +5,7 @@ import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import type React from "react"
 
-import { MuiProvider } from "@/components/mui-provider"
+import ThemeRegistry from "@/components/ThemeRegistry/ThemeRegistry"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   title: "SeatConfig - Car Seat Cover Customizer",
   description: "Customize your car seat covers with our interactive 3D configurator",
   icons: {
-    icon: "/icon.svg",
+    icon: "/favicon.ico",
   },
 }
 
@@ -25,7 +25,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <MuiProvider>{children}</MuiProvider>
+        <ThemeRegistry>{children}</ThemeRegistry>
         <Analytics />
       </body>
     </html>

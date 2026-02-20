@@ -62,6 +62,8 @@ export default function SeatConfigurator() {
     handleCaptureScreenshots,
   } = useSeatConfigurator()
 
+  const shouldShowSeatModel = Boolean(selectedBrand && selectedModel)
+
   const handleBuyNow = async () => {
     // 1. Capture screenshot(s)
     const screenshots = await handleCaptureScreenshots()
@@ -133,6 +135,8 @@ export default function SeatConfigurator() {
             brand={selectedBrand}
             model={selectedModel}
             year={selectedYear || ""}
+            onEditVehicle={() => setShowBrandSidebar(true)}
+            showEditButton={!showBrandSidebar}
           />
         )}
 
@@ -146,12 +150,26 @@ export default function SeatConfigurator() {
             left: 0,
           }}
         >
-          <SeatCanvas
-            ref={seatCanvasRef}
-            activePart={activePart}
-            partColors={partColors}
-            seatSelection={seatSelection}
-          />
+          {shouldShowSeatModel ? (
+            <SeatCanvas
+              ref={seatCanvasRef}
+              activePart={activePart}
+              partColors={partColors}
+              seatSelection={seatSelection}
+            />
+          ) : (
+            <Box
+              sx={{
+                width: "100%",
+                height: "100%",
+                borderRadius: 6,
+                border: "1px solid",
+                borderColor: "grey.200",
+                background: (theme) =>
+                  `linear-gradient(135deg, ${theme.palette.grey[100]} 0%, ${theme.palette.grey[200]} 100%)`,
+              }}
+            />
+          )}
         </Box>
 
         {/* UI Controls (Visible only when selection complete) */}
