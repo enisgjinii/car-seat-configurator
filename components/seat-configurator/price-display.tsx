@@ -12,39 +12,58 @@ export function PriceDisplay({ price, onBuyNow }: PriceDisplayProps) {
   return (
     <Box
       sx={{
-        zIndex: 10,
-        bgcolor: "rgba(255, 255, 255, 0.95)",
+        bgcolor: "rgba(255, 255, 255, 0.9)",
         backdropFilter: "blur(10px)",
-        borderRadius: 3,
-        p: 2,
+        borderRadius: 4,
+        p: 0.5,
         boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
         display: "flex",
         alignItems: "center",
-        gap: 3,
+        gap: 0.5,
       }}
     >
-      <Box>
-        <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
+      {/* Price Display - styled like a tab */}
+      <Box
+        sx={{
+          minHeight: 40,
+          borderRadius: 3,
+          px: 3,
+          display: "flex",
+          alignItems: "center",
+          gap: 1,
+        }}
+      >
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          fontWeight={600}
+          fontSize="0.9rem"
+          sx={{ textTransform: "none" }}
+        >
           TOTAL PRICE
         </Typography>
-        <Typography variant="h5" fontWeight={800} color="primary.main">
+        <Typography variant="body1" fontWeight={600} color="black" fontSize="0.9rem">
           ${price.toLocaleString()}
         </Typography>
       </Box>
+
+      {/* Buy Now Button - styled like a selected tab */}
       <Button
         variant="contained"
-        size="large"
         endIcon={<ShoppingCartIcon />}
         onClick={onBuyNow}
         sx={{
+          minHeight: 40,
+          borderRadius: 3,
+          textTransform: "none",
+          fontWeight: 600,
+          fontSize: "0.9rem",
+          px: 3,
           bgcolor: "black",
           color: "white",
-          borderRadius: 2,
-          px: 4,
-          fontWeight: 700,
+          transition: "all 0.2s",
           "&:hover": {
             bgcolor: "#333",
-            transform: "translateY(-1px)",
           },
         }}
       >

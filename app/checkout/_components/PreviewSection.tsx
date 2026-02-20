@@ -79,16 +79,18 @@ export function PreviewSection({ partColors }: PreviewSectionProps) {
   return (
     <Box
       sx={{
-        flex: 1,
+        width: "100%",
+        aspectRatio: "1",
         display: "flex",
         flexDirection: "column",
         bgcolor: "#f0eeeb",
         position: "relative",
-        minHeight: { xs: 380, lg: "auto" },
+        borderRadius: 1,
+        overflow: "hidden",
       }}
     >
       {/* Canvas */}
-      <Box sx={{ flex: 1, minHeight: { xs: 340, lg: 0 } }}>
+      <Box sx={{ width: "100%", height: "100%" }}>
         <Canvas
           shadows
           dpr={[1, 2]}

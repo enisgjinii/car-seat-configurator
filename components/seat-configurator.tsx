@@ -48,7 +48,7 @@ export default function SeatConfigurator() {
     // setDesignTab, // Removed unused
     setShowBrandSidebar,
     setShowPartSelector,
-    setSeatSelection,
+    // setSeatSelection, // Removed unused
     setIndividualSeat,
 
     // Refs
@@ -178,6 +178,20 @@ export default function SeatConfigurator() {
         {/* UI Controls (Visible only when selection complete) */}
         {isSelectionComplete && (
           <>
+            {/* Bottom Tabs: Seat Selection - Centered in visible area */}
+            <Box
+              sx={{
+                position: "absolute",
+                bottom: 30,
+                left: showPartSelector ? `calc(50% - ${partSelectorWidth / 2}px)` : "50%",
+                transform: "translateX(-50%)",
+                zIndex: 10,
+                transition: "left 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+              }}
+            >
+              <SeatSelectionTabs selectedSeat={individualSeat} onSelect={setIndividualSeat} />
+            </Box>
+
             {/* Floating Price & Buy Button - Always visible, slides with sidebar */}
             <Box
               sx={{
@@ -189,20 +203,6 @@ export default function SeatConfigurator() {
               }}
             >
               <PriceDisplay price={totalPrice} onBuyNow={handleBuyNow} />
-            </Box>
-
-            {/* Bottom Tabs: Seat Selection - Centered in visible area */}
-            <Box
-              sx={{
-                position: "absolute",
-                bottom: 20,
-                left: showPartSelector ? `calc(50% - ${partSelectorWidth / 2}px)` : "50%",
-                transform: "translateX(-50%)",
-                zIndex: 10,
-                transition: "left 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-              }}
-            >
-              <SeatSelectionTabs selectedSeat={individualSeat} onSelect={setIndividualSeat} />
             </Box>
 
             {/* Right Side: Part Selection Icons (Desktop) */}

@@ -15,53 +15,22 @@ export function VehicleInfoTable({ vehicleInfo, seatSelection }: VehicleInfoTabl
     { label: "Brand", value: vehicleInfo.brand },
     { label: "Model", value: vehicleInfo.model },
     { label: "Year", value: vehicleInfo.year },
-    { label: "Configuration", value: seatSelectionLabels[seatSelection] || seatSelection },
+    { label: "Number of Seats", value: seatSelectionLabels[seatSelection] || seatSelection },
+    { label: "Seat Type", value: "Custom Design" },
   ]
 
   return (
-    <Box
-      sx={{
-        borderBottom: "1px solid #e8e7e3",
-        px: { xs: 3, md: 4 },
-        py: 3,
-      }}
-    >
-      {/* Section label */}
-      <Typography
-        sx={{
-          fontSize: "0.68rem",
-          letterSpacing: "0.18em",
-          color: "#1a1a1a",
-          fontWeight: 700,
-          textTransform: "uppercase",
-          mb: 2.5,
-        }}
-      >
-        Vehicle
-      </Typography>
-
+    <Box>
       {/* Stat grid */}
       <Box
         sx={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 0,
-          border: "1px solid #e8e7e3",
-          borderRadius: "2px",
-          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          gap: 2,
         }}
       >
-        {rows.map((row, i) => (
-          <Box
-            key={row.label}
-            sx={{
-              px: 2,
-              py: 1.75,
-              borderRight: i % 2 === 0 ? "1px solid #e8e7e3" : "none",
-              borderBottom: i < 2 ? "1px solid #e8e7e3" : "none",
-              bgcolor: "#fafaf9",
-            }}
-          >
+        {rows.map((row) => (
+          <Box key={row.label}>
             <Typography
               sx={{
                 fontSize: "0.65rem",
