@@ -1,11 +1,11 @@
 "use client"
 
 import { Box, Drawer, Slide } from "@mui/material"
+import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
-import { ARViewer } from "./ar-viewer"
 import { BrandSidebar } from "./brand-sidebar"
 import { PartSelector } from "./part-selector"
 import { SeatCanvas } from "./seat-canvas"
@@ -14,6 +14,9 @@ import { MobileControls } from "./seat-configurator/mobile-controls"
 import { PartSelectionIcons } from "./seat-configurator/part-selection-icons"
 import { PriceDisplay } from "./seat-configurator/price-display"
 import { SeatSelectionTabs } from "./seat-configurator/seat-selection-tabs"
+
+// Dynamically import ARViewer to prevent SSR issues with @google/model-viewer
+const ARViewer = dynamic(() => import("./ar-viewer").then((mod) => mod.ARViewer), { ssr: false })
 
 // Re-export types if needed by other components, or keep them here if used explicitly
 export type { SeatPart, SeatSelection, Step } from "../hooks/use-seat-configurator"
