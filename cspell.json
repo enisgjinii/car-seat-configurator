@@ -47,7 +47,8 @@
     "konva",
     "plysurface",
     "polysurface",
-    "webxr"
+    "webxr",
+    "qrcode"
   ],
   "ignorePaths": [
     "node_modules",

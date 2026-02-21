@@ -4,9 +4,20 @@
 
 import "@google/model-viewer"
 
+import QrCodeIcon from "@mui/icons-material/QrCode2"
 import ViewInArIcon from "@mui/icons-material/ViewInAr"
-import { Box, Button, Dialog, IconButton, Typography, useMediaQuery, useTheme } from "@mui/material"
+import {
+  Box,
+  Button,
+  Dialog,
+  IconButton,
+  Paper,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material"
 import { useEffect, useRef, useState } from "react"
+import { QRCodeSVG } from "qrcode.react"
 
 // Type definitions
 interface PartColors {
@@ -37,6 +48,14 @@ export function ARViewer({ partColors, open, onClose }: ARViewerProps) {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
   const modelViewerRef = useRef<any>(null)
   const [isARSupported, setIsARSupported] = useState(false)
+  const [showQR, setShowQR] = useState(false)
+
+  // Generate shareable AR URL with configuration
+  const generateARUrl = () => {
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : ""
+    const configData = btoa(JSON.stringify(partColors))
+    return `${baseUrl}/ar?config=${configData}`
+  }
 
   useEffect(() => {
     if (!open || !modelViewerRef.current) return
@@ -172,35 +191,71 @@ export function ARViewer({ partColors, open, onClose }: ARViewerProps) {
             gap: 2,
           }}
         >
-          {isARSupported ? (
-            <>
-              <Typography variant="body2" color="text.secondary" textAlign="center">
-                View this configured seat in your space using AR
+          {showQR ? (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "center" }}>
+              <Typography variant="body2" fontWeight={600} color="text.primary">
+                Scan QR Code with Your Phone
               </Typography>
-              <Button
-                variant="contained"
-                startIcon={<ViewInArIcon />}
-                onClick={handleARActivate}
-                size="large"
-                fullWidth={isMobile}
+              <Paper elevation={0} sx={{ p: 2, bgcolor: "white", borderRadius: 2 }}>
+                <QRCodeSVG value={generateARUrl()} size={200} level="H" />
+              </Paper>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                textAlign="center"
+                sx={{ maxWidth: 300 }}
               >
-                View in AR
+                Open your phone camera and scan this code to view the configured seat in AR on your
+                mobile device
+              </Typography>
+              <Button variant="outlined" onClick={() => setShowQR(false)} size="small">
+                Back to 3D View
               </Button>
-            </>
-          ) : (
-            <Box sx={{ textAlign: "center", py: 1 }}>
-              <Typography variant="body2" color="text.secondary" gutterBottom>
-                AR not available on this device
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Use an iOS or Android device with AR support to view in your space
-              </Typography>
             </Box>
-          )}
+          ) : (
+            <>
+              {isARSupported ? (
+                <>
+                  <Typography variant="body2" color="text.secondary" textAlign="center">
+                    View this configured seat in your space using AR
+                  </Typography>
+                  <Button
+                    variant="contained"
+                    startIcon={<ViewInArIcon />}
+                    onClick={handleARActivate}
+                    size="large"
+                    fullWidth={isMobile}
+                  >
+                    View in AR
+                  </Button>
+                </>
+              ) : (
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <Box sx={{ textAlign: "center", py: 1 }}>
+                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                      AR not available on this device
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Scan QR code to view on your mobile device
+                    </Typography>
+                  </Box>
+                  <Button
+                    variant="contained"
+                    startIcon={<QrCodeIcon />}
+                    onClick={() => setShowQR(true)}
+                    size="large"
+                    fullWidth
+                  >
+                    Show QR Code
+                  </Button>
+                </Box>
+              )}
 
-          <Typography variant="caption" color="text.secondary" textAlign="center">
-            Rotate, zoom, and explore the 3D model above
-          </Typography>
+              <Typography variant="caption" color="text.secondary" textAlign="center">
+                Rotate, zoom, and explore the 3D model above
+              </Typography>
+            </>
+          )}
         </Box>
       </Box>
     </Dialog>
