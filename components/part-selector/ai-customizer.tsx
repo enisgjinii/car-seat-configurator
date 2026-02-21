@@ -18,7 +18,9 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+
+import { createCenteredHeadrestUV } from "@/lib/headrest-uv"
 
 import { GalleryModal } from "../gallery-modal"
 
@@ -45,13 +47,31 @@ export function AICustomizer({
   const [uploadMode, setUploadMode] = useState<UploadMode>("gallery")
   const [prompt, setPrompt] = useState("")
   const [isGenerating, setIsGenerating] = useState(false)
+  const [isProcessingUV, setIsProcessingUV] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  
+
   const [uploadedPhotos, setUploadedPhotos] = useState<File[]>([])
   const [generatedResults, setGeneratedResults] = useState<string[]>([])
   const [selectedResult, setSelectedResult] = useState<string | null>(null)
   const [designHistory, setDesignHistory] = useState<string[]>([])
   const [galleryOpen, setGalleryOpen] = useState(false)
+
+  const applyCenteredUvToHeadrest = async (sourceUrl: string, successMessage: string) => {
+    setIsProcessingUV(true)
+    setError(null)
+    try {
+      const uvTextureUrl = await createCenteredHeadrestUV(sourceUrl)
+      setDesignHistory((prev) => [...prev, uvTextureUrl])
+      onApply(uvTextureUrl)
+      showMessage(successMessage, "success")
+    } catch (error_) {
+      const message = error_ instanceof Error ? error_.message : "Failed to prepare headrest UV"
+      setError(message)
+      showMessage("Could not generate headrest UV map", "warning")
+    } finally {
+      setIsProcessingUV(false)
+    }
+  }
 
   const handleGenerate = async () => {
     if (!prompt) return
@@ -199,6 +219,7 @@ export function AICustomizer({
             component="label"
             size="large"
             startIcon={<PhotoCameraIcon />}
+            disabled={isProcessingUV}
             sx={{ textTransform: "none", borderRadius: 2, py: 2 }}
           >
             Choose Image File
@@ -206,14 +227,15 @@ export function AICustomizer({
               type="file"
               hidden
               accept="image/*"
-              onChange={(e) => {
+              onChange={async (e) => {
                 if (e.target.files && e.target.files[0]) {
                   const file = e.target.files[0]
                   setUploadedPhotos([file])
-                  // Create preview and apply
                   const url = URL.createObjectURL(file)
-                  onApply(url)
-                  showMessage("Logo uploaded to headrest patch!", "success")
+                  await applyCenteredUvToHeadrest(
+                    url,
+                    "Logo centered and applied to headrest patch!"
+                  )
                 }
               }}
             />
@@ -306,11 +328,7 @@ export function AICustomizer({
             onClick={handleGenerate}
             disabled={!prompt || isGenerating}
             startIcon={
-              isGenerating ? (
-                <CircularProgress size={16} color="inherit" />
-              ) : (
-                <AutoAwesomeIcon />
-              )
+              isGenerating ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />
             }
             sx={{
               py: 1.5,
@@ -327,12 +345,7 @@ export function AICustomizer({
           {isGenerating && (
             <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
               {[1, 2, 3, 4].map((i) => (
-                <Skeleton
-                  key={i}
-                  variant="rectangular"
-                  height={80}
-                  sx={{ borderRadius: 2 }}
-                />
+                <Skeleton key={i} variant="rectangular" height={80} sx={{ borderRadius: 2 }} />
               ))}
             </Box>
           )}
@@ -401,18 +414,19 @@ export function AICustomizer({
                 <Button
                   variant="contained"
                   fullWidth
-                  onClick={() => {
+                  onClick={async () => {
                     if (selectedResult) {
-                      setDesignHistory((prev) => [...prev, selectedResult])
-                      onApply(selectedResult)
-                      showMessage("Design applied to headrest!", "success")
+                      await applyCenteredUvToHeadrest(
+                        selectedResult,
+                        "Design centered and applied to headrest!"
+                      )
                     }
                   }}
-                  disabled={!selectedResult}
+                  disabled={!selectedResult || isProcessingUV}
                   startIcon={<CheckIcon />}
                   sx={{ textTransform: "none", borderRadius: 2 }}
                 >
-                  Apply Design
+                  {isProcessingUV ? "Preparing UV..." : "Apply Design"}
                 </Button>
                 {designHistory.length > 0 && (
                   <Button

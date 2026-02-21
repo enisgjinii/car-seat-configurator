@@ -20,8 +20,10 @@ import {
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 
+// cspell:disable-next-line
 import { AICustomizer } from "./part-selector/ai-customizer"
 import { CopyDialog } from "./part-selector/copy-dialog"
+import { HeadrestUVDisplay } from "./part-selector/headrest-uv-display"
 import { MaterialGrid } from "./part-selector/material-grid"
 import { MemberLockDialog } from "./part-selector/member-lock-dialog"
 import type { SeatPart, SeatSelection } from "./seat-configurator"
@@ -387,20 +389,38 @@ export function PartSelector({
 
         {/* CUSTOMISE TAB (AI Generator) - HEADREST ONLY */}
         {activeTab === "customise" && showCustomiseTab && (
-          <AICustomizer
-            onApply={(url) => {
-              onColorChange("head", url)
-              setSnackbar({
-                open: true,
-                message: "Design applied to headrest!",
-                severity: "success",
-              })
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              flex: 1,
+              overflow: "auto",
             }}
-            onPriceUpdate={onPriceUpdate}
-            hasGenerated={hasGeneratedAI}
-            setHasGenerated={setHasGeneratedAI}
-            showMessage={(msg, severity) => setSnackbar({ open: true, message: msg, severity })}
-          />
+          >
+            {/* Sticky UV Map Display */}
+            <Box sx={{ p: { xs: 1.5, md: 2 }, pb: 0, flexShrink: 0 }}>
+              <HeadrestUVDisplay appliedTextureUrl={partColors.head} />
+            </Box>
+
+            {/* cspell:disable-next-line */}
+            {/* AI Customizer scrollable content */}
+            <Box sx={{ flex: 1, overflow: "auto" }}>
+              <AICustomizer
+                onApply={(url) => {
+                  onColorChange("head", url)
+                  setSnackbar({
+                    open: true,
+                    message: "Design applied to headrest!",
+                    severity: "success",
+                  })
+                }}
+                onPriceUpdate={onPriceUpdate}
+                hasGenerated={hasGeneratedAI}
+                setHasGenerated={setHasGeneratedAI}
+                showMessage={(msg, severity) => setSnackbar({ open: true, message: msg, severity })}
+              />
+            </Box>
+          </Box>
         )}
       </Box>
 

@@ -37,11 +37,16 @@
     "ossp",
     "Customizer",
     "customizer",
+    "AICustomizer",
     "SORENTO",
     "TIGUAN",
     "ALLSPACE",
     "WAGONEER",
-    "newyork"
+    "newyork",
+    "Konva",
+    "konva",
+    "plysurface",
+    "polysurface"
   ],
   "ignorePaths": [
     "node_modules",

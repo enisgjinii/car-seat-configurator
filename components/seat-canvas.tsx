@@ -2,7 +2,7 @@
 
 import { OrbitControls, Stage, useGLTF } from "@react-three/drei"
 import { Canvas, useThree } from "@react-three/fiber"
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from "react"
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react"
 import * as THREE from "three"
 
 // Preload the model to avoid pop-in
@@ -23,44 +23,140 @@ export interface SeatCanvasRef {
   captureScreenshots: () => Promise<string[]>
 }
 
+type MeshTargetPart = "side" | "center" | "head"
+
+function getMeshTargetPart(meshName: string): MeshTargetPart | null {
+  if (meshName.includes("plysurface1") || meshName.includes("polysurface1")) {
+    return "side"
+  }
+
+  if (meshName.includes("plysurface2") || meshName.includes("polysurface2")) {
+    return "center"
+  }
+
+  if (meshName.includes("plysurface3") || meshName.includes("polysurface3")) {
+    return "head"
+  }
+
+  return null
+}
+
+function isTextureSource(value: string): boolean {
+  return (
+    value.startsWith("data:image") ||
+    value.startsWith("blob:") ||
+    value.startsWith("http://") ||
+    value.startsWith("https://") ||
+    value.startsWith("/")
+  )
+}
+
+function ensureIndependentMaterials(child: any): void {
+  if (child.userData.__independentMaterials) return
+
+  if (Array.isArray(child.material)) {
+    child.material = child.material.map((material: any) =>
+      material?.clone ? material.clone() : material
+    )
+  } else if (child.material?.clone) {
+    child.material = child.material.clone()
+  }
+
+  child.userData.__independentMaterials = true
+}
+
+function getMeshMaterials(child: any): any[] {
+  return Array.isArray(child.material) ? child.material : [child.material]
+}
+
+function applyHeadTextureMaterial(
+  material: any,
+  textureLoader: THREE.TextureLoader,
+  textureSource: string
+): void {
+  // Store original color to restore if texture fails
+  const originalColor =
+    "color" in material ? (material.color as THREE.Color).clone() : new THREE.Color("#f5f5f5")
+
+  textureLoader.load(
+    textureSource,
+    (texture) => {
+      // Success: apply the texture
+      texture.flipY = true
+      texture.colorSpace = THREE.SRGBColorSpace
+      texture.wrapS = THREE.ClampToEdgeWrapping
+      texture.wrapT = THREE.ClampToEdgeWrapping
+      texture.minFilter = THREE.LinearFilter
+      texture.magFilter = THREE.LinearFilter
+      texture.needsUpdate = true
+
+      material.map = texture
+      if ("color" in material) {
+        material.color.set("#ffffff")
+      }
+      material.needsUpdate = true
+    },
+    undefined,
+    () => {
+      // Error: restore original color, no texture
+      material.map = null
+      if ("color" in material) {
+        material.color.copy(originalColor)
+      }
+      material.needsUpdate = true
+    }
+  )
+}
+
+function applyColorMaterial(material: any, color: string): void {
+  if (material.map) {
+    material.map = null
+  }
+
+  if ("color" in material) {
+    material.color.set(color)
+    material.needsUpdate = true
+  }
+}
+
+function applyMeshAppearance(
+  child: any,
+  partColors: SeatCanvasProps["partColors"],
+  textureLoader: THREE.TextureLoader
+): void {
+  if (!child.isMesh || !child.material) return
+
+  const meshName = String(child.name || "").toLowerCase()
+  const targetPart = getMeshTargetPart(meshName)
+  if (!targetPart) return
+
+  ensureIndependentMaterials(child)
+  const materials = getMeshMaterials(child)
+  const targetColor = partColors[targetPart]
+  const shouldUseHeadTexture = targetPart === "head" && isTextureSource(partColors.head)
+
+  for (const material of materials) {
+    if (!material) continue
+
+    if (shouldUseHeadTexture) {
+      applyHeadTextureMaterial(material, textureLoader, partColors.head)
+      continue
+    }
+
+    applyColorMaterial(material, targetColor)
+  }
+}
+
 function SeatModel({ partColors }: { partColors: SeatCanvasProps["partColors"] }) {
   const { scene } = useGLTF("/models/Chair_v001.glb") as any
   const modelRef = useRef<THREE.Group>(null)
+  const textureLoader = useMemo(() => new THREE.TextureLoader(), [])
 
-  // Apply colors to materials when partColors change
   useEffect(() => {
     if (!scene) return
 
-    scene.traverse((child: any) => {
-      if (child.isMesh && child.material) {
-        const name = child.name
-
-        // Map specific mesh names to parts
-        switch (name) {
-          case "plySurface1": {
-            // Side part
-            child.material.color.set(partColors.side)
-
-            break
-          }
-          case "polySurface2": {
-            // Middle/Center part
-            child.material.color.set(partColors.center)
-
-            break
-          }
-          case "polySurface3": {
-            // Headrest part
-            child.material.color.set(partColors.head)
-
-            break
-          }
-          // No default
-        }
-        // Thread color would need to be identified with its mesh name
-      }
-    })
-  }, [scene, partColors])
+    scene.traverse((child: any) => applyMeshAppearance(child, partColors, textureLoader))
+  }, [scene, partColors, textureLoader])
 
   return <primitive object={scene} ref={modelRef} />
 }
