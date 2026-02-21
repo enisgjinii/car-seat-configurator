@@ -2,8 +2,10 @@
 
 import { Box, Drawer, Slide } from "@mui/material"
 import { useRouter } from "next/navigation"
+import { useState } from "react"
 
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
+import { ARViewer } from "./ar-viewer"
 import { BrandSidebar } from "./brand-sidebar"
 import { PartSelector } from "./part-selector"
 import { SeatCanvas } from "./seat-canvas"
@@ -20,6 +22,7 @@ export default function SeatConfigurator() {
   // const { mode } = useThemeMode() // Removed unused
   // const theme = useTheme() // Removed unused
   const router = useRouter()
+  const [showARViewer, setShowARViewer] = useState(false)
 
   const {
     // State
@@ -202,7 +205,11 @@ export default function SeatConfigurator() {
                 transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)", // Smooth Material-like transition
               }}
             >
-              <PriceDisplay price={totalPrice} onBuyNow={handleBuyNow} />
+              <PriceDisplay
+                price={totalPrice}
+                onBuyNow={handleBuyNow}
+                onViewAR={() => setShowARViewer(true)}
+              />
             </Box>
 
             {/* Right Side: Part Selection Icons (Desktop) */}
@@ -270,6 +277,13 @@ export default function SeatConfigurator() {
           // onClose removed
         />
       </Drawer>
+
+      {/* AR Viewer Dialog */}
+      <ARViewer
+        partColors={partColors}
+        open={showARViewer}
+        onClose={() => setShowARViewer(false)}
+      />
     </Box>
   )
 }

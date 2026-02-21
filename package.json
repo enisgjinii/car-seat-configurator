@@ -29,6 +29,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@google/generative-ai": "^0.24.1",
+    "@google/model-viewer": "^4.1.0",
     "@hookform/resolvers": "^3.10.0",
     "@mui/icons-material": "^7.3.7",
     "@mui/material": "^7.3.7",

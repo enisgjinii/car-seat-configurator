@@ -10,6 +10,13 @@ export type Step = "brand" | "model" | "year" | "config"
 export type SeatSelection = "driver_only" | "driver_passenger" | "full_5" | "full_7"
 export type IndividualSeat = "all" | "driver" | "passenger" | "rear"
 
+export interface PartColors {
+  center: string
+  side: string
+  thread: string
+  head: string
+}
+
 export function useSeatConfigurator() {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("lg"))

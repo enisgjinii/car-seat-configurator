@@ -1,14 +1,16 @@
 "use client"
 
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart"
-import { Box, Button, Typography } from "@mui/material"
+import ViewInArIcon from "@mui/icons-material/ViewInAr"
+import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material"
 
 interface PriceDisplayProps {
   price: number
   onBuyNow: () => void
+  onViewAR?: () => void
 }
 
-export function PriceDisplay({ price, onBuyNow }: PriceDisplayProps) {
+export function PriceDisplay({ price, onBuyNow, onViewAR }: PriceDisplayProps) {
   return (
     <Box
       sx={{
@@ -22,6 +24,28 @@ export function PriceDisplay({ price, onBuyNow }: PriceDisplayProps) {
         gap: 0.5,
       }}
     >
+      {/* AR Button */}
+      {onViewAR && (
+        <Tooltip title="View in AR" arrow>
+          <IconButton
+            onClick={onViewAR}
+            sx={{
+              minHeight: 40,
+              minWidth: 40,
+              borderRadius: 3,
+              bgcolor: "rgba(0, 0, 0, 0.05)",
+              transition: "all 0.2s",
+              "&:hover": {
+                bgcolor: "rgba(0, 0, 0, 0.1)",
+                transform: "scale(1.05)",
+              },
+            }}
+          >
+            <ViewInArIcon />
+          </IconButton>
+        </Tooltip>
+      )}
+
       {/* Price Display - styled like a tab */}
       <Box
         sx={{

@@ -46,7 +46,8 @@
     "Konva",
     "konva",
     "plysurface",
-    "polysurface"
+    "polysurface",
+    "webxr"
   ],
   "ignorePaths": [
     "node_modules",
