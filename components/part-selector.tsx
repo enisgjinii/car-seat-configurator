@@ -20,6 +20,7 @@ import {
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 
+import type { IndividualSeat } from "../hooks/use-seat-configurator"
 // cspell:disable-next-line
 import { AICustomizer } from "./part-selector/ai-customizer"
 import { CopyDialog } from "./part-selector/copy-dialog"
@@ -27,7 +28,6 @@ import { HeadrestUVDisplay } from "./part-selector/headrest-uv-display"
 import { MaterialGrid } from "./part-selector/material-grid"
 import { MemberLockDialog } from "./part-selector/member-lock-dialog"
 import type { SeatPart, SeatSelection } from "./seat-configurator"
-import type { IndividualSeat } from "../hooks/use-seat-configurator"
 
 interface PartSelectorProps {
   activePart: SeatPart
@@ -124,7 +124,6 @@ export function PartSelector({
   // Member Lock Dialog
   const [memberLockOpen, setMemberLockOpen] = useState(false)
 
-  const isFullSetMode = seatSelection === "full_5" || seatSelection === "full_7"
   const showCustomiseTab = activePart === "head"
 
   const applyMaterialToParts = (
@@ -160,12 +159,8 @@ export function PartSelector({
     setSelectedMaterial(materialId)
 
     if (individualSeat === "all") {
-      // Apply to all parts when editing all seats
-      if (activePart === "thread") {
-        applyMaterialToParts(["thread"], materialId, color, effectivePrice)
-      } else {
-        applyMaterialToParts(["center", "side", "head"], materialId, color, effectivePrice)
-      }
+      // Apply strictly to the active part, regardless of whether we represent all seats
+      applyMaterialToParts([activePart], materialId, color, effectivePrice)
       setSnackbar({ open: true, message: "Applied to all seats", severity: "success" })
     } else {
       // Individual seat editing - show copy dialog
@@ -178,22 +173,15 @@ export function PartSelector({
     if (pendingColorChange) {
       const { part, color, materialId, price } = pendingColorChange
       if (copyToAll) {
-        // Copy to all seats - apply to all parts except thread
-        if (part === "thread") {
-          applyMaterialToParts(["thread"], materialId, color, price)
-        } else {
-          applyMaterialToParts(["center", "side", "head"], materialId, color, price)
-        }
+        // Apply strictly to the specific part for all seats
+        applyMaterialToParts([part], materialId, color, price)
         setSnackbar({ open: true, message: "Applied to all seats", severity: "success" })
       } else {
-        // Apply to individual seat only
+        // Apply strictly to the specific part for the individual seat only
         applyMaterialToParts([part], materialId, color, price)
-        const seatLabel =
-          individualSeat === "driver"
-            ? "driver"
-            : individualSeat === "passenger"
-              ? "passenger"
-              : "rear"
+        let seatLabel = "rear"
+        if (individualSeat === "driver") seatLabel = "driver"
+        else if (individualSeat === "passenger") seatLabel = "passenger"
         setSnackbar({
           open: true,
           message: `Applied to ${seatLabel} seat only`,
