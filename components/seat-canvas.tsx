@@ -41,7 +41,13 @@ function getMeshTargetPart(meshName: string): MeshTargetPart | null {
     return "center"
   }
 
-  if (meshName.includes("plysurface3") || meshName.includes("polysurface3")) {
+  // Assuming headrest is polysurface4 or polysurface5 since 1,2,3,6 are Side/Center
+  if (
+    meshName.includes("plysurface4") ||
+    meshName.includes("polysurface4") ||
+    meshName.includes("plysurface5") ||
+    meshName.includes("polysurface5")
+  ) {
     return "head"
   }
 
