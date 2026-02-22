@@ -1,6 +1,10 @@
 "use client"
 
-import { Box, Tooltip, Typography } from "@mui/material"
+import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome"
+import ChairIcon from "@mui/icons-material/Chair"
+import WeekendIcon from "@mui/icons-material/Weekend"
+import { Box, Tooltip } from "@mui/material"
 
 import type { SeatPart } from "../../hooks/use-seat-configurator"
 
@@ -15,11 +19,11 @@ export function PartSelectionIcons({
   onPartSelect,
   partColors,
 }: PartSelectionIconsProps) {
-  const parts: { id: SeatPart; label: string }[] = [
-    { id: "center", label: "Center" },
-    { id: "side", label: "Side" },
-    { id: "thread", label: "Thread" },
-    { id: "head", label: "Headrest" },
+  const parts: { id: SeatPart; label: string; icon: React.ReactNode }[] = [
+    { id: "center", label: "Center", icon: <WeekendIcon /> },
+    { id: "side", label: "Side", icon: <AirlineSeatReclineExtraIcon /> },
+    { id: "thread", label: "Thread", icon: <AutoAwesomeIcon /> },
+    { id: "head", label: "Headrest", icon: <ChairIcon /> },
   ]
 
   return (
@@ -37,9 +41,9 @@ export function PartSelectionIcons({
             sx={{
               width: 56,
               height: 56,
-              borderRadius: "50%",
+              borderRadius: 3, // Less rounded (approx 12px)
               bgcolor: activePart === part.id ? "black" : "white",
-              color: activePart === part.id ? "white" : "black",
+              color: activePart === part.id ? "white" : "text.secondary",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -51,6 +55,7 @@ export function PartSelectionIcons({
               borderColor: activePart === part.id ? "black" : "transparent",
               "&:hover": {
                 transform: "scale(1.1)",
+                color: activePart === part.id ? "white" : "black",
               },
               "&:active": {
                 transform: "scale(0.95)",
@@ -61,8 +66,8 @@ export function PartSelectionIcons({
             <Box
               sx={{
                 position: "absolute",
-                top: -2,
-                right: -2,
+                top: -6,
+                right: -6,
                 width: 16,
                 height: 16,
                 borderRadius: "50%",
@@ -71,9 +76,8 @@ export function PartSelectionIcons({
                 boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
               }}
             />
-            <Typography variant="caption" fontWeight={700}>
-              {part.label.slice(0, 1)}
-            </Typography>
+
+            {part.icon}
           </Box>
         </Tooltip>
       ))}

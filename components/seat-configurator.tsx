@@ -220,7 +220,7 @@ export default function SeatConfigurator() {
               sx={{
                 display: { xs: "none", md: "block" },
                 position: "absolute",
-                top: "50%",
+                top: "30%", // Moved up from 50%
                 transform: "translateY(-50%)",
                 zIndex: 10,
                 right: showPartSelector ? partSelectorWidth + 30 : 30,
