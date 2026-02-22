@@ -138,7 +138,50 @@ export const seatDesigns: MaterialDesign[] = [
   {
     id: "istanbul",
     name: "DOT TYPE LEATHER / ISTANBUL DESIGN",
-    options: [{ id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 }],
+    options: [
+      {
+        id: "tt501",
+        color: "/otomid-images/koltuk-kapak-resim-cl0ev-g4d95-loe1j-fdocs-bxasb.png",
+        name: "MATERIAL 1",
+        code: "TT 501",
+        price: 0,
+      },
+      {
+        id: "tt502",
+        color: "/otomid-images/koltuk-kapak-resim-u035k-xih0z-32is9-qss2h-uddi1.png",
+        name: "MATERIAL 2",
+        code: "TT 502",
+        price: 0,
+      },
+      {
+        id: "tt503",
+        color: "/otomid-images/koltuk-kapak-resim-d4m2d-hmwqp-m60p3-gya0b-chzfy.png",
+        name: "MATERIAL 3",
+        code: "TT 503",
+        price: 0,
+      },
+      {
+        id: "tt504",
+        color: "/otomid-images/koltuk-kapak-resim-rlk4h-v3xwu-wnwr7-uc81f-pxvhw.png",
+        name: "MATERIAL 4",
+        code: "TT 504",
+        price: 0,
+      },
+      {
+        id: "tt505",
+        color: "/otomid-images/koltuk-kapak-resim-8ycwc-cdpyn-hqrm1-bm0q9-78mdu.png",
+        name: "MATERIAL 5",
+        code: "TT 505",
+        price: 0,
+      },
+      {
+        id: "tt506",
+        color: "/otomid-images/koltuk-kapak-resim-csysv-h99m6-muaej-gijos-c454b.png",
+        name: "MATERIAL 6",
+        code: "TT 506",
+        price: 0,
+      },
+    ],
   },
   {
     id: "natural",
