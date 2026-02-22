@@ -90,7 +90,50 @@ export const seatDesigns: MaterialDesign[] = [
   {
     id: "newyork",
     name: "X-TYPE LEATHER / NEW YORK DESIGN",
-    options: [{ id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 }],
+    options: [
+      {
+        id: "tt401",
+        color: "/otomid-images/koltuk-kapak-resim-a52wo-engy0-k8hme-dqrqm-aicd6.png",
+        name: "MATERIAL 1",
+        code: "TT 401",
+        price: 0,
+      },
+      {
+        id: "tt402",
+        color: "/otomid-images/koltuk-kapak-resim-fnx6g-j5c2t-opdu6-ien4d-e08kq.png",
+        name: "MATERIAL 2",
+        code: "TT 402",
+        price: 0,
+      },
+      {
+        id: "tt403",
+        color: "/otomid-images/koltuk-kapak-resim-3ipx5-703ug-ck4kv-69ey2-2y0bm.png",
+        name: "MATERIAL 3",
+        code: "TT 403",
+        price: 0,
+      },
+      {
+        id: "tt404",
+        color: "/otomid-images/koltuk-kapak-resim-lhcfm-pwpax-yjs2b-p80cj-lvmt3.png",
+        name: "MATERIAL 4",
+        code: "TT 404",
+        price: 0,
+      },
+      {
+        id: "tt405",
+        color: "/otomid-images/koltuk-kapak-resim-pjx7b-v1c2n-wldv0-uan48-pz9kt.png",
+        name: "MATERIAL 5",
+        code: "TT 405",
+        price: 0,
+      },
+      {
+        id: "tt406",
+        color: "/otomid-images/koltuk-kapak-resim-ya6a0-wtj5c-4ckzr-x1v7x-vmgni.png",
+        name: "MATERIAL 6",
+        code: "TT 406",
+        price: 0,
+      },
+    ],
   },
   {
     id: "istanbul",
