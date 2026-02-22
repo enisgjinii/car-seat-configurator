@@ -142,48 +142,12 @@ function applyColorMaterial(material: any, color: string): void {
   }
 }
 
-function ensureUVs(geometry: THREE.BufferGeometry) {
-  if (!geometry || !geometry.attributes.position) return
-
-  // If the GLB model lacks UV texture coordinates, we must generate them to wrap images
-  if (!geometry.attributes.uv) {
-    geometry.computeBoundingBox()
-    const bbox = geometry.boundingBox
-    if (!bbox) return
-
-    const size = new THREE.Vector3()
-    bbox.getSize(size)
-
-    const positions = geometry.attributes.position.array
-    const uvs = new Float32Array((positions.length / 3) * 2)
-
-    for (let i = 0; i < positions.length; i += 3) {
-      const x = positions[i]
-      const y = positions[i + 1]
-      const z = positions[i + 2]
-
-      const u = (x - bbox.min.x) / (size.x || 1)
-      const v = (y - bbox.min.y) / (size.y || 1) + (z - bbox.min.z) / (size.z || 1)
-
-      uvs[(i / 3) * 2] = u
-      uvs[(i / 3) * 2 + 1] = v
-    }
-
-    geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2))
-    ;(geometry.attributes.uv as THREE.BufferAttribute).needsUpdate = true
-  }
-}
-
 function applyMeshAppearance(
   child: any,
   partColors: SeatCanvasProps["partColors"],
   textureLoader: THREE.TextureLoader
 ): void {
   if (!child.isMesh || !child.material) return
-
-  if (child.geometry) {
-    ensureUVs(child.geometry)
-  }
 
   const meshName = String(child.name || "").toLowerCase()
   const targetPart = getMeshTargetPart(meshName)
