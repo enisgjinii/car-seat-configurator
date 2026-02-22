@@ -26,7 +26,12 @@ export interface SeatCanvasRef {
 type MeshTargetPart = "side" | "center" | "head"
 
 function getMeshTargetPart(meshName: string): MeshTargetPart | null {
-  if (meshName.includes("plysurface1") || meshName.includes("polysurface1")) {
+  if (
+    meshName.includes("plysurface1") ||
+    meshName.includes("polysurface1") ||
+    meshName.includes("plysurface4") ||
+    meshName.includes("polysurface4")
+  ) {
     return "side"
   }
 
@@ -41,13 +46,8 @@ function getMeshTargetPart(meshName: string): MeshTargetPart | null {
     return "center"
   }
 
-  // Assuming headrest is polysurface4 or polysurface5 since 1,2,3,6 are Side/Center
-  if (
-    meshName.includes("plysurface4") ||
-    meshName.includes("polysurface4") ||
-    meshName.includes("plysurface5") ||
-    meshName.includes("polysurface5")
-  ) {
+  // Assuming headrest is polysurface5 since 1,2,3,4,6 are Side/Center
+  if (meshName.includes("plysurface5") || meshName.includes("polysurface5")) {
     return "head"
   }
 
