@@ -30,7 +30,14 @@ function getMeshTargetPart(meshName: string): MeshTargetPart | null {
     return "side"
   }
 
-  if (meshName.includes("plysurface2") || meshName.includes("polysurface2")) {
+  if (
+    meshName.includes("plysurface2") ||
+    meshName.includes("polysurface2") ||
+    meshName.includes("polysurface6") ||
+    meshName.includes("plysurface6") ||
+    meshName.includes("plysurface3") || // Also route surface3 here as requested by user
+    meshName.includes("polysurface3")
+  ) {
     return "center"
   }
 
