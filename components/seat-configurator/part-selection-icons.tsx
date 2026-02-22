@@ -66,12 +66,21 @@ export function PartSelectionIcons({
             <Box
               sx={{
                 position: "absolute",
-                top: -6,
-                right: -6,
+                top: -4,
+                right: -4,
                 width: 16,
                 height: 16,
                 borderRadius: "50%",
-                bgcolor: partColors[part.id] || "#ccc",
+                bgcolor:
+                  partColors[part.id] && !partColors[part.id].startsWith("/")
+                    ? partColors[part.id]
+                    : "#ccc",
+                backgroundImage:
+                  partColors[part.id] && partColors[part.id].startsWith("/")
+                    ? `url(${partColors[part.id]})`
+                    : "none",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
                 border: "2px solid white",
                 boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
               }}
