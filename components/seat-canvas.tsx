@@ -69,7 +69,7 @@ function getMeshMaterials(child: any): any[] {
   return Array.isArray(child.material) ? child.material : [child.material]
 }
 
-function applyHeadTextureMaterial(
+function applyTextureMaterial(
   material: any,
   textureLoader: THREE.TextureLoader,
   textureSource: string
@@ -84,13 +84,23 @@ function applyHeadTextureMaterial(
       // Success: apply the texture
       texture.flipY = true
       texture.colorSpace = THREE.SRGBColorSpace
-      texture.wrapS = THREE.ClampToEdgeWrapping
-      texture.wrapT = THREE.ClampToEdgeWrapping
-      texture.minFilter = THREE.LinearFilter
+      texture.wrapS = THREE.RepeatWrapping
+      texture.wrapT = THREE.RepeatWrapping
+      // Increase repeat to make the fabric pattern scale look better on the model
+      // Given the small tile size from otomid, we need much higher tiling
+      texture.repeat.set(10, 10)
+      texture.minFilter = THREE.LinearMipmapLinearFilter
       texture.magFilter = THREE.LinearFilter
       texture.needsUpdate = true
 
       material.map = texture
+      // Try using the same texture for roughness/bump to add physical texture feel
+      material.bumpMap = texture
+      material.bumpScale = 0.05
+
+      material.roughness = 0.85
+      material.metalness = 0.1
+
       if ("color" in material) {
         material.color.set("#ffffff")
       }
@@ -119,12 +129,48 @@ function applyColorMaterial(material: any, color: string): void {
   }
 }
 
+function ensureUVs(geometry: THREE.BufferGeometry) {
+  if (!geometry || !geometry.attributes.position) return
+
+  // If the GLB model lacks UV texture coordinates, we must generate them to wrap images
+  if (!geometry.attributes.uv) {
+    geometry.computeBoundingBox()
+    const bbox = geometry.boundingBox
+    if (!bbox) return
+
+    const size = new THREE.Vector3()
+    bbox.getSize(size)
+
+    const positions = geometry.attributes.position.array
+    const uvs = new Float32Array((positions.length / 3) * 2)
+
+    for (let i = 0; i < positions.length; i += 3) {
+      const x = positions[i]
+      const y = positions[i + 1]
+      const z = positions[i + 2]
+
+      const u = (x - bbox.min.x) / (size.x || 1)
+      const v = (y - bbox.min.y) / (size.y || 1) + (z - bbox.min.z) / (size.z || 1)
+
+      uvs[(i / 3) * 2] = u
+      uvs[(i / 3) * 2 + 1] = v
+    }
+
+    geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2))
+    ;(geometry.attributes.uv as THREE.BufferAttribute).needsUpdate = true
+  }
+}
+
 function applyMeshAppearance(
   child: any,
   partColors: SeatCanvasProps["partColors"],
   textureLoader: THREE.TextureLoader
 ): void {
   if (!child.isMesh || !child.material) return
+
+  if (child.geometry) {
+    ensureUVs(child.geometry)
+  }
 
   const meshName = String(child.name || "").toLowerCase()
   const targetPart = getMeshTargetPart(meshName)
@@ -133,17 +179,16 @@ function applyMeshAppearance(
   ensureIndependentMaterials(child)
   const materials = getMeshMaterials(child)
   const targetColor = partColors[targetPart]
-  const shouldUseHeadTexture = targetPart === "head" && isTextureSource(partColors.head)
+  const isTexture = isTextureSource(targetColor)
 
   for (const material of materials) {
     if (!material) continue
 
-    if (shouldUseHeadTexture) {
-      applyHeadTextureMaterial(material, textureLoader, partColors.head)
-      continue
+    if (isTexture) {
+      applyTextureMaterial(material, textureLoader, targetColor)
+    } else {
+      applyColorMaterial(material, targetColor)
     }
-
-    applyColorMaterial(material, targetColor)
   }
 }
 

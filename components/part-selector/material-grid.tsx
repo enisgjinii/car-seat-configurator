@@ -20,18 +20,24 @@ export interface MaterialDesign {
 }
 
 // Leather material options grouped by design
+import otomidData from "../../src/assets/otomid-data.json"
+
+// Extract the single category we automated scraping for
+const londonOptions = ((otomidData as any).Mesme["BISHT KAMOSHI / DIZAJN LONDON"] || []).map(
+  (m: any) => ({
+    id: m.code.toLowerCase().replaceAll(" ", ""),
+    color: m.localPath, // Use the image path to load textures
+    name: m.name.toUpperCase(),
+    code: m.code,
+    price: 0,
+  })
+)
+
 export const seatDesigns: MaterialDesign[] = [
   {
     id: "london",
     name: "SUEDE TAIL / LONDON DESIGN",
-    options: [
-      { id: "tt301", color: "#1a1a1a", name: "BLACK", code: "TT 301", price: 0 },
-      { id: "tt302", color: "#bfa38f", name: "BEIGE", code: "TT 302", price: 0 },
-      { id: "tt303", color: "#54565b", name: "DARK GRAY", code: "TT 303", price: 0 },
-      { id: "tt304", color: "#9e1b1d", name: "RED", code: "TT 304", price: 0 },
-      { id: "tt306", color: "#e3e3e3", name: "OFF WHITE", code: "TT 306", price: 0 },
-      { id: "tt307", color: "#1d2938", name: "BLUE", code: "TT 307", price: 0 },
-    ],
+    options: londonOptions,
   },
   {
     id: "milano",
@@ -218,12 +224,15 @@ export function MaterialGrid({
               },
             }}
           >
-            {/* Color swatch */}
+            {/* Image/Color swatch */}
             <Box
               sx={{
                 width: "100%",
                 aspectRatio: "1/1",
-                bgcolor: material.color,
+                bgcolor: material.color.startsWith("/") ? "transparent" : material.color,
+                backgroundImage: material.color.startsWith("/") ? `url(${material.color})` : "none",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
                 borderRadius: 2,
                 display: "flex",
                 alignItems: "center",
@@ -231,27 +240,29 @@ export function MaterialGrid({
                 border: isSelected ? "3px solid" : "1px solid",
                 borderColor: isSelected ? "primary.main" : "divider",
                 boxShadow: isSelected ? "0 4px 12px rgba(0,0,0,0.15)" : "none",
+                position: "relative",
+                overflow: "hidden",
               }}
             >
               {isSelected && (
-                <CheckIcon
+                <Box
                   sx={{
-                    fontSize: 32,
-                    color:
-                      material.color === "#1a1a1a" ||
-                      material.color === "#36454f" ||
-                      material.color === "#800020" ||
-                      material.color === "#8b0000" ||
-                      material.color === "#1e3a5f" ||
-                      material.color === "#4b0082" ||
-                      material.color === "#6f4e37" ||
-                      material.color === "#8b4513" ||
-                      material.color === "#1d2938" ||
-                      material.color === "#54565b"
-                        ? "white"
-                        : "black",
+                    position: "absolute",
+                    inset: 0,
+                    bgcolor: "rgba(0,0,0,0.2)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
-                />
+                >
+                  <CheckIcon
+                    sx={{
+                      fontSize: 32,
+                      color: "white",
+                      filter: "drop-shadow(0px 2px 4px rgba(0,0,0,0.5))",
+                    }}
+                  />
+                </Box>
               )}
             </Box>
             {/* Material name */}
