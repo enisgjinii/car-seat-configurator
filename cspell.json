@@ -48,7 +48,8 @@
     "plysurface",
     "polysurface",
     "webxr",
-    "qrcode"
+    "qrcode",
+    "metalness"
   ],
   "ignorePaths": [
     "node_modules",

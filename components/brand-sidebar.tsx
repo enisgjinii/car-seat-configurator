@@ -516,6 +516,7 @@ export function BrandSidebar({
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
         {/* MAKE SELECTION */}
         <Autocomplete
+          id="vehicle-make-select"
           options={makes}
           getOptionLabel={(option) => option.Make_Name}
           disabled={loadingMakes}
@@ -528,7 +529,6 @@ export function BrandSidebar({
           renderInput={(params) => (
             <TextField
               {...params}
-              id="vehicle-make-select"
               label="Make"
               placeholder="Select Make"
               InputProps={{
@@ -546,6 +546,7 @@ export function BrandSidebar({
 
         {/* MODEL SELECTION */}
         <Autocomplete
+          id="vehicle-model-select"
           options={models}
           getOptionLabel={(option) => option.Model_Name}
           disabled={!selectedBrand || loadingModels}
@@ -563,7 +564,6 @@ export function BrandSidebar({
           renderInput={(params) => (
             <TextField
               {...params}
-              id="vehicle-model-select"
               label="Model"
               placeholder="Select Model"
               InputProps={{
@@ -581,6 +581,7 @@ export function BrandSidebar({
 
         {/* YEAR SELECTION */}
         <Autocomplete
+          id="vehicle-year-select"
           options={Array.from({ length: 30 }, (_, i) => (new Date().getFullYear() - i).toString())}
           disabled={!selectedModel} // Only enable if model is selected. Wait, 'selectedModel' isn't passed as prop in interface?
           // Checking interface...
@@ -606,14 +607,7 @@ export function BrandSidebar({
               onYearSelect(newValue)
             }
           }}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              id="vehicle-year-select"
-              label="Year"
-              placeholder="Select Year"
-            />
-          )}
+          renderInput={(params) => <TextField {...params} label="Year" placeholder="Select Year" />}
         />
       </Box>
 

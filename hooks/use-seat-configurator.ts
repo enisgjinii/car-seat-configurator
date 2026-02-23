@@ -17,6 +17,12 @@ export interface PartColors {
   head: string
 }
 
+export interface HeadrestDecalSettings {
+  offsetX: number
+  offsetY: number
+  scale: number
+}
+
 export function useSeatConfigurator() {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("lg"))
@@ -39,6 +45,11 @@ export function useSeatConfigurator() {
     side: "#e0e0e0",
     thread: "#cccccc",
     head: "#f5f5f5",
+  })
+  const [headrestDecalSettings, setHeadrestDecalSettings] = useState<HeadrestDecalSettings>({
+    offsetX: 0,
+    offsetY: 0,
+    scale: 1,
   })
 
   // Pricing State
@@ -120,6 +131,7 @@ export function useSeatConfigurator() {
     individualSeat,
     designTab,
     partColors,
+    headrestDecalSettings,
     basePrice,
     materialPrice,
     totalPrice,
@@ -141,6 +153,7 @@ export function useSeatConfigurator() {
     setShowBrandSidebar,
     setShowPartSelector,
     setPartColors,
+    setHeadrestDecalSettings,
 
     // Refs
     seatCanvasRef,

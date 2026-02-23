@@ -38,6 +38,7 @@ export default function SeatConfigurator() {
     individualSeat,
     designTab,
     partColors,
+    headrestDecalSettings,
     // basePrice, // Removed unused
     totalPrice,
     isMember,
@@ -54,6 +55,7 @@ export default function SeatConfigurator() {
     // setDesignTab, // Removed unused
     setShowBrandSidebar,
     setShowPartSelector,
+    setHeadrestDecalSettings,
     // setSeatSelection, // Removed unused
     setIndividualSeat,
 
@@ -163,6 +165,7 @@ export default function SeatConfigurator() {
               ref={seatCanvasRef}
               activePart={activePart}
               partColors={partColors}
+              headrestDecalSettings={headrestDecalSettings}
               seatSelection={seatSelection}
             />
           ) : (
@@ -273,6 +276,8 @@ export default function SeatConfigurator() {
           // Let's check PartSelectorProps again: totalPrice?: number.
           // So passing basePrice={basePrice} was wrong.
           partColors={partColors} // Interface: partColors: { ... }
+          headrestDecalSettings={headrestDecalSettings}
+          onHeadrestDecalSettingsChange={setHeadrestDecalSettings}
           // selectedColors={partColors} // Wrong prop name
           isMember={isMember}
           seatSelection={seatSelection}

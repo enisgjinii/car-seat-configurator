@@ -12,6 +12,7 @@ import {
   Card,
   CircularProgress,
   IconButton,
+  Slider,
   Skeleton,
   TextField,
   Typography,
@@ -20,7 +21,7 @@ import {
 } from "@mui/material"
 import { useEffect, useState } from "react"
 
-import { createCenteredHeadrestUV } from "@/lib/headrest-uv"
+import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
 
 import { GalleryModal } from "../gallery-modal"
 
@@ -30,6 +31,9 @@ interface AICustomizerProps {
   hasGenerated: boolean
   setHasGenerated: (val: boolean) => void
   showMessage: (msg: string, severity: "success" | "info" | "warning") => void
+  decalSettings: HeadrestDecalSettings
+  onDecalSettingsChange?: (settings: HeadrestDecalSettings) => void
+  hasAppliedTexture?: boolean
 }
 
 type UploadMode = "upload" | "gallery" | "ai"
@@ -40,6 +44,9 @@ export function AICustomizer({
   hasGenerated,
   setHasGenerated,
   showMessage,
+  decalSettings,
+  onDecalSettingsChange,
+  hasAppliedTexture = false,
 }: AICustomizerProps) {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
@@ -47,7 +54,6 @@ export function AICustomizer({
   const [uploadMode, setUploadMode] = useState<UploadMode>("gallery")
   const [prompt, setPrompt] = useState("")
   const [isGenerating, setIsGenerating] = useState(false)
-  const [isProcessingUV, setIsProcessingUV] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const [uploadedPhotos, setUploadedPhotos] = useState<File[]>([])
@@ -56,21 +62,11 @@ export function AICustomizer({
   const [designHistory, setDesignHistory] = useState<string[]>([])
   const [galleryOpen, setGalleryOpen] = useState(false)
 
-  const applyCenteredUvToHeadrest = async (sourceUrl: string, successMessage: string) => {
-    setIsProcessingUV(true)
+  const applyImageToHeadrest = (sourceUrl: string, successMessage: string) => {
     setError(null)
-    try {
-      const uvTextureUrl = await createCenteredHeadrestUV(sourceUrl)
-      setDesignHistory((prev) => [...prev, uvTextureUrl])
-      onApply(uvTextureUrl)
-      showMessage(successMessage, "success")
-    } catch (error_) {
-      const message = error_ instanceof Error ? error_.message : "Failed to prepare headrest UV"
-      setError(message)
-      showMessage("Could not generate headrest UV map", "warning")
-    } finally {
-      setIsProcessingUV(false)
-    }
+    setDesignHistory((prev) => [...prev, sourceUrl])
+    onApply(sourceUrl)
+    showMessage(successMessage, "success")
   }
 
   const handleGenerate = async () => {
@@ -219,7 +215,6 @@ export function AICustomizer({
             component="label"
             size="large"
             startIcon={<PhotoCameraIcon />}
-            disabled={isProcessingUV}
             sx={{ textTransform: "none", borderRadius: 2, py: 2 }}
           >
             Choose Image File
@@ -227,15 +222,12 @@ export function AICustomizer({
               type="file"
               hidden
               accept="image/*"
-              onChange={async (e) => {
+              onChange={(e) => {
                 if (e.target.files && e.target.files[0]) {
                   const file = e.target.files[0]
                   setUploadedPhotos([file])
                   const url = URL.createObjectURL(file)
-                  await applyCenteredUvToHeadrest(
-                    url,
-                    "Logo centered and applied to headrest patch!"
-                  )
+                  applyImageToHeadrest(url, "Logo applied to headrest patch!")
                 }
               }}
             />
@@ -414,19 +406,16 @@ export function AICustomizer({
                 <Button
                   variant="contained"
                   fullWidth
-                  onClick={async () => {
+                  onClick={() => {
                     if (selectedResult) {
-                      await applyCenteredUvToHeadrest(
-                        selectedResult,
-                        "Design centered and applied to headrest!"
-                      )
+                      applyImageToHeadrest(selectedResult, "Design applied to headrest!")
                     }
                   }}
-                  disabled={!selectedResult || isProcessingUV}
+                  disabled={!selectedResult}
                   startIcon={<CheckIcon />}
                   sx={{ textTransform: "none", borderRadius: 2 }}
                 >
-                  {isProcessingUV ? "Preparing UV..." : "Apply Design"}
+                  Apply Design
                 </Button>
                 {designHistory.length > 0 && (
                   <Button
@@ -458,9 +447,71 @@ export function AICustomizer({
         onSelect={(designUrl) => {
           setGeneratedResults([designUrl])
           setSelectedResult(designUrl)
-          showMessage("Design selected from gallery!", "success")
+          applyImageToHeadrest(designUrl, "Design applied from gallery!")
+          setGalleryOpen(false)
         }}
       />
+
+      {hasAppliedTexture && onDecalSettingsChange && (
+        <Box
+          sx={{
+            mt: 1,
+            p: 1.5,
+            border: "1px solid",
+            borderColor: "divider",
+            borderRadius: 2,
+            display: "flex",
+            flexDirection: "column",
+            gap: 1,
+          }}
+        >
+          <Typography variant="caption" color="text.secondary" fontWeight={600}>
+            MOVE PATCH ON HEADREST
+          </Typography>
+
+          <Typography variant="caption" color="text.secondary">
+            Horizontal
+          </Typography>
+          <Slider
+            size="small"
+            min={-0.4}
+            max={0.4}
+            step={0.01}
+            value={decalSettings.offsetX}
+            onChange={(_, value) =>
+              onDecalSettingsChange({ ...decalSettings, offsetX: value as number })
+            }
+          />
+
+          <Typography variant="caption" color="text.secondary">
+            Vertical
+          </Typography>
+          <Slider
+            size="small"
+            min={-0.4}
+            max={0.4}
+            step={0.01}
+            value={decalSettings.offsetY}
+            onChange={(_, value) =>
+              onDecalSettingsChange({ ...decalSettings, offsetY: value as number })
+            }
+          />
+
+          <Typography variant="caption" color="text.secondary">
+            Size
+          </Typography>
+          <Slider
+            size="small"
+            min={1}
+            max={2.5}
+            step={0.05}
+            value={decalSettings.scale}
+            onChange={(_, value) =>
+              onDecalSettingsChange({ ...decalSettings, scale: value as number })
+            }
+          />
+        </Box>
+      )}
     </Box>
   )
 }

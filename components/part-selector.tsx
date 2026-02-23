@@ -20,11 +20,10 @@ import {
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 
-import type { IndividualSeat } from "../hooks/use-seat-configurator"
+import type { HeadrestDecalSettings, IndividualSeat } from "../hooks/use-seat-configurator"
 // cspell:disable-next-line
 import { AICustomizer } from "./part-selector/ai-customizer"
 import { CopyDialog } from "./part-selector/copy-dialog"
-import { HeadrestUVDisplay } from "./part-selector/headrest-uv-display"
 import { MaterialGrid } from "./part-selector/material-grid"
 import { MemberLockDialog } from "./part-selector/member-lock-dialog"
 import type { SeatPart, SeatSelection } from "./seat-configurator"
@@ -51,6 +50,8 @@ interface PartSelectorProps {
   }
   totalPrice?: number
   onCaptureScreenshots?: () => Promise<string[]>
+  headrestDecalSettings?: HeadrestDecalSettings
+  onHeadrestDecalSettingsChange?: (settings: HeadrestDecalSettings) => void
 }
 
 // Seat part configuration with icons
@@ -83,6 +84,8 @@ export function PartSelector({
   vehicleInfo,
   totalPrice = 0,
   onCaptureScreenshots,
+  headrestDecalSettings = { offsetX: 0, offsetY: 0, scale: 1 },
+  onHeadrestDecalSettingsChange,
 }: PartSelectorProps) {
   const theme = useTheme()
   const router = useRouter()
@@ -385,11 +388,6 @@ export function PartSelector({
               overflow: "auto",
             }}
           >
-            {/* Sticky UV Map Display */}
-            <Box sx={{ p: { xs: 1.5, md: 2 }, pb: 0, flexShrink: 0 }}>
-              <HeadrestUVDisplay appliedTextureUrl={partColors.head} />
-            </Box>
-
             {/* cspell:disable-next-line */}
             {/* AI Customizer scrollable content */}
             <Box sx={{ flex: 1, overflow: "auto" }}>
@@ -406,6 +404,15 @@ export function PartSelector({
                 hasGenerated={hasGeneratedAI}
                 setHasGenerated={setHasGeneratedAI}
                 showMessage={(msg, severity) => setSnackbar({ open: true, message: msg, severity })}
+                decalSettings={headrestDecalSettings}
+                onDecalSettingsChange={onHeadrestDecalSettingsChange}
+                hasAppliedTexture={
+                  partColors.head.startsWith("data:image") ||
+                  partColors.head.startsWith("blob:") ||
+                  partColors.head.startsWith("http://") ||
+                  partColors.head.startsWith("https://") ||
+                  partColors.head.startsWith("/")
+                }
               />
             </Box>
           </Box>
