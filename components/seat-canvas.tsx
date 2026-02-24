@@ -302,7 +302,8 @@ function SeatModel({
   partColors: SeatCanvasProps["partColors"]
   headrestDecalSettings: HeadrestDecalSettings
 }) {
-  const { scene } = useGLTF("/models/Chair.glb") as any
+  const { scene: loadedScene } = useGLTF("/models/Chair.glb") as any
+  const scene = useMemo(() => loadedScene.clone(true), [loadedScene])
   const { gl } = useThree()
   const modelRef = useRef<THREE.Group>(null)
   const textureLoader = useMemo(() => new THREE.TextureLoader(), [])

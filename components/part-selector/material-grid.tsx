@@ -257,7 +257,6 @@ export const getMaterialByColor = (color: string, isThread: boolean = false) => 
 
 interface MaterialGridProps {
   activePart: SeatPart
-  selectedMaterial: string | null
   partColor: string
   onSelect: (materialId: string, color: string, price: number) => void
   selectedDesignId: string | null
@@ -266,7 +265,6 @@ interface MaterialGridProps {
 
 export function MaterialGrid({
   activePart,
-  selectedMaterial,
   partColor,
   onSelect,
   selectedDesignId,
@@ -331,7 +329,7 @@ export function MaterialGrid({
       }}
     >
       {selectedDesign.options.map((material) => {
-        const isSelected = selectedMaterial === material.id || partColor === material.color
+        const isSelected = partColor === material.color
 
         return (
           <Box

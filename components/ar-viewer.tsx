@@ -19,12 +19,66 @@ import {
 import { useEffect, useRef, useState } from "react"
 import { QRCodeSVG } from "qrcode.react"
 
+import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
+
+import { SeatCanvas } from "./seat-canvas"
+
 // Type definitions
 interface PartColors {
   center: string
   side: string
   thread: string
   head: string
+}
+
+const isTextureSource = (value: string): boolean => {
+  return (
+    value.startsWith("data:image") ||
+    value.startsWith("blob:") ||
+    value.startsWith("http://") ||
+    value.startsWith("https://") ||
+    value.startsWith("/")
+  )
+}
+
+const getMaterialTargetPart = (materialName: string): keyof PartColors | null => {
+  if (
+    materialName.includes("plysurface1") ||
+    materialName.includes("polysurface1") ||
+    materialName.includes("plysurface4") ||
+    materialName.includes("polysurface4") ||
+    materialName.includes("side")
+  ) {
+    return "side"
+  }
+
+  if (
+    materialName.includes("plysurface2") ||
+    materialName.includes("polysurface2") ||
+    materialName.includes("plysurface6") ||
+    materialName.includes("polysurface6") ||
+    materialName.includes("center")
+  ) {
+    return "center"
+  }
+
+  if (
+    materialName.includes("plysurface3") ||
+    materialName.includes("polysurface3") ||
+    materialName.includes("head")
+  ) {
+    return "head"
+  }
+
+  if (
+    materialName.includes("thread") ||
+    materialName.includes("stitch") ||
+    materialName.includes("pejt_koka_v3")
+  ) {
+    return "thread"
+  }
+
+  return null
 }
 
 const hexToRgba = (hex: string): [number, number, number, number] => {
@@ -39,11 +93,17 @@ const hexToRgba = (hex: string): [number, number, number, number] => {
 
 interface ARViewerProps {
   partColors: PartColors
+  headrestDecalSettings?: HeadrestDecalSettings
   open: boolean
   onClose: () => void
 }
 
-export function ARViewer({ partColors, open, onClose }: ARViewerProps) {
+export function ARViewer({
+  partColors,
+  headrestDecalSettings = { offsetX: 0, offsetY: 0, scale: 1 },
+  open,
+  onClose,
+}: ARViewerProps) {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
   const modelViewerRef = useRef<any>(null)
@@ -79,7 +139,7 @@ export function ARViewer({ partColors, open, onClose }: ARViewerProps) {
     // Apply colors to the model-viewer materials
     const modelViewer = modelViewerRef.current
 
-    const handleLoad = () => {
+    const handleLoad = async () => {
       const model = modelViewer.model
       if (!model) return
 
@@ -87,25 +147,28 @@ export function ARViewer({ partColors, open, onClose }: ARViewerProps) {
       for (const material of model.materials) {
         const materialName = material.name?.toLowerCase() || ""
 
-        // Apply colors based on mesh names
-        if (materialName.includes("plysurface1") || materialName.includes("side")) {
-          material.pbrMetallicRoughness.setBaseColorFactor(hexToRgba(partColors.side))
-        } else if (materialName.includes("plysurface2") || materialName.includes("center")) {
-          material.pbrMetallicRoughness.setBaseColorFactor(hexToRgba(partColors.center))
-        } else if (materialName.includes("plysurface3") || materialName.includes("head")) {
-          if (partColors.head.startsWith("data:") || partColors.head.startsWith("http")) {
-            // Texture applied - for now, just show a base color (full texture support requires more complex setup)
+        const targetPart = getMaterialTargetPart(materialName)
+        if (!targetPart) continue
+
+        const value = partColors[targetPart]
+        if (isTextureSource(value) && targetPart !== "thread") {
+          try {
+            const texture = await model.createTexture(value)
+            material.pbrMetallicRoughness.baseColorTexture.setTexture(texture)
+            material.pbrMetallicRoughness.setBaseColorFactor([1, 1, 1, 1])
+          } catch {
             material.pbrMetallicRoughness.setBaseColorFactor([0.8, 0.8, 0.8, 1])
-          } else {
-            material.pbrMetallicRoughness.setBaseColorFactor(hexToRgba(partColors.head))
           }
-        } else if (materialName.includes("thread") || materialName.includes("pejt_koka_v3")) {
-          material.pbrMetallicRoughness.setBaseColorFactor(hexToRgba(partColors.thread))
+        } else {
+          material.pbrMetallicRoughness.setBaseColorFactor(hexToRgba(value))
         }
       }
     }
 
     modelViewer.addEventListener("load", handleLoad)
+    if (modelViewer.model) {
+      void handleLoad()
+    }
     return () => modelViewer.removeEventListener("load", handleLoad)
   }, [partColors])
 
@@ -158,6 +221,13 @@ export function ARViewer({ partColors, open, onClose }: ARViewerProps) {
 
         {/* Model Viewer */}
         <Box sx={{ flex: 1, position: "relative", bgcolor: "#f5f5f5" }}>
+          <SeatCanvas
+            activePart="center"
+            partColors={partColors}
+            headrestDecalSettings={headrestDecalSettings}
+            seatSelection="full_5"
+          />
+
           {/* @ts-expect-error - model-viewer is a custom element from @google/model-viewer */}
           <model-viewer
             ref={modelViewerRef}
@@ -170,9 +240,11 @@ export function ARViewer({ partColors, open, onClose }: ARViewerProps) {
             auto-rotate
             shadow-intensity="1"
             style={{
-              width: "100%",
-              height: "100%",
-              backgroundColor: "#f5f5f5",
+              position: "absolute",
+              width: 1,
+              height: 1,
+              opacity: 0,
+              pointerEvents: "none",
             }}
           >
             <div slot="progress-bar" style={{ display: "none" }} />

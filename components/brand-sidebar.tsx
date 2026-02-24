@@ -265,36 +265,51 @@ function SeatOptionPreview({
 
   const config = previewConfig[optionId]
 
+  const fallbackLabel: Record<SeatSelection, string> = {
+    driver_only: "1 seat",
+    driver_passenger: "2 seats",
+    full_5: "5 seats",
+    full_7: "7 seats",
+  }
+
   return (
     <Box
       sx={{
-        width: 80,
-        height: 66,
+        width: 88,
+        height: 72,
         borderRadius: 2,
         overflow: "hidden",
-        bgcolor: isSelected ? "grey.900" : "grey.100",
-        border: isSelected ? "1px solid" : "none",
-        borderColor: isSelected ? "primary.contrastText" : "transparent",
-        boxShadow: isSelected ? "inset 0 0 0 1px rgba(255,255,255,0.25)" : "none",
+        bgcolor: isSelected ? "grey.800" : "grey.100",
+        border: "1px solid",
+        borderColor: isSelected ? "primary.contrastText" : "divider",
+        boxShadow: isSelected
+          ? "inset 0 0 0 1px rgba(255,255,255,0.25)"
+          : "inset 0 0 0 1px rgba(255,255,255,0.3)",
         pointerEvents: "none",
         position: "relative",
       }}
     >
-      <Canvas dpr={[1, 2]} camera={{ fov: 34, position: config.camera }}>
+      <Canvas dpr={[1, 1.5]} frameloop="demand" camera={{ fov: 34, position: config.camera }}>
         <Suspense
           fallback={
-            <mesh>
-              <boxGeometry args={[0.65, 0.45, 0.65]} />
-              <meshStandardMaterial color="#d7d7d7" />
-            </mesh>
+            <>
+              <ambientLight intensity={1.1} />
+              <mesh>
+                <boxGeometry args={[0.75, 0.5, 0.75]} />
+                <meshStandardMaterial color="#d7d7d7" />
+              </mesh>
+            </>
           }
         >
-          <Stage environment="city" intensity={0.62} adjustCamera={false}>
+          <ambientLight intensity={1.15} />
+          <directionalLight position={[3, 4, 2]} intensity={0.75} />
+          <directionalLight position={[-2, 2, -2]} intensity={0.35} />
+          <Stage intensity={0.35} environment={null} adjustCamera={false}>
             {config.positions.map((position, index) => (
               <Clone
                 key={`${optionId}-${index}`}
                 object={scene}
-                scale={config.scale}
+                scale={config.scale * 1.12}
                 position={position}
                 rotation={[0, Math.PI / 6 + index * 0.06, 0]}
               />
@@ -302,6 +317,24 @@ function SeatOptionPreview({
           </Stage>
         </Suspense>
       </Canvas>
+      <Box
+        sx={{
+          position: "absolute",
+          left: 6,
+          bottom: 4,
+          px: 0.75,
+          py: 0.2,
+          borderRadius: 1,
+          fontSize: 9,
+          fontWeight: 700,
+          letterSpacing: "0.2px",
+          bgcolor: isSelected ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.08)",
+          color: isSelected ? "common.white" : "text.secondary",
+          textTransform: "uppercase",
+        }}
+      >
+        {fallbackLabel[optionId]}
+      </Box>
       {isSelected && (
         <Box
           sx={{

@@ -289,6 +289,7 @@ export default function SeatConfigurator() {
       {/* AR Viewer Dialog */}
       <ARViewer
         partColors={partColors}
+        headrestDecalSettings={headrestDecalSettings}
         open={showARViewer}
         onClose={() => setShowARViewer(false)}
       />

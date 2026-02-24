@@ -92,7 +92,6 @@ export function PartSelector({
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
 
   const [activeTab, setActiveTab] = useState<SidebarTab>("material")
-  const [selectedMaterial, setSelectedMaterial] = useState<string | null>(null)
 
   // Track selected design for the 2-step material selection
   const [selectedDesignId, setSelectedDesignId] = useState<string | null>(null)
@@ -158,8 +157,6 @@ export function PartSelector({
     if (currentApplied && currentApplied.id === materialId) {
       return
     }
-
-    setSelectedMaterial(materialId)
 
     if (individualSeat === "all") {
       // Apply strictly to the active part, regardless of whether we represent all seats
@@ -369,7 +366,6 @@ export function PartSelector({
             {/* The 2-step material selection interface */}
             <MaterialGrid
               activePart={activePart}
-              selectedMaterial={selectedMaterial}
               partColor={partColors[activePart]}
               onSelect={handleMaterialSelect}
               selectedDesignId={selectedDesignId}
