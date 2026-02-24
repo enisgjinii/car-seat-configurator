@@ -133,11 +133,11 @@ export default function CheckoutPage() {
           display: "grid",
           gridTemplateColumns: {
             xs: "1fr",
-            sm: "repeat(2, 1fr)",
-            lg: "repeat(4, 1fr)",
+            md: "repeat(2, 1fr)",
+            xl: "repeat(4, 1fr)",
           },
-          gap: 2,
-          p: { xs: 2, md: 3 },
+          gap: { xs: 1.25, md: 1.75, xl: 2 },
+          p: { xs: 1.25, sm: 1.5, md: 2 },
           overflow: "auto",
         }}
       >
@@ -147,10 +147,10 @@ export default function CheckoutPage() {
             bgcolor: "white",
             borderRadius: 2,
             boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-            p: 3,
+            p: { xs: 1.5, sm: 2, md: 2.25 },
             display: "flex",
             flexDirection: "column",
-            gap: 2,
+            gap: 1.2,
           }}
         >
           <Typography
@@ -160,7 +160,7 @@ export default function CheckoutPage() {
               color: "#1a1a1a",
               fontWeight: 700,
               textTransform: "uppercase",
-              mb: 1,
+              mb: 0.6,
             }}
           >
             Your Vehicle Information
@@ -175,10 +175,10 @@ export default function CheckoutPage() {
             bgcolor: "white",
             borderRadius: 2,
             boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-            p: 3,
+            p: { xs: 1.5, sm: 2, md: 2.25 },
             display: "flex",
             flexDirection: "column",
-            gap: 2,
+            gap: 1.2,
           }}
         >
           <Typography
@@ -188,7 +188,7 @@ export default function CheckoutPage() {
               color: "#1a1a1a",
               fontWeight: 700,
               textTransform: "uppercase",
-              mb: 1,
+              mb: 0.6,
             }}
           >
             Your Material Choices
@@ -197,7 +197,7 @@ export default function CheckoutPage() {
           <MaterialSelections
             partColors={partColors}
             appliedMaterials={appliedMaterials}
-            seatPreviewImages={[]}
+            seatPreviewImages={seatPreviewImages}
           />
         </Box>
 
@@ -207,10 +207,10 @@ export default function CheckoutPage() {
             bgcolor: "white",
             borderRadius: 2,
             boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-            p: 3,
+            p: { xs: 1.5, sm: 2, md: 2.25 },
             display: "flex",
             flexDirection: "column",
-            gap: 2,
+            gap: 1.2,
           }}
         >
           <Typography
@@ -220,7 +220,7 @@ export default function CheckoutPage() {
               color: "#1a1a1a",
               fontWeight: 700,
               textTransform: "uppercase",
-              mb: 1,
+              mb: 0.6,
             }}
           >
             3D Preview & Shots
@@ -239,7 +239,7 @@ export default function CheckoutPage() {
                     letterSpacing: "0.12em",
                     color: "#aaa",
                     textTransform: "uppercase",
-                    mb: 1.5,
+                    mb: 1,
                     fontWeight: 600,
                   }}
                 >
@@ -249,7 +249,7 @@ export default function CheckoutPage() {
                   sx={{
                     display: "grid",
                     gridTemplateColumns: "repeat(2, 1fr)",
-                    gap: 1,
+                    gap: 0.75,
                   }}
                 >
                   {validShots.slice(0, 4).map((img, i) => (
@@ -279,10 +279,10 @@ export default function CheckoutPage() {
             bgcolor: "white",
             borderRadius: 2,
             boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-            p: 3,
+            p: { xs: 1.5, sm: 2, md: 2.25 },
             display: "flex",
             flexDirection: "column",
-            gap: 2.5,
+            gap: 1.75,
           }}
         >
           {/* Logo */}
@@ -291,7 +291,7 @@ export default function CheckoutPage() {
               component="img"
               src="/logo.jpg"
               alt="MySeat"
-              sx={{ height: 50, objectFit: "contain" }}
+              sx={{ height: { xs: 38, md: 46 }, objectFit: "contain" }}
             />
           </Box>
 
@@ -304,11 +304,11 @@ export default function CheckoutPage() {
               color: "#1a1a1a",
               border: "1px solid #e8e7e3",
               fontWeight: 600,
-              fontSize: "0.8rem",
+              fontSize: { xs: "0.76rem", md: "0.8rem" },
               letterSpacing: "0.08em",
               textTransform: "none",
               borderRadius: 2,
-              py: 1.5,
+              py: { xs: 1.2, md: 1.5 },
               "&:hover": { bgcolor: "#f5f5f5", borderColor: "#ccc" },
             }}
           >
@@ -323,11 +323,11 @@ export default function CheckoutPage() {
               color: "#1a1a1a",
               border: "1px solid #e8e7e3",
               fontWeight: 600,
-              fontSize: "0.8rem",
+              fontSize: { xs: "0.76rem", md: "0.8rem" },
               letterSpacing: "0.08em",
               textTransform: "none",
               borderRadius: 2,
-              py: 1.5,
+              py: { xs: 1.2, md: 1.5 },
               "&:hover": { bgcolor: "#f5f5f5", borderColor: "#ccc" },
             }}
           >
@@ -355,7 +355,7 @@ export default function CheckoutPage() {
             </Typography>
             <Typography
               sx={{
-                fontSize: "2rem",
+                fontSize: { xs: "1.7rem", md: "2rem" },
                 fontWeight: 700,
                 color: "#1a1a1a",
                 lineHeight: 1,
@@ -373,11 +373,11 @@ export default function CheckoutPage() {
                 bgcolor: "#1a1a1a",
                 color: "#fff",
                 fontWeight: 700,
-                fontSize: "0.85rem",
+                fontSize: { xs: "0.8rem", md: "0.85rem" },
                 letterSpacing: "0.1em",
                 textTransform: "uppercase",
                 borderRadius: 2,
-                py: 1.75,
+                py: { xs: 1.35, md: 1.75 },
                 "&:hover": { bgcolor: "#333" },
               }}
             >
