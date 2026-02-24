@@ -49,7 +49,12 @@
     "polysurface",
     "webxr",
     "qrcode",
-    "metalness"
+    "metalness",
+    "crossfade",
+    "lerp",
+    "lerps",
+    "pejt",
+    "koka"
   ],
   "ignorePaths": [
     "node_modules",

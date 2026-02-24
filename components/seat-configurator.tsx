@@ -152,14 +152,15 @@ export default function SeatConfigurator() {
           />
         )}
 
-        {/* 3D Canvas */}
+        {/* 3D Canvas — leaves room at the bottom for controls */}
         <Box
           sx={{
-            width: "100%",
-            height: "100%",
             position: "absolute",
             top: 0,
             left: 0,
+            right: { xs: 0, md: showPartSelector ? partSelectorWidth : 0 },
+            bottom: 0,
+            transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
           }}
         >
           {shouldShowSeatModel ? (
@@ -186,49 +187,59 @@ export default function SeatConfigurator() {
         </Box>
 
         {/* UI Controls (Visible only when selection complete) */}
-        {/* UI Controls (Visible only when selection complete) */}
         {isSelectionComplete && (
           <>
-            {/* Bottom Tabs: Seat Selection - Centered in visible area */}
+            {/* ── Unified bottom bar (all breakpoints) ── */}
             <Box
               sx={{
                 position: "absolute",
-                bottom: 30,
-                left: showPartSelector ? `calc(50% - ${partSelectorWidth / 2}px)` : "50%",
-                transform: "translateX(-50%)",
+                bottom: { xs: "max(8px, env(safe-area-inset-bottom))", md: 16 },
+                left: { xs: "50%", md: "auto" },
+                right: { xs: "auto", md: showPartSelector ? partSelectorWidth + 20 : 20 },
+                transform: { xs: "translateX(-50%)", md: "none" },
                 zIndex: 10,
-                transition: "left 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+                transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+                width: "max-content",
+                maxWidth: "calc(100% - 16px)",
+                px: 0,
+                py: 0,
               }}
             >
-              <SeatSelectionTabs selectedSeat={individualSeat} onSelect={setIndividualSeat} />
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: { xs: 1, sm: 1.5, md: 2 },
+                  flexWrap: "nowrap",
+                  overflow: "hidden",
+                }}
+              >
+                <SeatSelectionTabs selectedSeat={individualSeat} onSelect={setIndividualSeat} />
+                <PriceDisplay
+                  price={totalPrice}
+                  onBuyNow={handleBuyNow}
+                  onViewAR={() => setShowARViewer(true)}
+                />
+              </Box>
             </Box>
 
-            {/* Floating Price & Buy Button - Always visible, slides with sidebar */}
+            {/* Part Selection Icons */}
             <Box
               sx={{
                 position: "absolute",
-                bottom: 30,
-                right: showPartSelector ? partSelectorWidth + 30 : 30,
+                /* Desktop: right side, vertical */
+                /* Mobile: horizontal row above bottom bar */
+                display: "flex",
+                flexDirection: { xs: "row", md: "column" },
+                gap: { xs: 1, md: 2 },
                 zIndex: 10,
-                transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)", // Smooth Material-like transition
-              }}
-            >
-              <PriceDisplay
-                price={totalPrice}
-                onBuyNow={handleBuyNow}
-                onViewAR={() => setShowARViewer(true)}
-              />
-            </Box>
-
-            {/* Right Side: Part Selection Icons (Desktop) */}
-            <Box
-              sx={{
-                display: { xs: "none", md: "block" },
-                position: "absolute",
-                top: "30%",
-                transform: "translateY(-50%)",
-                zIndex: 10,
-                right: showPartSelector ? partSelectorWidth + 30 : 30,
+                /* Mobile: centered horizontally above bottom bar */
+                bottom: { xs: 108, sm: 64, md: "auto" },
+                left: { xs: "50%", md: "auto" },
+                transform: { xs: "translateX(-50%)", md: "translateY(-50%)" },
+                top: { xs: "auto", md: "30%" },
+                right: { xs: "auto", md: showPartSelector ? partSelectorWidth + 30 : 30 },
                 transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
               }}
             >
@@ -242,7 +253,7 @@ export default function SeatConfigurator() {
               />
             </Box>
 
-            {/* Mobile Controls */}
+            {/* Mobile Controls (hamburger menu) */}
             <MobileControls
               onToggleSidebar={() => setShowBrandSidebar(true)}
               onTogglePartSelector={() => setShowPartSelector(true)}

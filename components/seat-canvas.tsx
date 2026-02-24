@@ -1,7 +1,7 @@
 "use client"
 
 import { Decal, OrbitControls, Stage, useGLTF, useTexture } from "@react-three/drei"
-import { Canvas, createPortal, useThree } from "@react-three/fiber"
+import { Canvas, createPortal, useFrame, useThree } from "@react-three/fiber"
 import {
   forwardRef,
   useCallback,
@@ -95,6 +95,34 @@ function getMeshMaterials(child: any): any[] {
   return Array.isArray(child.material) ? child.material : [child.material]
 }
 
+// ─── Smooth color crossfade duration (ms) ───────────────────────────────
+const CROSSFADE_DURATION = 850
+
+function easeOutCubic(x: number): number {
+  return 1 - Math.pow(1 - x, 3)
+}
+
+/**
+ * Store the current color as "from" and mark the start time so useFrame
+ * can lerp from old → new color over CROSSFADE_DURATION.
+ */
+function triggerColorCrossfade(child: THREE.Mesh): void {
+  const mats = getMeshMaterials(child)
+  for (const mat of mats) {
+    if (!mat) continue
+    mat.userData = mat.userData || {}
+    if (mat.userData.baseOpacity === undefined) {
+      mat.userData.baseOpacity = mat.opacity ?? 1
+    }
+    if (mat.userData.baseTransparent === undefined) {
+      mat.userData.baseTransparent = mat.transparent ?? false
+    }
+    if (!("color" in mat)) continue
+    mat.userData.fadeFromColor = (mat.color as THREE.Color).clone()
+    mat.userData.fadeStart = performance.now()
+  }
+}
+
 /**
  * Apply a tiled fabric texture to non-headrest parts (side, center).
  */
@@ -104,12 +132,24 @@ function applyTextureMaterial(
   textureSource: string,
   maxAnisotropy: number
 ): void {
+  material.userData = material.userData || {}
+  const appearanceKey = `texture:${textureSource}`
+  if (material.userData.appearanceKey === appearanceKey && material.map) {
+    return
+  }
+  material.userData.appearanceKey = appearanceKey
+
+  const requestId = (material.userData.textureRequestId ?? 0) + 1
+  material.userData.textureRequestId = requestId
+
   const originalColor =
     "color" in material ? (material.color as THREE.Color).clone() : new THREE.Color("#f5f5f5")
 
   textureLoader.load(
     textureSource,
     (texture) => {
+      if (material.userData?.textureRequestId !== requestId) return
+
       texture.flipY = true
       texture.colorSpace = THREE.SRGBColorSpace
       texture.anisotropy = maxAnisotropy
@@ -126,13 +166,24 @@ function applyTextureMaterial(
       material.roughness = 0.85
       material.metalness = 0.1
 
+      const targetOpacity = material.userData.baseOpacity ?? material.opacity ?? 1
+      const fromOpacity = Math.max(0.12, Math.min(0.28, targetOpacity * 0.28))
+      material.transparent = true
+      material.opacity = fromOpacity
+      material.userData.textureFadeStart = performance.now()
+      material.userData.textureFadeFromOpacity = fromOpacity
+      material.userData.textureFadeTargetOpacity = targetOpacity
+
       if ("color" in material) {
-        material.color.set("#ffffff")
+        material.color.setRGB(0.55, 0.55, 0.55)
+        material.userData.textureFadeFromColorScalar = 0.55
       }
       material.needsUpdate = true
     },
     undefined,
     () => {
+      if (material.userData?.textureRequestId !== requestId) return
+
       material.map = null
       if ("color" in material) {
         material.color.copy(originalColor)
@@ -143,12 +194,41 @@ function applyTextureMaterial(
 }
 
 function applyColorMaterial(material: any, color: string): void {
+  material.userData = material.userData || {}
+  const targetColor = new THREE.Color(color)
+  const appearanceKey = `color:${targetColor.getHexString()}`
+  if (material.userData.appearanceKey === appearanceKey && !material.map) {
+    return
+  }
+  material.userData.appearanceKey = appearanceKey
+
   if (material.map) {
     material.map = null
   }
+  if (material.bumpMap) {
+    material.bumpMap = null
+  }
+
+  if (material.userData?.textureFadeStart !== undefined) {
+    delete material.userData.textureFadeStart
+    delete material.userData.textureFadeFromOpacity
+    delete material.userData.textureFadeTargetOpacity
+    delete material.userData.textureFadeFromColorScalar
+  }
+
+  const baseOpacity = material.userData?.baseOpacity ?? 1
+  const baseTransparent = material.userData?.baseTransparent ?? false
+  material.opacity = baseOpacity
+  material.transparent = baseTransparent
 
   if ("color" in material) {
-    material.color.set(color)
+    // If a crossfade is active, set the target so the useFrame loop lerps to it.
+    // Otherwise snap immediately (first render / no animation needed).
+    if (typeof material.userData?.fadeStart === "number") {
+      material.userData.fadeTargetColor = targetColor
+    } else {
+      material.color.copy(targetColor)
+    }
     material.needsUpdate = true
   }
 }
@@ -315,12 +395,93 @@ function SeatModel({
   // Track polySurface3 mesh ref for the Decal
   const headrestMeshRef = useRef<THREE.Mesh>(null!)
   const [headrestMeshReady, setHeadrestMeshReady] = useState(false)
+  const previousPartColorsRef = useRef(partColors)
 
   // Determine if the head color is a decal image vs plain color
   const headIsImage = isTextureSource(partColors.head)
 
+  // ── Smooth color crossfade animation ──
+  useFrame(() => {
+    const now = performance.now()
+
+    scene.traverse((child: any) => {
+      if (!child.isMesh) return
+
+      const materials = getMeshMaterials(child)
+      for (const mat of materials) {
+        if (!mat) continue
+
+        const textureFadeStart = mat.userData?.textureFadeStart
+        if (typeof textureFadeStart === "number") {
+          const elapsedTextureFade = now - textureFadeStart
+          const textureT = Math.min(elapsedTextureFade / CROSSFADE_DURATION, 1)
+          const easedTextureT = easeOutCubic(textureT)
+          const fromOpacity = mat.userData?.textureFadeFromOpacity ?? 1
+          const targetOpacity = mat.userData?.textureFadeTargetOpacity ?? 1
+
+          mat.opacity = THREE.MathUtils.lerp(fromOpacity, targetOpacity, easedTextureT)
+
+          if ("color" in mat) {
+            const fromScalar = mat.userData?.textureFadeFromColorScalar ?? 1
+            const brightness = THREE.MathUtils.lerp(fromScalar, 1, easedTextureT)
+            mat.color.setRGB(brightness, brightness, brightness)
+          }
+
+          mat.needsUpdate = true
+
+          if (textureT >= 1) {
+            mat.opacity = targetOpacity
+            delete mat.userData.textureFadeStart
+            delete mat.userData.textureFadeFromOpacity
+            delete mat.userData.textureFadeTargetOpacity
+            delete mat.userData.textureFadeFromColorScalar
+
+            const baseTransparent = mat.userData?.baseTransparent ?? false
+            if (targetOpacity >= 1 && !baseTransparent) {
+              mat.transparent = false
+            }
+            mat.needsUpdate = true
+          }
+        }
+
+        if (!("color" in mat)) continue
+
+        const fadeStart = mat.userData?.fadeStart
+        if (typeof fadeStart !== "number") continue
+
+        const elapsed = now - fadeStart
+        const t = Math.min(elapsed / CROSSFADE_DURATION, 1)
+        const eased = easeOutCubic(t)
+
+        const fromColor = mat.userData.fadeFromColor as THREE.Color | undefined
+        const targetColor = mat.userData.fadeTargetColor as THREE.Color | undefined
+
+        if (fromColor && targetColor) {
+          mat.color.copy(fromColor).lerp(targetColor, eased)
+          mat.needsUpdate = true
+        }
+
+        if (t >= 1) {
+          if (targetColor) mat.color.copy(targetColor)
+          delete mat.userData.fadeStart
+          delete mat.userData.fadeFromColor
+          delete mat.userData.fadeTargetColor
+          mat.needsUpdate = true
+        }
+      }
+    })
+  })
+
   useEffect(() => {
     if (!scene) return
+
+    const previousPartColors = previousPartColorsRef.current
+    const changedParts = new Set<MeshTargetPart>()
+    ;(Object.keys(partColors) as MeshTargetPart[]).forEach((part) => {
+      if (previousPartColors[part] !== partColors[part]) {
+        changedParts.add(part)
+      }
+    })
 
     let found = false
     scene.traverse((child: any) => {
@@ -331,12 +492,19 @@ function SeatModel({
           headrestMeshRef.current = child as THREE.Mesh
           found = true
         }
+
+        const targetPart = getMeshTargetPart(n)
+        if (targetPart && changedParts.has(targetPart)) {
+          ensureIndependentMaterials(child)
+          triggerColorCrossfade(child as THREE.Mesh)
+        }
       }
 
       applyMeshAppearance(child, partColors, textureLoader, maxAnisotropy, headIsImage)
     })
 
     setHeadrestMeshReady(found)
+    previousPartColorsRef.current = partColors
   }, [scene, partColors, textureLoader, maxAnisotropy, headIsImage])
 
   return (
@@ -406,6 +574,43 @@ function ScreenshotHandler({
   return null
 }
 
+// ─── Vertical offset for OrbitControls ──────────────────────────────────
+// Stage's adjustCamera handles the smooth zoom-in animation.  This component
+// nudges the orbit target upward so the model visually sits above the bottom
+// UI bar, without fighting Stage's own camera work.
+function OrbitTargetOffset({ yOffset }: { yOffset?: number }) {
+  const { scene } = useThree()
+  const controlsRef = useRef<any>(null)
+
+  useEffect(() => {
+    // After Stage has framed, compute the model center and shift the target up
+    const timer = setTimeout(() => {
+      const box = new THREE.Box3().setFromObject(scene)
+      if (box.isEmpty()) return
+      const center = new THREE.Vector3()
+      box.getCenter(center)
+
+      const controls = controlsRef.current
+      if (controls) {
+        controls.target.set(center.x, center.y + (yOffset ?? 3), center.z)
+        controls.update()
+      }
+    }, 300) // After Stage's adjustCamera animation settles
+
+    return () => clearTimeout(timer)
+  }, [scene, yOffset])
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      makeDefault
+      minPolarAngle={0}
+      maxPolarAngle={Math.PI / 1.5}
+      enablePan={false}
+    />
+  )
+}
+
 export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
   ({ partColors, headrestDecalSettings, activePart, seatSelection }, ref) => {
     const captureRef = useRef<(() => Promise<string[]>) | null>(null)
@@ -420,7 +625,7 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
     }))
 
     return (
-      <div className="relative h-full w-full overflow-hidden rounded-3xl border border-gray-200 bg-gray-100">
+      <div className="relative h-full w-full overflow-hidden bg-gray-100">
         <Canvas
           shadows
           dpr={[1, 2]}
@@ -428,16 +633,11 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
           gl={{ preserveDrawingBuffer: true }}
           style={{ position: "relative", zIndex: 0 }}
         >
-          {/* Stage handles lighting and centering automatically */}
+          {/* Stage handles lighting and smooth camera animation */}
           <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
             <SeatModel partColors={partColors} headrestDecalSettings={headrestDecalSettings} />
           </Stage>
-          <OrbitControls
-            makeDefault
-            minPolarAngle={0}
-            maxPolarAngle={Math.PI / 1.5}
-            enablePan={false}
-          />
+          <OrbitTargetOffset yOffset={3} />
           <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
         </Canvas>
 

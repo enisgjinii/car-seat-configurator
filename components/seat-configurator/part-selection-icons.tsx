@@ -27,21 +27,15 @@ export function PartSelectionIcons({
   ]
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 2,
-      }}
-    >
+    <>
       {parts.map((part) => (
         <Tooltip key={part.id} title={part.label} placement="left" arrow>
           <Box
             onClick={() => onPartSelect(part.id)}
             sx={{
-              width: 56,
-              height: 56,
-              borderRadius: 3, // Less rounded (approx 12px)
+              width: { xs: 44, md: 56 },
+              height: { xs: 44, md: 56 },
+              borderRadius: 3,
               bgcolor: activePart === part.id ? "black" : "white",
               color: activePart === part.id ? "white" : "text.secondary",
               display: "flex",
@@ -53,6 +47,7 @@ export function PartSelectionIcons({
               position: "relative",
               border: "2px solid",
               borderColor: activePart === part.id ? "black" : "transparent",
+              "& svg": { fontSize: { xs: 20, md: 24 } },
               "&:hover": {
                 transform: "scale(1.1)",
                 color: activePart === part.id ? "white" : "black",
@@ -68,8 +63,8 @@ export function PartSelectionIcons({
                 position: "absolute",
                 top: -4,
                 right: -4,
-                width: 16,
-                height: 16,
+                width: { xs: 12, md: 16 },
+                height: { xs: 12, md: 16 },
                 borderRadius: "50%",
                 bgcolor:
                   partColors[part.id] && !partColors[part.id].startsWith("/")
@@ -90,6 +85,6 @@ export function PartSelectionIcons({
           </Box>
         </Tooltip>
       ))}
-    </Box>
+    </>
   )
 }
