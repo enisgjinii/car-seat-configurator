@@ -59,7 +59,11 @@ function SeatModel({ partColors }: { partColors: Record<string, string> }) {
           mat.color.set(partColors.side ?? "#808080")
         } else if (name.includes("head") || name.includes("rest")) {
           mat.color.set(partColors.head ?? "#808080")
-        } else if (name.includes("thread") || name.includes("stitch")) {
+        } else if (
+          name.includes("thread") ||
+          name.includes("stitch") ||
+          name.includes("pejt_koka_v3")
+        ) {
           mat.color.set(partColors.thread ?? "#808080")
         } else {
           mat.color.set(partColors.center ?? "#808080")

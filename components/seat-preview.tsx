@@ -84,7 +84,11 @@ function Model({ partColors }: ModelProps) {
           targetColor = partColors.side
         } else if (name.includes("head") || name.includes("rest")) {
           targetColor = partColors.head
-        } else if (name.includes("thread") || name.includes("stitch")) {
+        } else if (
+          name.includes("thread") ||
+          name.includes("stitch") ||
+          name.includes("pejt_koka_v3")
+        ) {
           targetColor = partColors.thread
         } else {
           // Default fallback for unmatched parts

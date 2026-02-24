@@ -100,7 +100,7 @@ export function ARPageViewer() {
           } else {
             material.pbrMetallicRoughness.setBaseColorFactor(hexToRgba(partColors.head))
           }
-        } else if (materialName.includes("thread")) {
+        } else if (materialName.includes("thread") || materialName.includes("pejt_koka_v3")) {
           material.pbrMetallicRoughness.setBaseColorFactor(hexToRgba(partColors.thread))
         }
       }

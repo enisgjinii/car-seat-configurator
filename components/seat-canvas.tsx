@@ -34,7 +34,7 @@ export interface SeatCanvasRef {
   captureScreenshots: () => Promise<string[]>
 }
 
-type MeshTargetPart = "side" | "center" | "head"
+type MeshTargetPart = "side" | "center" | "head" | "thread"
 
 function getMeshTargetPart(meshName: string): MeshTargetPart | null {
   if (
@@ -58,6 +58,10 @@ function getMeshTargetPart(meshName: string): MeshTargetPart | null {
   // Headrest uses surface3 (patch) and surface5
   if (meshName.includes("plysurface3") || meshName.includes("polysurface3")) {
     return "head"
+  }
+
+  if (meshName.includes("pejt_koka_v3") || meshName.includes("thread")) {
+    return "thread"
   }
 
   return null
