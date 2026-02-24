@@ -6,7 +6,7 @@ import { Canvas } from "@react-three/fiber"
 import { Suspense, useEffect } from "react"
 import * as THREE from "three"
 
-useGLTF.preload("/models/Chair_v001.glb")
+useGLTF.preload("/models/Chair.glb")
 
 interface PreviewSectionProps {
   partColors: Record<string, string>
@@ -41,7 +41,7 @@ function Loader() {
 }
 
 function SeatModel({ partColors }: { partColors: Record<string, string> }) {
-  const gltf = useGLTF("/models/Chair_v001.glb")
+  const gltf = useGLTF("/models/Chair.glb")
 
   useEffect(() => {
     gltf.scene.traverse((child) => {

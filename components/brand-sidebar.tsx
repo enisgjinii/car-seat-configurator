@@ -205,7 +205,7 @@ const SEAT_PRICES: Record<string, number> = {
   third_row: 300,
 }
 
-useGLTF.preload("/models/Chair_v001.glb")
+useGLTF.preload("/models/Chair.glb")
 
 function SeatOptionPreview({
   isSelected,
@@ -214,7 +214,7 @@ function SeatOptionPreview({
   isSelected: boolean
   optionId: SeatSelection
 }) {
-  const { scene } = useGLTF("/models/Chair_v001.glb") as any
+  const { scene } = useGLTF("/models/Chair.glb") as any
 
   const previewConfig: Record<
     SeatSelection,

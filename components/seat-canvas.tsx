@@ -16,7 +16,7 @@ import * as THREE from "three"
 import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
 
 // Preload the model to avoid pop-in
-useGLTF.preload("/models/Chair_v001.glb")
+useGLTF.preload("/models/Chair.glb")
 
 interface SeatCanvasProps {
   activePart: string
@@ -298,7 +298,7 @@ function SeatModel({
   partColors: SeatCanvasProps["partColors"]
   headrestDecalSettings: HeadrestDecalSettings
 }) {
-  const { scene } = useGLTF("/models/Chair_v001.glb") as any
+  const { scene } = useGLTF("/models/Chair.glb") as any
   const { gl } = useThree()
   const modelRef = useRef<THREE.Group>(null)
   const textureLoader = useMemo(() => new THREE.TextureLoader(), [])

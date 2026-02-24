@@ -47,7 +47,7 @@ interface ModelProps {
 }
 
 function Model({ partColors }: ModelProps) {
-  const gltf = useGLTF("/models/Chair_v001.glb")
+  const gltf = useGLTF("/models/Chair.glb")
   // const textureLoader = useRef(new THREE.TextureLoader())
 
   useEffect(() => {

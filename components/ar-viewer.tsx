@@ -161,7 +161,7 @@ export function ARViewer({ partColors, open, onClose }: ARViewerProps) {
           {/* @ts-expect-error - model-viewer is a custom element from @google/model-viewer */}
           <model-viewer
             ref={modelViewerRef}
-            src="/models/Chair_v001.glb"
+            src="/models/Chair.glb"
             alt="Configured car seat"
             ar
             ar-modes="webxr scene-viewer quick-look"

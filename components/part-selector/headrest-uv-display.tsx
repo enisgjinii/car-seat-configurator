@@ -21,7 +21,7 @@ export function HeadrestUVDisplay({ appliedTextureUrl }: HeadrestUVDisplayProps)
   useEffect(() => {
     const loader = new GLTFLoader()
     loader.load(
-      "/models/Chair_v001.glb",
+      "/models/Chair.glb",
       (gltf) => {
         console.log("[HeadrestUVDisplay] GLTF loaded successfully")
         setGltfData(gltf)
@@ -112,7 +112,7 @@ export function HeadrestUVDisplay({ appliedTextureUrl }: HeadrestUVDisplayProps)
           color="text.secondary"
           sx={{ mt: 1, pt: 1, borderTop: "1px solid currentColor" }}
         >
-          Check browser console for details. Model may not be loading from /models/Chair_v001.glb
+          Check browser console for details. Model may not be loading from /models/Chair.glb
         </Typography>
       </Box>
     )
