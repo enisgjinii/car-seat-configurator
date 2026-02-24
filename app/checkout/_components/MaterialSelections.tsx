@@ -16,7 +16,7 @@ import { formatMaterialName } from "./types"
 
 interface MaterialSelectionsProps {
   partColors: Record<string, string>
-  appliedMaterials?: Record<string, { id: string; price: number } | null>
+  appliedMaterials?: Record<string, { id: string; price: number } | null> | null
   seatPreviewImages?: string[]
 }
 
@@ -263,73 +263,73 @@ export function MaterialSelections({
                 />
               </Box>
 
-              <Typography
-                sx={{
-                  fontSize: { xs: "1rem", sm: "1.02rem" },
-                  color: "#333",
-                  fontWeight: 700,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  mt: 0.1,
-                }}
-              >
-                {materialName}
-              </Typography>
-
               <Box
-                sx={{ display: "flex", alignItems: "center", gap: 0.45, flexWrap: "wrap", mt: 0.2 }}
+                sx={{ display: "flex", flexDirection: "column", gap: 0.4, flex: 1, minWidth: 0 }}
               >
-                <Chip
-                  label={materialCode}
-                  size="small"
+                <Typography
                   sx={{
-                    height: 21,
-                    fontSize: "0.64rem",
-                    bgcolor: "#efede8",
-                    color: "#666",
-                    borderRadius: "6px",
+                    fontSize: { xs: "0.9rem", sm: "0.95rem" },
+                    color: "#333",
+                    fontWeight: 700,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
                   }}
-                />
-                <Chip
-                  label={isTexture ? "Texture" : "Color"}
-                  size="small"
-                  sx={{
-                    height: 21,
-                    fontSize: "0.64rem",
-                    bgcolor: "#efede8",
-                    color: "#666",
-                    borderRadius: "6px",
-                  }}
-                />
-                {materialPrice > 0 && (
+                >
+                  {materialName}
+                </Typography>
+
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.45, flexWrap: "wrap" }}>
                   <Chip
-                    label={`+${materialPrice}$`}
+                    label={materialCode}
                     size="small"
                     sx={{
                       height: 21,
                       fontSize: "0.64rem",
-                      bgcolor: "#fff1f1",
-                      color: "#c62828",
+                      bgcolor: "#efede8",
+                      color: "#666",
                       borderRadius: "6px",
                     }}
                   />
-                )}
-              </Box>
+                  <Chip
+                    label={isTexture ? "Texture" : "Color"}
+                    size="small"
+                    sx={{
+                      height: 21,
+                      fontSize: "0.64rem",
+                      bgcolor: "#efede8",
+                      color: "#666",
+                      borderRadius: "6px",
+                    }}
+                  />
+                  {materialPrice > 0 && (
+                    <Chip
+                      label={`+${materialPrice}$`}
+                      size="small"
+                      sx={{
+                        height: 21,
+                        fontSize: "0.64rem",
+                        bgcolor: "#fff1f1",
+                        color: "#c62828",
+                        borderRadius: "6px",
+                      }}
+                    />
+                  )}
+                </Box>
 
-              <Typography
-                sx={{
-                  fontSize: "0.74rem",
-                  color: "#8f8f8f",
-                  lineHeight: 1.25,
-                  mt: 0.2,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {valueLabel}
-              </Typography>
+                <Typography
+                  sx={{
+                    fontSize: "0.72rem",
+                    color: "#8f8f8f",
+                    lineHeight: 1.25,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {valueLabel}
+                </Typography>
+              </Box>
             </Box>
           </Box>
         )

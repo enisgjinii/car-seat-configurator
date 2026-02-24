@@ -10,7 +10,7 @@ export interface ItemDetails {
   seatSelection: string
   totalPrice: number
   seatPreviewImages: string[]
-  appliedMaterials?: Record<string, { id: string; price: number } | null>
+  appliedMaterials?: Record<string, { id: string; price: number } | null> | null
 }
 
 export const seatSelectionLabels: Record<string, string> = {

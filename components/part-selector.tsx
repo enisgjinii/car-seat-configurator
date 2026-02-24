@@ -18,9 +18,13 @@ import {
   useTheme,
 } from "@mui/material"
 import { useRouter } from "next/navigation"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
-import type { HeadrestDecalSettings, IndividualSeat } from "../hooks/use-seat-configurator"
+import type {
+  AppliedMaterials,
+  HeadrestDecalSettings,
+  IndividualSeat,
+} from "../hooks/use-seat-configurator"
 // cspell:disable-next-line
 import { AICustomizer } from "./part-selector/ai-customizer"
 import { CopyDialog } from "./part-selector/copy-dialog"
@@ -52,6 +56,8 @@ interface PartSelectorProps {
   onCaptureScreenshots?: () => Promise<string[]>
   headrestDecalSettings?: HeadrestDecalSettings
   onHeadrestDecalSettingsChange?: (settings: HeadrestDecalSettings) => void
+  appliedMaterials?: AppliedMaterials
+  onAppliedMaterialsChange?: (materials: AppliedMaterials) => void
 }
 
 // Seat part configuration with icons
@@ -63,13 +69,6 @@ const seatParts: { id: SeatPart; label: string; icon: React.ReactNode; designLab
 ]
 
 type SidebarTab = "material" | "customise"
-
-type AppliedMaterials = {
-  center: { id: string; price: number } | null
-  side: { id: string; price: number } | null
-  thread: { id: string; price: number } | null
-  head: { id: string; price: number } | null
-}
 
 export function PartSelector({
   activePart,
@@ -86,6 +85,8 @@ export function PartSelector({
   onCaptureScreenshots,
   headrestDecalSettings = { offsetX: 0, offsetY: 0, scale: 1 },
   onHeadrestDecalSettingsChange,
+  appliedMaterials: appliedMaterialsProp,
+  onAppliedMaterialsChange,
 }: PartSelectorProps) {
   const theme = useTheme()
   const router = useRouter()
@@ -96,13 +97,20 @@ export function PartSelector({
   // Track selected design for the 2-step material selection
   const [selectedDesignId, setSelectedDesignId] = useState<string | null>(null)
 
-  // Track applied materials to prevent price inflation
-  const [appliedMaterials, setAppliedMaterials] = useState<AppliedMaterials>({
+  // Reset selectedDesignId when activePart changes
+  useEffect(() => {
+    setSelectedDesignId(null)
+  }, [activePart])
+
+  // Track applied materials - use prop if provided, otherwise local state
+  const [localAppliedMaterials, setLocalAppliedMaterials] = useState<AppliedMaterials>({
     center: null,
     side: null,
     thread: null,
     head: null,
   })
+  const appliedMaterials = appliedMaterialsProp ?? localAppliedMaterials
+  const setAppliedMaterials = onAppliedMaterialsChange ?? setLocalAppliedMaterials
 
   // AI Customisation State
   const [hasGeneratedAI, setHasGeneratedAI] = useState(false)
@@ -257,68 +265,6 @@ export function PartSelector({
         bgcolor: "background.paper",
       }}
     >
-      {/* ALWAYS SHOW Top Parts Tabs for Desktop and Mobile */}
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "space-between",
-          px: 2,
-          py: 2,
-          borderBottom: "1px solid",
-          borderColor: "divider",
-          bgcolor: "background.paper",
-          gap: 1,
-        }}
-      >
-        {seatParts
-          .filter((p) => !isMobile || p.id !== "head")
-          .map((part) => (
-            <Box
-              key={part.id}
-              onClick={() => {
-                setActivePart(part.id)
-                setActiveTab("material")
-                setSelectedDesignId(null) // Reset on part change
-              }}
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                flex: 1,
-                gap: 0.5,
-                cursor: "pointer",
-                color: activePart === part.id ? "text.primary" : "text.secondary",
-                opacity: activePart === part.id ? 1 : 0.6,
-                transition: "all 0.2s",
-              }}
-            >
-              {/* Minimal icon representation */}
-              <Box
-                sx={{
-                  width: 48,
-                  height: 48,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {part.icon}
-              </Box>
-              <Typography
-                variant="caption"
-                sx={{
-                  fontSize: { xs: 10, sm: 12 },
-                  fontWeight: activePart === part.id ? 600 : 400,
-                  textAlign: "center",
-                  lineHeight: 1.1,
-                }}
-              >
-                {part.label}
-              </Typography>
-            </Box>
-          ))}
-      </Box>
-
       {/* "Please select the material..." Text */}
       <Box sx={{ bgcolor: "#f5f5f5", px: 2, py: 1.5, textAlign: "center" }}>
         <Typography

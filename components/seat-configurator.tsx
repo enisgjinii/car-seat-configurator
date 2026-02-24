@@ -39,6 +39,7 @@ export default function SeatConfigurator() {
     designTab,
     partColors,
     headrestDecalSettings,
+    appliedMaterials,
     // basePrice, // Removed unused
     totalPrice,
     isMember,
@@ -56,6 +57,7 @@ export default function SeatConfigurator() {
     setShowBrandSidebar,
     setShowPartSelector,
     setHeadrestDecalSettings,
+    setAppliedMaterials,
     // setSeatSelection, // Removed unused
     setIndividualSeat,
 
@@ -89,7 +91,7 @@ export default function SeatConfigurator() {
       partColors,
       totalPrice,
       seatPreviewImages: screenshots,
-      appliedMaterials: null, // If tracking exact materials, pass here
+      appliedMaterials,
     }
 
     // 3. Save to storage & Navigate
@@ -223,7 +225,7 @@ export default function SeatConfigurator() {
               sx={{
                 display: { xs: "none", md: "block" },
                 position: "absolute",
-                top: "30%", // Moved up from 50%
+                top: "30%",
                 transform: "translateY(-50%)",
                 zIndex: 10,
                 right: showPartSelector ? partSelectorWidth + 30 : 30,
@@ -282,6 +284,8 @@ export default function SeatConfigurator() {
           isMember={isMember}
           seatSelection={seatSelection}
           individualSeat={individualSeat}
+          appliedMaterials={appliedMaterials}
+          onAppliedMaterialsChange={setAppliedMaterials}
           // onClose removed
         />
       </Drawer>

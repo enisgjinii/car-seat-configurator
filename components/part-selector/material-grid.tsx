@@ -225,8 +225,8 @@ export const threadDesigns: MaterialDesign[] = [
     id: "threads",
     name: "THREAD COLORS",
     options: [
-      { id: "white", color: "#ffffff", name: "WHITE", code: "T 01", price: 0 },
-      { id: "black", color: "#1a1a1a", name: "BLACK", code: "T 02", price: 0 },
+      { id: "white", color: "#ffffff", name: "WHITE", code: "T 01", price: 10 },
+      { id: "black", color: "#1a1a1a", name: "BLACK", code: "T 02", price: 10 },
       { id: "red", color: "#ff0000", name: "RED", code: "T 03", price: 15 },
       { id: "lightblue", color: "#87ceeb", name: "LIGHT BLUE", code: "T 04", price: 15 },
       { id: "tan", color: "#d2b48c", name: "TAN", code: "T 05", price: 10 },
@@ -272,6 +272,10 @@ export function MaterialGrid({
 }: MaterialGridProps) {
   const isThreadSelected = activePart === "thread"
   const currentDesigns = isThreadSelected ? threadDesigns : seatDesigns
+  const defaultSeatMaterialPrice = 35
+
+  const getEffectivePrice = (price: number) =>
+    !isThreadSelected && price === 0 ? defaultSeatMaterialPrice : price
 
   // 1. If no design is selected, show the DESIGN LIST
   if (!selectedDesignId) {
@@ -280,7 +284,14 @@ export function MaterialGrid({
         {currentDesigns.map((design) => (
           <Box
             key={design.id}
-            onClick={() => onDesignSelect(design.id)}
+            onClick={() => {
+              onDesignSelect(design.id)
+
+              const firstOption = design.options[0]
+              if (!firstOption) return
+
+              onSelect(firstOption.id, firstOption.color, getEffectivePrice(firstOption.price))
+            }}
             sx={{
               bgcolor: "#ececec",
               borderRadius: 1,
@@ -330,11 +341,12 @@ export function MaterialGrid({
     >
       {selectedDesign.options.map((material) => {
         const isSelected = partColor === material.color
+        const effectivePrice = getEffectivePrice(material.price)
 
         return (
           <Box
             key={material.id}
-            onClick={() => onSelect(material.id, material.color, material.price)}
+            onClick={() => onSelect(material.id, material.color, effectivePrice)}
             sx={{
               cursor: "pointer",
               display: "flex",
@@ -416,7 +428,7 @@ export function MaterialGrid({
               {material.code}
             </Typography>
             {/* Price badge */}
-            {material.price > 0 && (
+            {effectivePrice > 0 && (
               <Typography
                 variant="caption"
                 sx={{
@@ -427,7 +439,7 @@ export function MaterialGrid({
                   fontWeight: 600,
                 }}
               >
-                +${material.price}
+                +${effectivePrice}
               </Typography>
             )}
           </Box>

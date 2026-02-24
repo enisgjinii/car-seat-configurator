@@ -17,6 +17,13 @@ export interface PartColors {
   head: string
 }
 
+export type AppliedMaterials = {
+  center: { id: string; price: number } | null
+  side: { id: string; price: number } | null
+  thread: { id: string; price: number } | null
+  head: { id: string; price: number } | null
+}
+
 export interface HeadrestDecalSettings {
   offsetX: number
   offsetY: number
@@ -50,6 +57,14 @@ export function useSeatConfigurator() {
     offsetX: 0,
     offsetY: 0,
     scale: 1,
+  })
+
+  // Applied materials tracking (shared with PartSelector)
+  const [appliedMaterials, setAppliedMaterials] = useState<AppliedMaterials>({
+    center: null,
+    side: null,
+    thread: null,
+    head: null,
   })
 
   // Pricing State
@@ -113,8 +128,17 @@ export function useSeatConfigurator() {
     return []
   }
 
+  // Seat count multiplier for material pricing
+  const seatCountMap: Record<SeatSelection, number> = {
+    driver_only: 1,
+    driver_passenger: 2,
+    full_5: 5,
+    full_7: 7,
+  }
+  const seatCount = seatCountMap[seatSelection] ?? 1
+
   // Effect-like computed values
-  const totalPrice = basePrice + materialPrice
+  const totalPrice = basePrice + materialPrice * seatCount
   const isSelectionComplete = !!(selectedBrand && selectedModel && selectedYear && selectedConfig)
   const sidebarWidth = isTablet ? 280 : 320
   const partSelectorWidth = isTablet ? 260 : 300
@@ -132,9 +156,11 @@ export function useSeatConfigurator() {
     designTab,
     partColors,
     headrestDecalSettings,
+    appliedMaterials,
     basePrice,
     materialPrice,
     totalPrice,
+    seatCount,
     isMember,
     showBrandSidebar,
     showPartSelector,
@@ -154,6 +180,7 @@ export function useSeatConfigurator() {
     setShowPartSelector,
     setPartColors,
     setHeadrestDecalSettings,
+    setAppliedMaterials,
 
     // Refs
     seatCanvasRef,

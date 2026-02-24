@@ -3,13 +3,55 @@
 import { Box, CircularProgress, Typography } from "@mui/material"
 import { Center, Html, OrbitControls, Stage, useGLTF } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
-import { Suspense, useEffect } from "react"
+import { Suspense, useEffect, useMemo } from "react"
 import * as THREE from "three"
 
 useGLTF.preload("/models/Chair.glb")
 
 interface PreviewSectionProps {
   partColors: Record<string, string>
+}
+
+type MeshTargetPart = "side" | "center" | "head" | "thread"
+
+function getMeshTargetPart(meshName: string): MeshTargetPart | null {
+  if (
+    meshName.includes("plysurface1") ||
+    meshName.includes("polysurface1") ||
+    meshName.includes("plysurface4") ||
+    meshName.includes("polysurface4")
+  ) {
+    return "side"
+  }
+
+  if (
+    meshName.includes("plysurface2") ||
+    meshName.includes("polysurface2") ||
+    meshName.includes("polysurface6") ||
+    meshName.includes("plysurface6")
+  ) {
+    return "center"
+  }
+
+  if (meshName.includes("plysurface3") || meshName.includes("polysurface3")) {
+    return "head"
+  }
+
+  if (meshName.includes("pejt_koka_v3") || meshName.includes("thread")) {
+    return "thread"
+  }
+
+  return null
+}
+
+function isTextureSource(value: string): boolean {
+  return (
+    value.startsWith("data:image") ||
+    value.startsWith("blob:") ||
+    value.startsWith("http://") ||
+    value.startsWith("https://") ||
+    value.startsWith("/")
+  )
 }
 
 function Loader() {
@@ -41,40 +83,74 @@ function Loader() {
 }
 
 function SeatModel({ partColors }: { partColors: Record<string, string> }) {
-  const gltf = useGLTF("/models/Chair.glb")
+  const { scene: loadedScene } = useGLTF("/models/Chair.glb") as any
+  const scene = useMemo(() => loadedScene.clone(true), [loadedScene])
 
   useEffect(() => {
-    gltf.scene.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        const mesh = child as THREE.Mesh
-        const mat = mesh.material as THREE.MeshStandardMaterial
-        const name = mesh.name.toLowerCase()
+    const textureLoader = new THREE.TextureLoader()
 
-        mat.map = null
-        mat.needsUpdate = true
+    scene.traverse((child: any) => {
+      if (!child.isMesh) return
 
-        if (name.includes("center") || name.includes("cushion") || name.includes("main")) {
-          mat.color.set(partColors.center ?? "#808080")
-        } else if (name.includes("side") || name.includes("bolster")) {
-          mat.color.set(partColors.side ?? "#808080")
-        } else if (name.includes("head") || name.includes("rest")) {
-          mat.color.set(partColors.head ?? "#808080")
-        } else if (
-          name.includes("thread") ||
-          name.includes("stitch") ||
-          name.includes("pejt_koka_v3")
-        ) {
-          mat.color.set(partColors.thread ?? "#808080")
+      const meshName = String(child.name || "").toLowerCase()
+      const targetPart = getMeshTargetPart(meshName)
+      if (!targetPart) return
+
+      // Ensure independent materials so we don't mutate shared references
+      if (!child.userData.__independentMaterials) {
+        if (Array.isArray(child.material)) {
+          child.material = child.material.map((m: any) => (m?.clone ? m.clone() : m))
+        } else if (child.material?.clone) {
+          child.material = child.material.clone()
+        }
+        child.userData.__independentMaterials = true
+      }
+
+      const materials = Array.isArray(child.material) ? child.material : [child.material]
+      const colorValue = partColors[targetPart] ?? "#808080"
+      const isTexture = isTextureSource(colorValue)
+
+      for (const mat of materials) {
+        if (!mat || !("color" in mat)) continue
+
+        if (isTexture) {
+          textureLoader.load(
+            colorValue,
+            (texture) => {
+              texture.flipY = true
+              texture.colorSpace = THREE.SRGBColorSpace
+              texture.wrapS = THREE.RepeatWrapping
+              texture.wrapT = THREE.RepeatWrapping
+              texture.repeat.set(10, 10)
+              texture.needsUpdate = true
+
+              mat.map = texture
+              mat.bumpMap = texture
+              mat.bumpScale = 0.05
+              mat.roughness = 0.85
+              mat.metalness = 0.1
+              mat.color.set("#ffffff")
+              mat.needsUpdate = true
+            },
+            undefined,
+            () => {
+              mat.map = null
+              mat.color.set("#bdbdbd")
+              mat.needsUpdate = true
+            }
+          )
         } else {
-          mat.color.set(partColors.center ?? "#808080")
+          mat.map = null
+          mat.color.set(colorValue)
+          mat.needsUpdate = true
         }
       }
     })
-  }, [gltf, partColors])
+  }, [scene, partColors])
 
   return (
     <Center>
-      <primitive object={gltf.scene} scale={1.38} position={[0, -0.1, 0]} />
+      <primitive object={scene} scale={1.38} position={[0, -0.1, 0]} />
     </Center>
   )
 }
