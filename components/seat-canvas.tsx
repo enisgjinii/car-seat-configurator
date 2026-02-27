@@ -67,6 +67,12 @@ function isTextureSource(value: string): boolean {
   )
 }
 
+function shouldUseHeadrestUvMapping(textureSource: string): boolean {
+  // Keep UV mapping for custom uploaded/generated headrest artwork only.
+  // Catalog material textures should stay tiled like other seat parts.
+  return textureSource.startsWith("data:image") || textureSource.startsWith("blob:")
+}
+
 function ensureIndependentMaterials(child: any): void {
   if (child.userData.__independentMaterials) return
 
@@ -251,7 +257,8 @@ function applyMeshAppearance(
   const materials = getMeshMaterials(child)
   const targetColor = partColors[targetPart]
   const isTexture = isTextureSource(targetColor)
-  const mappingMode: "tiled" | "uv" = targetPart === "head" ? "uv" : "tiled"
+  const mappingMode: "tiled" | "uv" =
+    targetPart === "head" && shouldUseHeadrestUvMapping(targetColor) ? "uv" : "tiled"
 
   for (const material of materials) {
     if (!material) continue
