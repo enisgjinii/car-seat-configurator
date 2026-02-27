@@ -6,7 +6,7 @@ import { Canvas } from "@react-three/fiber"
 import { Suspense, useEffect, useMemo } from "react"
 import * as THREE from "three"
 
-useGLTF.preload("/models/Chair.glb")
+import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
 
 interface PreviewSectionProps {
   partColors: Record<string, string>
@@ -82,8 +82,14 @@ function Loader() {
   )
 }
 
-function SeatModel({ partColors }: { partColors: Record<string, string> }) {
-  const { scene: loadedScene } = useGLTF("/models/Chair.glb") as any
+function SeatModel({
+  partColors,
+  modelUrl,
+}: {
+  partColors: Record<string, string>
+  modelUrl: string
+}) {
+  const { scene: loadedScene } = useGLTF(modelUrl) as any
   const scene = useMemo(() => loadedScene.clone(true), [loadedScene])
 
   useEffect(() => {
@@ -156,6 +162,8 @@ function SeatModel({ partColors }: { partColors: Record<string, string> }) {
 }
 
 export function PreviewSection({ partColors }: PreviewSectionProps) {
+  const { modelUrl } = useSecureModelUrl("chair")
+
   return (
     <Box
       sx={{
@@ -185,14 +193,16 @@ export function PreviewSection({ partColors }: PreviewSectionProps) {
         >
           <color attach="background" args={["#f0eeeb"]} />
           <Suspense fallback={<Loader />}>
-            <Stage
-              environment="studio"
-              intensity={0.72}
-              adjustCamera={false}
-              shadows={{ type: "contact", opacity: 0.4, blur: 1.5 }}
-            >
-              <SeatModel partColors={partColors} />
-            </Stage>
+            {modelUrl && (
+              <Stage
+                environment="studio"
+                intensity={0.72}
+                adjustCamera={false}
+                shadows={{ type: "contact", opacity: 0.4, blur: 1.5 }}
+              >
+                <SeatModel partColors={partColors} modelUrl={modelUrl} />
+              </Stage>
+            )}
           </Suspense>
           <OrbitControls
             makeDefault

@@ -6,17 +6,7 @@ import ChairIcon from "@mui/icons-material/Chair"
 import DoneIcon from "@mui/icons-material/Done"
 import ReplyIcon from "@mui/icons-material/Reply"
 import WeekendIcon from "@mui/icons-material/Weekend"
-import {
-  Alert,
-  Box,
-  IconButton,
-  Snackbar,
-  Tab,
-  Tabs,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material"
+import { Alert, Box, IconButton, Snackbar, Tab, Tabs, Typography } from "@mui/material"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
@@ -83,14 +73,10 @@ export function PartSelector({
   vehicleInfo,
   totalPrice = 0,
   onCaptureScreenshots,
-  headrestDecalSettings = { offsetX: 0, offsetY: 0, scale: 1 },
-  onHeadrestDecalSettingsChange,
   appliedMaterials: appliedMaterialsProp,
   onAppliedMaterialsChange,
 }: PartSelectorProps) {
-  const theme = useTheme()
   const router = useRouter()
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"))
 
   const [activeTab, setActiveTab] = useState<SidebarTab>("material")
 
@@ -346,15 +332,6 @@ export function PartSelector({
                 hasGenerated={hasGeneratedAI}
                 setHasGenerated={setHasGeneratedAI}
                 showMessage={(msg, severity) => setSnackbar({ open: true, message: msg, severity })}
-                decalSettings={headrestDecalSettings}
-                onDecalSettingsChange={onHeadrestDecalSettingsChange}
-                hasAppliedTexture={
-                  partColors.head.startsWith("data:image") ||
-                  partColors.head.startsWith("blob:") ||
-                  partColors.head.startsWith("http://") ||
-                  partColors.head.startsWith("https://") ||
-                  partColors.head.startsWith("/")
-                }
               />
             </Box>
           </Box>

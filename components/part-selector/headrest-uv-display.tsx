@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 
+import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
 import { extractHeadrestUVMap } from "@/lib/headrest-uv"
 
 interface HeadrestUVDisplayProps {
@@ -12,6 +13,7 @@ interface HeadrestUVDisplayProps {
 }
 
 export function HeadrestUVDisplay({ appliedTextureUrl }: HeadrestUVDisplayProps) {
+  const { modelUrl } = useSecureModelUrl("chair")
   const [uvMapImage, setUvMapImage] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -19,9 +21,11 @@ export function HeadrestUVDisplay({ appliedTextureUrl }: HeadrestUVDisplayProps)
 
   // Load GLTF model for UV extraction
   useEffect(() => {
+    if (!modelUrl) return
+
     const loader = new GLTFLoader()
     loader.load(
-      "/models/Chair.glb",
+      modelUrl,
       (gltf) => {
         console.log("[HeadrestUVDisplay] GLTF loaded successfully")
         setGltfData(gltf)
@@ -34,7 +38,7 @@ export function HeadrestUVDisplay({ appliedTextureUrl }: HeadrestUVDisplayProps)
         setLoading(false)
       }
     )
-  }, [])
+  }, [modelUrl])
 
   // Generate UV map whenever gltfData loads or applied texture changes
   useEffect(() => {
@@ -112,7 +116,7 @@ export function HeadrestUVDisplay({ appliedTextureUrl }: HeadrestUVDisplayProps)
           color="text.secondary"
           sx={{ mt: 1, pt: 1, borderTop: "1px solid currentColor" }}
         >
-          Check browser console for details. Model may not be loading from /models/Chair.glb
+          Check browser console for details. Model may not be loading from secure endpoint.
         </Typography>
       </Box>
     )

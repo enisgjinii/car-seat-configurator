@@ -1,22 +1,12 @@
 "use client"
 
-import { Decal, OrbitControls, Stage, useGLTF, useTexture } from "@react-three/drei"
-import { Canvas, createPortal, useFrame, useThree } from "@react-three/fiber"
-import {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
+import { OrbitControls, Stage, useGLTF } from "@react-three/drei"
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react"
 import * as THREE from "three"
 
 import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
-
-// Preload the model to avoid pop-in
-useGLTF.preload("/models/Chair.glb")
+import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
 
 interface SeatCanvasProps {
   activePart: string
@@ -55,7 +45,7 @@ function getMeshTargetPart(meshName: string): MeshTargetPart | null {
     return "center"
   }
 
-  // Headrest uses surface3 (patch) and surface5
+  // Headrest patch mesh
   if (meshName.includes("plysurface3") || meshName.includes("polysurface3")) {
     return "head"
   }
@@ -124,16 +114,17 @@ function triggerColorCrossfade(child: THREE.Mesh): void {
 }
 
 /**
- * Apply a tiled fabric texture to non-headrest parts (side, center).
+ * Apply a texture either as tiled fabric or as direct UV-mapped artwork.
  */
 function applyTextureMaterial(
   material: any,
   textureLoader: THREE.TextureLoader,
   textureSource: string,
-  maxAnisotropy: number
+  maxAnisotropy: number,
+  mappingMode: "tiled" | "uv" = "tiled"
 ): void {
   material.userData = material.userData || {}
-  const appearanceKey = `texture:${textureSource}`
+  const appearanceKey = `texture:${mappingMode}:${textureSource}`
   if (material.userData.appearanceKey === appearanceKey && material.map) {
     return
   }
@@ -150,21 +141,28 @@ function applyTextureMaterial(
     (texture) => {
       if (material.userData?.textureRequestId !== requestId) return
 
-      texture.flipY = true
+      const useUvMap = mappingMode === "uv"
+      texture.flipY = !useUvMap
       texture.colorSpace = THREE.SRGBColorSpace
       texture.anisotropy = maxAnisotropy
       texture.minFilter = THREE.LinearMipmapLinearFilter
       texture.magFilter = THREE.LinearFilter
-      texture.wrapS = THREE.RepeatWrapping
-      texture.wrapT = THREE.RepeatWrapping
-      texture.repeat.set(10, 10)
+      texture.wrapS = useUvMap ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping
+      texture.wrapT = useUvMap ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping
+      texture.repeat.set(1, 1)
+      texture.offset.set(0, 0)
+
+      if (!useUvMap) {
+        texture.repeat.set(10, 10)
+      }
+
       texture.needsUpdate = true
 
       material.map = texture
-      material.bumpMap = texture
-      material.bumpScale = 0.05
-      material.roughness = 0.85
-      material.metalness = 0.1
+      material.bumpMap = useUvMap ? null : texture
+      material.bumpScale = useUvMap ? 0 : 0.05
+      material.roughness = useUvMap ? 0.75 : 0.85
+      material.metalness = useUvMap ? 0.05 : 0.1
 
       const targetOpacity = material.userData.baseOpacity ?? material.opacity ?? 1
       const fromOpacity = Math.max(0.12, Math.min(0.28, targetOpacity * 0.28))
@@ -234,15 +232,14 @@ function applyColorMaterial(material: any, color: string): void {
 }
 
 /**
- * Apply appearance to all meshes EXCEPT polySurface3 headrest patch when a decal image is active.
- * polySurface3 keeps its base color and the decal is projected on top separately.
+ * Apply color/texture appearance to mapped meshes.
+ * Headrest textures use the mesh UV map directly (no projected decal).
  */
 function applyMeshAppearance(
   child: any,
   partColors: SeatCanvasProps["partColors"],
   textureLoader: THREE.TextureLoader,
-  maxAnisotropy: number,
-  hasHeadrestDecal: boolean
+  maxAnisotropy: number
 ): void {
   if (!child.isMesh || !child.material) return
 
@@ -250,139 +247,32 @@ function applyMeshAppearance(
   const targetPart = getMeshTargetPart(meshName)
   if (!targetPart) return
 
-  // Skip texture-mapping polySurface3 when a decal is active — the Decal handles it
-  const isPolySurface3 = meshName.includes("plysurface3") || meshName.includes("polysurface3")
-  if (isPolySurface3 && hasHeadrestDecal) {
-    // Just apply the base head color so the mesh stays visible
-    ensureIndependentMaterials(child)
-    for (const mat of getMeshMaterials(child)) {
-      if (!mat) continue
-      applyColorMaterial(mat, partColors.head.startsWith("#") ? partColors.head : "#f5f5f5")
-    }
-    return
-  }
-
   ensureIndependentMaterials(child)
   const materials = getMeshMaterials(child)
   const targetColor = partColors[targetPart]
   const isTexture = isTextureSource(targetColor)
+  const mappingMode: "tiled" | "uv" = targetPart === "head" ? "uv" : "tiled"
 
   for (const material of materials) {
     if (!material) continue
 
     if (isTexture) {
-      applyTextureMaterial(material, textureLoader, targetColor, maxAnisotropy)
+      applyTextureMaterial(material, textureLoader, targetColor, maxAnisotropy, mappingMode)
     } else {
       applyColorMaterial(material, targetColor)
     }
   }
 }
 
-// ─── Headrest Decal component ───────────────────────────────────────────
-// Projects the user's image onto polySurface3 as a real Three.js decal.
-// Uses createPortal to render inside the mesh's coordinate space, which ensures
-// correct positioning regardless of Stage / scene-graph transforms.
-function HeadrestDecal({
-  meshRef,
-  imageUrl,
-  settings,
-}: {
-  meshRef: React.MutableRefObject<THREE.Mesh>
-  imageUrl: string
-  settings: HeadrestDecalSettings
-}) {
-  const texture = useTexture(imageUrl)
-  const mesh = meshRef.current
-
-  // Configure texture for high quality
-  useEffect(() => {
-    if (!texture) return
-    texture.colorSpace = THREE.SRGBColorSpace
-    texture.minFilter = THREE.LinearMipmapLinearFilter
-    texture.magFilter = THREE.LinearFilter
-    texture.needsUpdate = true
-  }, [texture])
-
-  // Compute decal position in mesh-LOCAL geometry space.
-  // Because the Decal is portaled into the mesh, these coords are relative
-  // to the geometry's own bounding box — no world-space conversion needed.
-  const { position, orientation, size } = useMemo(() => {
-    if (!mesh)
-      return {
-        position: new THREE.Vector3(),
-        orientation: new THREE.Euler(),
-        size: new THREE.Vector3(1, 1, 1),
-      }
-
-    const geo = mesh.geometry
-    if (!geo.boundingBox) geo.computeBoundingBox()
-    const bb = geo.boundingBox!
-
-    const meshSize = new THREE.Vector3()
-    bb.getSize(meshSize)
-    const center = new THREE.Vector3()
-    bb.getCenter(center)
-
-    // User-controllable offsets (proportional to mesh dimensions)
-    center.x += settings.offsetX * meshSize.x
-    center.y += settings.offsetY * meshSize.y
-    // Sit just on the front surface
-    center.z = bb.max.z + 0.001
-
-    // Project along Z (outward from the headrest surface)
-    const euler = new THREE.Euler(0, 0, 0)
-
-    // Patch size relative to the smaller mesh dimension
-    const baseScale = Math.min(meshSize.x, meshSize.y) * 0.5
-    const s = baseScale * THREE.MathUtils.clamp(settings.scale, 0.5, 3)
-
-    // Shallow depth — thin projection wraps front surface only
-    const depth = meshSize.z * 0.5
-
-    return {
-      position: center,
-      orientation: euler,
-      size: new THREE.Vector3(s, s, depth),
-    }
-  }, [mesh, settings])
-
-  if (!texture || !mesh) return null
-
-  // Portal the <Decal> into the target mesh so it inherits the mesh's
-  // coordinate space.  drei's Decal then finds the mesh as its parent and
-  // DecalGeometry projects correctly regardless of Stage transforms.
-  return createPortal(
-    <Decal
-      position={position}
-      rotation={orientation}
-      scale={size}
-      map={texture}
-      depthTest
-      polygonOffsetFactor={-4}
-    >
-      <meshStandardMaterial
-        map={texture}
-        transparent
-        polygonOffset
-        polygonOffsetFactor={-4}
-        roughness={0.5}
-        metalness={0}
-        toneMapped={false}
-      />
-    </Decal>,
-    mesh
-  )
-}
-
 // ─── Main seat model ────────────────────────────────────────────────────
 function SeatModel({
   partColors,
-  headrestDecalSettings,
+  modelUrl,
 }: {
   partColors: SeatCanvasProps["partColors"]
-  headrestDecalSettings: HeadrestDecalSettings
+  modelUrl: string
 }) {
-  const { scene: loadedScene } = useGLTF("/models/Chair.glb") as any
+  const { scene: loadedScene } = useGLTF(modelUrl) as any
   const scene = useMemo(() => loadedScene.clone(true), [loadedScene])
   const { gl } = useThree()
   const modelRef = useRef<THREE.Group>(null)
@@ -392,13 +282,7 @@ function SeatModel({
     return Math.max(1, Math.min(16, max))
   }, [gl])
 
-  // Track polySurface3 mesh ref for the Decal
-  const headrestMeshRef = useRef<THREE.Mesh>(null!)
-  const [headrestMeshReady, setHeadrestMeshReady] = useState(false)
   const previousPartColorsRef = useRef(partColors)
-
-  // Determine if the head color is a decal image vs plain color
-  const headIsImage = isTextureSource(partColors.head)
 
   // ── Smooth color crossfade animation ──
   useFrame(() => {
@@ -477,21 +361,15 @@ function SeatModel({
 
     const previousPartColors = previousPartColorsRef.current
     const changedParts = new Set<MeshTargetPart>()
-    ;(Object.keys(partColors) as MeshTargetPart[]).forEach((part) => {
+    for (const part of Object.keys(partColors) as MeshTargetPart[]) {
       if (previousPartColors[part] !== partColors[part]) {
         changedParts.add(part)
       }
-    })
+    }
 
-    let found = false
     scene.traverse((child: any) => {
-      // Find polySurface3 for decal target
       if (child.isMesh) {
         const n = String(child.name || "").toLowerCase()
-        if (n.includes("plysurface3") || n.includes("polysurface3")) {
-          headrestMeshRef.current = child as THREE.Mesh
-          found = true
-        }
 
         const targetPart = getMeshTargetPart(n)
         if (targetPart && changedParts.has(targetPart)) {
@@ -500,23 +378,15 @@ function SeatModel({
         }
       }
 
-      applyMeshAppearance(child, partColors, textureLoader, maxAnisotropy, headIsImage)
+      applyMeshAppearance(child, partColors, textureLoader, maxAnisotropy)
     })
 
-    setHeadrestMeshReady(found)
     previousPartColorsRef.current = partColors
-  }, [scene, partColors, textureLoader, maxAnisotropy, headIsImage])
+  }, [scene, partColors, textureLoader, maxAnisotropy])
 
   return (
     <group>
       <primitive object={scene} ref={modelRef} />
-      {headrestMeshReady && headIsImage && (
-        <HeadrestDecal
-          meshRef={headrestMeshRef}
-          imageUrl={partColors.head}
-          settings={headrestDecalSettings}
-        />
-      )}
     </group>
   )
 }
@@ -612,8 +482,12 @@ function OrbitTargetOffset({ yOffset }: { yOffset?: number }) {
 }
 
 export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
-  ({ partColors, headrestDecalSettings, activePart, seatSelection }, ref) => {
+  (
+    { partColors, headrestDecalSettings: _headrestDecalSettings, activePart, seatSelection },
+    ref
+  ) => {
     const captureRef = useRef<(() => Promise<string[]>) | null>(null)
+    const { modelUrl } = useSecureModelUrl("chair")
 
     useImperativeHandle(ref, () => ({
       captureScreenshots: async () => {
@@ -634,9 +508,11 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
           style={{ position: "relative", zIndex: 0 }}
         >
           {/* Stage handles lighting and smooth camera animation */}
-          <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
-            <SeatModel partColors={partColors} headrestDecalSettings={headrestDecalSettings} />
-          </Stage>
+          {modelUrl && (
+            <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
+              <SeatModel partColors={partColors} modelUrl={modelUrl} />
+            </Stage>
+          )}
           <OrbitTargetOffset yOffset={3} />
           <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
         </Canvas>

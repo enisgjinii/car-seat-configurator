@@ -5,6 +5,8 @@ import { Center, Html, OrbitControls, Stage, useGLTF } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
 import { Suspense, useEffect, useRef } from "react"
 
+import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
+
 // import * as THREE from "three"
 import type { SeatPart } from "./seat-configurator"
 
@@ -44,10 +46,11 @@ function Loader() {
 
 interface ModelProps {
   partColors: SeatPreviewProps["partColors"]
+  modelUrl: string
 }
 
-function Model({ partColors }: ModelProps) {
-  const gltf = useGLTF("/models/Chair.glb")
+function Model({ partColors, modelUrl }: ModelProps) {
+  const gltf = useGLTF(modelUrl)
   // const textureLoader = useRef(new THREE.TextureLoader())
 
   useEffect(() => {
@@ -112,6 +115,7 @@ function Model({ partColors }: ModelProps) {
 
 export function SeatPreview({ partColors, activePart }: SeatPreviewProps) {
   const controlsRef = useRef<any>(null)
+  const { modelUrl } = useSecureModelUrl("chair")
 
   return (
     <Box
@@ -139,7 +143,7 @@ export function SeatPreview({ partColors, activePart }: SeatPreviewProps) {
       >
         <Suspense fallback={<Loader />}>
           <Stage environment="city" intensity={0.5} adjustCamera={false}>
-            <Model partColors={partColors} />
+            {modelUrl && <Model partColors={partColors} modelUrl={modelUrl} />}
           </Stage>
         </Suspense>
         <OrbitControls

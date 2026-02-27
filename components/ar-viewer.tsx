@@ -1,7 +1,5 @@
 "use client"
 
-/// <reference path="../types/model-viewer.d.ts" />
-
 import "@google/model-viewer"
 
 import QrCodeIcon from "@mui/icons-material/QrCode2"
@@ -20,6 +18,7 @@ import { useEffect, useRef, useState } from "react"
 import { QRCodeSVG } from "qrcode.react"
 
 import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
+import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
 
 import { SeatCanvas } from "./seat-canvas"
 
@@ -106,6 +105,7 @@ export function ARViewer({
 }: ARViewerProps) {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
+  const { modelUrl } = useSecureModelUrl("chair")
   const modelViewerRef = useRef<any>(null)
   const [isARSupported, setIsARSupported] = useState(false)
   const [showQR, setShowQR] = useState(false)
@@ -228,28 +228,28 @@ export function ARViewer({
             seatSelection="full_5"
           />
 
-          {/* @ts-expect-error - model-viewer is a custom element from @google/model-viewer */}
-          <model-viewer
-            ref={modelViewerRef}
-            src="/models/Chair.glb"
-            alt="Configured car seat"
-            ar
-            ar-modes="webxr scene-viewer quick-look"
-            camera-controls
-            touch-action="pan-y"
-            auto-rotate
-            shadow-intensity="1"
-            style={{
-              position: "absolute",
-              width: 1,
-              height: 1,
-              opacity: 0,
-              pointerEvents: "none",
-            }}
-          >
-            <div slot="progress-bar" style={{ display: "none" }} />
-            {/* @ts-expect-error - model-viewer is a custom element from @google/model-viewer */}
-          </model-viewer>
+          {modelUrl && (
+            <model-viewer
+              ref={modelViewerRef}
+              src={modelUrl}
+              alt="Configured car seat"
+              ar
+              ar-modes="webxr scene-viewer quick-look"
+              camera-controls
+              touch-action="pan-y"
+              auto-rotate
+              shadow-intensity="1"
+              style={{
+                position: "absolute",
+                width: 1,
+                height: 1,
+                opacity: 0,
+                pointerEvents: "none",
+              }}
+            >
+              <div slot="progress-bar" style={{ display: "none" }} />
+            </model-viewer>
+          )}
         </Box>
 
         {/* AR Controls */}

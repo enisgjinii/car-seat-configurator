@@ -11,6 +11,7 @@ import {
   seatDesigns,
   threadDesigns,
 } from "@/components/part-selector/material-grid"
+import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
 
 import { formatMaterialName } from "./types"
 
@@ -28,8 +29,6 @@ const PARTS = [
 ] as const
 
 type PartId = (typeof PARTS)[number]["id"]
-
-useGLTF.preload("/models/Chair.glb")
 
 function isTextureSource(value?: string): boolean {
   if (!value) return false
@@ -78,8 +77,16 @@ function matchesPartMesh(partId: PartId, meshName: string): boolean {
   )
 }
 
-function MeshPartPreview({ partId, value }: { partId: PartId; value?: string }) {
-  const { scene: loadedScene } = useGLTF("/models/Chair.glb") as any
+function MeshPartPreview({
+  partId,
+  value,
+  modelUrl,
+}: {
+  partId: PartId
+  value?: string
+  modelUrl: string
+}) {
+  const { scene: loadedScene } = useGLTF(modelUrl) as any
   const scene = useMemo(() => loadedScene.clone(true), [loadedScene])
   const previewConfig: Record<
     PartId,
@@ -158,6 +165,8 @@ export function MaterialSelections({
   appliedMaterials,
   seatPreviewImages,
 }: MaterialSelectionsProps) {
+  const { modelUrl } = useSecureModelUrl("chair")
+
   const findById = (id: string, isThread: boolean) => {
     const designs = isThread ? threadDesigns : seatDesigns
     for (const design of designs) {
@@ -243,7 +252,9 @@ export function MaterialSelections({
                   flexShrink: 0,
                 }}
               >
-                <MeshPartPreview partId={part.id} value={colorCode} />
+                {modelUrl ? (
+                  <MeshPartPreview partId={part.id} value={colorCode} modelUrl={modelUrl} />
+                ) : null}
 
                 <Box
                   sx={{

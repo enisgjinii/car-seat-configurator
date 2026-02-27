@@ -1,7 +1,5 @@
 "use client"
 
-/// <reference path="../types/model-viewer.d.ts" />
-
 import "@google/model-viewer"
 
 import ArrowBackIcon from "@mui/icons-material/ArrowBack"
@@ -10,6 +8,7 @@ import { Box, Button, Container, IconButton, Paper, Typography } from "@mui/mate
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
+import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
 import { SeatCanvas } from "./seat-canvas"
 
 interface PartColors {
@@ -81,6 +80,7 @@ const hexToRgba = (hex: string): [number, number, number, number] => {
 export function ARPageViewer() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { modelUrl } = useSecureModelUrl("chair")
   const modelViewerRef = useRef<any>(null)
 
   // Parse configuration from URL
@@ -220,28 +220,28 @@ export function ARPageViewer() {
           seatSelection="full_5"
         />
 
-        {/* @ts-expect-error - model-viewer is a custom element from @google/model-viewer */}
-        <model-viewer
-          ref={modelViewerRef}
-          src="/models/Chair.glb"
-          alt="Configured car seat"
-          ar
-          ar-modes="webxr scene-viewer quick-look"
-          camera-controls
-          touch-action="pan-y"
-          auto-rotate
-          shadow-intensity="1"
-          style={{
-            position: "absolute",
-            width: 1,
-            height: 1,
-            opacity: 0,
-            pointerEvents: "none",
-          }}
-        >
-          <div slot="progress-bar" style={{ display: "none" }} />
-          {/* @ts-expect-error - model-viewer is a custom element from @google/model-viewer */}
-        </model-viewer>
+        {modelUrl && (
+          <model-viewer
+            ref={modelViewerRef}
+            src={modelUrl}
+            alt="Configured car seat"
+            ar
+            ar-modes="webxr scene-viewer quick-look"
+            camera-controls
+            touch-action="pan-y"
+            auto-rotate
+            shadow-intensity="1"
+            style={{
+              position: "absolute",
+              width: 1,
+              height: 1,
+              opacity: 0,
+              pointerEvents: "none",
+            }}
+          >
+            <div slot="progress-bar" style={{ display: "none" }} />
+          </model-viewer>
+        )}
       </Box>
 
       {/* AR Button */}

@@ -9,6 +9,8 @@ import { Autocomplete, Box, Button, CircularProgress, TextField, Typography } fr
 import { motion } from "framer-motion"
 import { Suspense, useEffect, useState } from "react"
 
+import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
+
 import type { Step } from "./seat-configurator"
 
 // ... imports
@@ -205,7 +207,12 @@ const SEAT_PRICES: Record<string, number> = {
   third_row: 300,
 }
 
-useGLTF.preload("/models/Chair.glb")
+const fallbackLabel: Record<SeatSelection, string> = {
+  driver_only: "1 seat",
+  driver_passenger: "2 seats",
+  full_5: "5 seats",
+  full_7: "7 seats",
+}
 
 function SeatOptionPreview({
   isSelected,
@@ -214,7 +221,51 @@ function SeatOptionPreview({
   isSelected: boolean
   optionId: SeatSelection
 }) {
-  const { scene } = useGLTF("/models/Chair.glb") as any
+  const { modelUrl } = useSecureModelUrl("chair")
+
+  if (!modelUrl) {
+    return (
+      <Box
+        sx={{
+          width: 88,
+          height: 72,
+          borderRadius: 2,
+          overflow: "hidden",
+          bgcolor: isSelected ? "grey.800" : "grey.100",
+          border: "1px solid",
+          borderColor: isSelected ? "primary.contrastText" : "divider",
+          boxShadow: isSelected
+            ? "inset 0 0 0 1px rgba(255,255,255,0.25)"
+            : "inset 0 0 0 1px rgba(255,255,255,0.3)",
+          pointerEvents: "none",
+          position: "relative",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <CircularProgress
+          size={18}
+          thickness={5}
+          sx={{ color: isSelected ? "white" : "grey.500" }}
+        />
+      </Box>
+    )
+  }
+
+  return <SeatOptionPreviewLoaded isSelected={isSelected} optionId={optionId} modelUrl={modelUrl} />
+}
+
+function SeatOptionPreviewLoaded({
+  isSelected,
+  optionId,
+  modelUrl,
+}: {
+  isSelected: boolean
+  optionId: SeatSelection
+  modelUrl: string
+}) {
+  const { scene } = useGLTF(modelUrl) as any
 
   const previewConfig: Record<
     SeatSelection,
@@ -264,13 +315,6 @@ function SeatOptionPreview({
   }
 
   const config = previewConfig[optionId]
-
-  const fallbackLabel: Record<SeatSelection, string> = {
-    driver_only: "1 seat",
-    driver_passenger: "2 seats",
-    full_5: "5 seats",
-    full_7: "7 seats",
-  }
 
   return (
     <Box

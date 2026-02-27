@@ -12,16 +12,13 @@ import {
   Card,
   CircularProgress,
   IconButton,
-  Slider,
   Skeleton,
   TextField,
   Typography,
   useMediaQuery,
   useTheme,
 } from "@mui/material"
-import { useEffect, useState } from "react"
-
-import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
+import { useState } from "react"
 
 import { GalleryModal } from "../gallery-modal"
 
@@ -31,9 +28,6 @@ interface AICustomizerProps {
   hasGenerated: boolean
   setHasGenerated: (val: boolean) => void
   showMessage: (msg: string, severity: "success" | "info" | "warning") => void
-  decalSettings: HeadrestDecalSettings
-  onDecalSettingsChange?: (settings: HeadrestDecalSettings) => void
-  hasAppliedTexture?: boolean
 }
 
 type UploadMode = "upload" | "gallery" | "ai"
@@ -44,9 +38,6 @@ export function AICustomizer({
   hasGenerated,
   setHasGenerated,
   showMessage,
-  decalSettings,
-  onDecalSettingsChange,
-  hasAppliedTexture = false,
 }: AICustomizerProps) {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
@@ -126,6 +117,9 @@ export function AICustomizer({
         </Typography>
         <Typography variant="caption" color="text.secondary">
           Customize the embroidered patch area on your headrest
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25 }}>
+          Applied using UV mapping on the headrest mesh
         </Typography>
       </Box>
 
@@ -451,67 +445,6 @@ export function AICustomizer({
           setGalleryOpen(false)
         }}
       />
-
-      {hasAppliedTexture && onDecalSettingsChange && (
-        <Box
-          sx={{
-            mt: 1,
-            p: 1.5,
-            border: "1px solid",
-            borderColor: "divider",
-            borderRadius: 2,
-            display: "flex",
-            flexDirection: "column",
-            gap: 1,
-          }}
-        >
-          <Typography variant="caption" color="text.secondary" fontWeight={600}>
-            MOVE PATCH ON HEADREST
-          </Typography>
-
-          <Typography variant="caption" color="text.secondary">
-            Horizontal
-          </Typography>
-          <Slider
-            size="small"
-            min={-0.4}
-            max={0.4}
-            step={0.01}
-            value={decalSettings.offsetX}
-            onChange={(_, value) =>
-              onDecalSettingsChange({ ...decalSettings, offsetX: value as number })
-            }
-          />
-
-          <Typography variant="caption" color="text.secondary">
-            Vertical
-          </Typography>
-          <Slider
-            size="small"
-            min={-0.4}
-            max={0.4}
-            step={0.01}
-            value={decalSettings.offsetY}
-            onChange={(_, value) =>
-              onDecalSettingsChange({ ...decalSettings, offsetY: value as number })
-            }
-          />
-
-          <Typography variant="caption" color="text.secondary">
-            Size
-          </Typography>
-          <Slider
-            size="small"
-            min={1}
-            max={2.5}
-            step={0.05}
-            value={decalSettings.scale}
-            onChange={(_, value) =>
-              onDecalSettingsChange({ ...decalSettings, scale: value as number })
-            }
-          />
-        </Box>
-      )}
     </Box>
   )
 }
