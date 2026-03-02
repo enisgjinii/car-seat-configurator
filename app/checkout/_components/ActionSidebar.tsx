@@ -2,13 +2,53 @@
 
 import { Box, Button, Typography } from "@mui/material"
 import { useRouter } from "next/navigation"
+import { useCallback } from "react"
 
 interface ActionSidebarProps {
   totalPrice: number
+  onPlaceOrder?: () => void
+  onSave?: () => void
+  onStartNewDesign?: () => void
 }
 
-export function ActionSidebar({ totalPrice }: ActionSidebarProps) {
+export function ActionSidebar({
+  totalPrice,
+  onPlaceOrder,
+  onSave,
+  onStartNewDesign,
+}: ActionSidebarProps) {
   const router = useRouter()
+  const handlePlaceOrder = useCallback(() => {
+    if (onPlaceOrder) {
+      onPlaceOrder()
+      return
+    }
+
+    const opened = globalThis.open("https://myseat.com/checkout", "_blank", "noopener,noreferrer")
+    if (!opened) {
+      globalThis.location.assign("https://myseat.com/checkout")
+    }
+  }, [onPlaceOrder])
+
+  const handleSave = useCallback(async () => {
+    if (onSave) {
+      onSave()
+      return
+    }
+
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(globalThis.location.href)
+    }
+  }, [onSave])
+
+  const handleStartNewDesign = useCallback(() => {
+    if (onStartNewDesign) {
+      onStartNewDesign()
+      return
+    }
+
+    router.push("/")
+  }, [onStartNewDesign, router])
 
   return (
     <Box sx={{ px: { xs: 3, md: 4 }, py: 3 }}>
@@ -67,7 +107,7 @@ export function ActionSidebar({ totalPrice }: ActionSidebarProps) {
       {/* CTA */}
       <Button
         fullWidth
-        onClick={() => {}}
+        onClick={handlePlaceOrder}
         sx={{
           bgcolor: "#1a1a1a",
           color: "#fff",
@@ -88,7 +128,7 @@ export function ActionSidebar({ totalPrice }: ActionSidebarProps) {
       <Box sx={{ display: "flex", gap: 1.5 }}>
         <Button
           fullWidth
-          onClick={() => {}}
+          onClick={handleSave}
           sx={{
             border: "1px solid #e8e7e3",
             color: "#999",
@@ -105,7 +145,7 @@ export function ActionSidebar({ totalPrice }: ActionSidebarProps) {
         </Button>
         <Button
           fullWidth
-          onClick={() => router.push("/")}
+          onClick={handleStartNewDesign}
           sx={{
             border: "1px solid #e8e7e3",
             color: "#999",

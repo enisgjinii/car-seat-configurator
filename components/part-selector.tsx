@@ -10,6 +10,8 @@ import { Alert, Box, IconButton, Snackbar, Tab, Tabs, Typography } from "@mui/ma
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 
+import { createCheckoutData, writeCheckoutDataToSessionStorage } from "@/lib/checkout-data"
+
 import type {
   AppliedMaterials,
   HeadrestDecalSettings,
@@ -85,6 +87,7 @@ export function PartSelector({
 
   // Reset selectedDesignId when activePart changes
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedDesignId(null)
   }, [activePart])
 
@@ -205,19 +208,17 @@ export function PartSelector({
       })
     } else {
       try {
-        if (onCaptureScreenshots) {
-          const screenshots = await onCaptureScreenshots()
-          const checkoutData = {
-            vehicleInfo,
-            partColors,
-            seatSelection,
-            totalPrice,
-            seatPreviewImages: screenshots,
-            appliedMaterials,
-          }
-          sessionStorage.setItem("checkoutData", JSON.stringify(checkoutData))
-          router.push("/checkout")
-        }
+        const screenshots = onCaptureScreenshots ? await onCaptureScreenshots() : []
+        const checkoutData = createCheckoutData({
+          vehicleInfo: vehicleInfo ?? { brand: "Unknown", model: "Unknown", year: "Unknown" },
+          partColors,
+          seatSelection,
+          totalPrice,
+          seatPreviewImages: screenshots,
+          appliedMaterials,
+        })
+        writeCheckoutDataToSessionStorage(checkoutData)
+        router.push("/checkout")
       } catch (error) {
         console.error("Error capturing screenshots:", error)
       }
@@ -317,8 +318,9 @@ export function PartSelector({
             }}
           >
             {/* cspell:disable-next-line */}
-            {/* AI Customizer scrollable content */}
+            {/* AI customization content */}
             <Box sx={{ flex: 1, overflow: "auto" }}>
+              {/* cspell:disable-next-line */}
               <AICustomizer
                 onApply={(url) => {
                   onColorChange("head", url)

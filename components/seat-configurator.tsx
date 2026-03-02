@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
+import { createCheckoutData, writeCheckoutDataToSessionStorage } from "../lib/checkout-data"
 import { BrandSidebar } from "./brand-sidebar"
 import { PartSelector } from "./part-selector"
 import { SeatCanvas } from "./seat-canvas"
@@ -81,7 +82,7 @@ export default function SeatConfigurator() {
     const screenshots = await handleCaptureScreenshots()
 
     // 2. Prepare checkout payload
-    const checkoutData = {
+    const checkoutData = createCheckoutData({
       vehicleInfo: {
         brand: selectedBrand || "Unknown",
         model: selectedModel || "Unknown",
@@ -92,10 +93,10 @@ export default function SeatConfigurator() {
       totalPrice,
       seatPreviewImages: screenshots,
       appliedMaterials,
-    }
+    })
 
     // 3. Save to storage & Navigate
-    sessionStorage.setItem("checkoutData", JSON.stringify(checkoutData))
+    writeCheckoutDataToSessionStorage(checkoutData)
     router.push("/checkout")
   }
 
@@ -295,6 +296,12 @@ export default function SeatConfigurator() {
           isMember={isMember}
           seatSelection={seatSelection}
           individualSeat={individualSeat}
+          vehicleInfo={{
+            brand: selectedBrand || "Unknown",
+            model: selectedModel || "Unknown",
+            year: selectedYear || "Unknown",
+          }}
+          onCaptureScreenshots={handleCaptureScreenshots}
           appliedMaterials={appliedMaterials}
           onAppliedMaterialsChange={setAppliedMaterials}
           // onClose removed

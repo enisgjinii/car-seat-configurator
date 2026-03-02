@@ -1,8 +1,19 @@
 "use client"
 
-import { Box, Button, CircularProgress, Typography } from "@mui/material"
-import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { Alert, Box, Button, CircularProgress, Snackbar, Typography } from "@mui/material"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useCallback, useEffect, useState } from "react"
+
+import {
+  CHECKOUT_SHARE_QUERY_PARAM,
+  clearCheckoutDataFromSessionStorage,
+  decodeCheckoutDataFromShare,
+  encodeCheckoutDataForShare,
+  getCheckoutShareUrl,
+  readCheckoutDataFromSessionStorage,
+  saveCheckoutDesignToLocalStorage,
+  writeCheckoutDataToSessionStorage,
+} from "@/lib/checkout-data"
 
 import { CheckoutHeader } from "./_components/CheckoutHeader"
 import { MaterialSelections } from "./_components/MaterialSelections"
@@ -14,25 +25,104 @@ const BG = "#f9f8f6"
 
 export default function CheckoutPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [data, setData] = useState<ItemDetails | null>(null)
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean
+    severity: "success" | "info" | "error"
+    message: string
+  }>({ open: false, severity: "info", message: "" })
 
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    const stored = sessionStorage.getItem("checkoutData")
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored)
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setData(parsed)
-      } catch {
-        setError("Invalid checkout data found.")
+    const sharedConfig = searchParams.get(CHECKOUT_SHARE_QUERY_PARAM)
+
+    if (sharedConfig) {
+      const sharedData = decodeCheckoutDataFromShare(sharedConfig)
+      if (sharedData) {
+        setData(sharedData)
+        setError(null)
+        writeCheckoutDataToSessionStorage(sharedData)
+      } else {
+        setError("The shared design link is invalid or no longer available.")
       }
     } else {
-      setError("No configuration found. Please start over.")
+      const storedData = readCheckoutDataFromSessionStorage()
+      if (storedData) {
+        setData(storedData)
+        setError(null)
+      } else {
+        setError("No configuration found. Please start over.")
+      }
     }
+
     setLoading(false)
-  }, [])
+  }, [searchParams])
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  const handleStartNewDesign = useCallback(() => {
+    clearCheckoutDataFromSessionStorage()
+    router.push("/")
+  }, [router])
+
+  const handleSaveAndShare = useCallback(async () => {
+    if (!data) return
+
+    saveCheckoutDesignToLocalStorage(data)
+    const shareUrl = getCheckoutShareUrl(data)
+
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({
+          title: "MySeat Custom Design",
+          text: "Check out my custom seat setup.",
+          url: shareUrl,
+        })
+        setSnackbar({
+          open: true,
+          severity: "success",
+          message: "Design saved and shared successfully.",
+        })
+        return
+      }
+
+      await navigator.clipboard.writeText(shareUrl)
+      setSnackbar({
+        open: true,
+        severity: "success",
+        message: "Design saved and share link copied to clipboard.",
+      })
+    } catch (error_) {
+      if (error_ instanceof DOMException && error_.name === "AbortError") {
+        setSnackbar({
+          open: true,
+          severity: "info",
+          message: "Sharing canceled.",
+        })
+        return
+      }
+
+      setSnackbar({
+        open: true,
+        severity: "error",
+        message: "Could not share this design. Please try again.",
+      })
+    }
+  }, [data])
+
+  const handleBuyNow = useCallback(() => {
+    if (!data) return
+
+    const checkoutUrl = new URL("https://myseat.com/checkout")
+    checkoutUrl.searchParams.set(CHECKOUT_SHARE_QUERY_PARAM, encodeCheckoutDataForShare(data))
+
+    const opened = globalThis.open(checkoutUrl.toString(), "_blank", "noopener,noreferrer")
+    if (!opened) {
+      globalThis.location.assign(checkoutUrl.toString())
+    }
+  }, [data])
 
   if (loading) {
     return (
@@ -91,7 +181,7 @@ export default function CheckoutPage() {
           Return to the configurator and create your seat setup again.
         </Typography>
         <Button
-          onClick={() => router.push("/")}
+          onClick={handleStartNewDesign}
           sx={{
             mt: 1,
             px: 4,
@@ -298,7 +388,7 @@ export default function CheckoutPage() {
           {/* Action Buttons */}
           <Button
             fullWidth
-            onClick={() => router.push("/")}
+            onClick={handleStartNewDesign}
             sx={{
               bgcolor: "white",
               color: "#1a1a1a",
@@ -317,7 +407,7 @@ export default function CheckoutPage() {
 
           <Button
             fullWidth
-            onClick={() => {}}
+            onClick={handleSaveAndShare}
             sx={{
               bgcolor: "white",
               color: "#1a1a1a",
@@ -368,7 +458,7 @@ export default function CheckoutPage() {
 
             <Button
               fullWidth
-              onClick={() => {}}
+              onClick={handleBuyNow}
               sx={{
                 bgcolor: "#1a1a1a",
                 color: "#fff",
@@ -409,6 +499,21 @@ export default function CheckoutPage() {
           </Box>
         </Box>
       </Box>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Alert
+          severity={snackbar.severity}
+          sx={{ width: "100%" }}
+          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   )
 }

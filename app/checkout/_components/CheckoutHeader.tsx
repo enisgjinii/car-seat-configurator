@@ -3,9 +3,18 @@
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew"
 import { Box, Button, Typography } from "@mui/material"
 import { useRouter } from "next/navigation"
+import { useCallback } from "react"
 
 export function CheckoutHeader() {
   const router = useRouter()
+  const handleBack = useCallback(() => {
+    if (globalThis.history.length > 1) {
+      router.back()
+      return
+    }
+
+    router.push("/")
+  }, [router])
 
   return (
     <Box
@@ -23,7 +32,7 @@ export function CheckoutHeader() {
       {/* Back */}
       <Button
         startIcon={<ArrowBackIosNewIcon sx={{ fontSize: "14px !important" }} />}
-        onClick={() => router.back()}
+        onClick={handleBack}
         sx={{
           color: "#aaa",
           textTransform: "none",

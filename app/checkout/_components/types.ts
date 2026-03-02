@@ -1,17 +1,7 @@
-export interface VehicleInfo {
-  brand: string
-  model: string
-  year: string
-}
+import type { CheckoutData, CheckoutVehicleInfo } from "@/lib/checkout-data"
 
-export interface ItemDetails {
-  vehicleInfo: VehicleInfo
-  partColors: Record<string, string>
-  seatSelection: string
-  totalPrice: number
-  seatPreviewImages: string[]
-  appliedMaterials?: Record<string, { id: string; price: number } | null> | null
-}
+export type VehicleInfo = CheckoutVehicleInfo
+export type ItemDetails = CheckoutData
 
 export const seatSelectionLabels: Record<string, string> = {
   driver_only: "Driver Only",
