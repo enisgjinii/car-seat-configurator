@@ -3,10 +3,15 @@
 import { Box, Drawer, Slide } from "@mui/material"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
-import { createCheckoutData, writeCheckoutDataToSessionStorage } from "../lib/checkout-data"
+import {
+  CHECKOUT_SHARE_QUERY_PARAM,
+  createCheckoutData,
+  decodeCheckoutDataFromShare,
+  writeCheckoutDataToSessionStorage,
+} from "../lib/checkout-data"
 import { BrandSidebar } from "./brand-sidebar"
 import { PartSelector } from "./part-selector"
 import { SeatCanvas } from "./seat-canvas"
@@ -73,9 +78,27 @@ export default function SeatConfigurator() {
     handlePartColorChange,
     handlePriceUpdate,
     handleCaptureScreenshots,
+    hydrateFromCheckoutData,
   } = useSeatConfigurator()
 
   const shouldShowSeatModel = Boolean(selectedBrand && selectedModel)
+
+  useEffect(() => {
+    const params = new URLSearchParams(globalThis.location.search)
+    const sharedConfig = params.get(CHECKOUT_SHARE_QUERY_PARAM)
+    if (!sharedConfig) return
+
+    const sharedData = decodeCheckoutDataFromShare(sharedConfig)
+    if (!sharedData) return
+
+    writeCheckoutDataToSessionStorage(sharedData)
+    hydrateFromCheckoutData(sharedData)
+
+    // Keep UI state after hydration, but clean the URL.
+    const cleanUrl = new URL(globalThis.location.href)
+    cleanUrl.searchParams.delete(CHECKOUT_SHARE_QUERY_PARAM)
+    globalThis.history.replaceState({}, "", `${cleanUrl.pathname}${cleanUrl.search}`)
+  }, [hydrateFromCheckoutData])
 
   const handleBuyNow = async () => {
     // 1. Capture screenshot(s)

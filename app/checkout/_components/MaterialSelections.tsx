@@ -52,6 +52,8 @@ function matchesPartMesh(partId: PartId, meshName: string): boolean {
       meshName.includes("polysurface1") ||
       meshName.includes("plysurface4") ||
       meshName.includes("polysurface4") ||
+      meshName.includes("plysurface5") ||
+      meshName.includes("polysurface5") ||
       meshName.includes("side") ||
       meshName.includes("bolster")
     )
@@ -77,6 +79,27 @@ function matchesPartMesh(partId: PartId, meshName: string): boolean {
   )
 }
 
+function findMaterialById(id: string, isThread: boolean) {
+  const designs = isThread ? threadDesigns : seatDesigns
+  for (const design of designs) {
+    const found = design.options.find((option) => option.id === id)
+    if (found) return found
+  }
+  return null
+}
+
+function getValueLabel(value: string): string {
+  if (!value) return "-"
+  if (value.startsWith("#")) return value.toUpperCase()
+  if (value.startsWith("data:image")) return "Uploaded Texture"
+  if (value.startsWith("blob:")) return "Generated Texture"
+  if (value.startsWith("/")) {
+    const filename = value.split("/").pop() || value
+    return filename
+  }
+  return value
+}
+
 function MeshPartPreview({
   partId,
   value,
@@ -92,7 +115,7 @@ function MeshPartPreview({
     PartId,
     { scale: number; camera: [number, number, number]; fov: number }
   > = {
-    center: { scale: 1.65, camera: [0.75, 0.16, 1.0], fov: 24 },
+    center: { scale: 1.65, camera: [0.75, 0.16, 1], fov: 24 },
     side: { scale: 1.65, camera: [0.95, 0.2, 1.1], fov: 24 },
     thread: { scale: 8.5, camera: [0.15, 0.08, 0.42], fov: 20 },
     head: { scale: 2.8, camera: [0.2, 0.06, 0.65], fov: 22 },
@@ -167,27 +190,6 @@ export function MaterialSelections({
 }: MaterialSelectionsProps) {
   const { modelUrl } = useSecureModelUrl("chair")
 
-  const findById = (id: string, isThread: boolean) => {
-    const designs = isThread ? threadDesigns : seatDesigns
-    for (const design of designs) {
-      const found = design.options.find((option) => option.id === id)
-      if (found) return found
-    }
-    return null
-  }
-
-  const getValueLabel = (value: string) => {
-    if (!value) return "-"
-    if (value.startsWith("#")) return value.toUpperCase()
-    if (value.startsWith("data:image")) return "Uploaded Texture"
-    if (value.startsWith("blob:")) return "Generated Texture"
-    if (value.startsWith("/")) {
-      const filename = value.split("/").pop() || value
-      return filename
-    }
-    return value
-  }
-
   return (
     <Box
       sx={{
@@ -201,7 +203,7 @@ export function MaterialSelections({
         const materialInfo = appliedMaterials?.[part.id]
         const colorCode = partColors?.[part.id]
         const fromColor = colorCode ? getMaterialByColor(colorCode, isThread) : null
-        const fromId = materialInfo?.id ? findById(materialInfo.id, isThread) : null
+        const fromId = materialInfo?.id ? findMaterialById(materialInfo.id, isThread) : null
 
         const materialName =
           fromColor?.name ||
@@ -264,7 +266,7 @@ export function MaterialSelections({
                     width: 24,
                     height: 24,
                     borderRadius: 0.6,
-                    bgcolor: !isTexture ? colorCode || "#e0e0e0" : "#e0e0e0",
+                    bgcolor: isTexture ? "#e0e0e0" : colorCode || "#e0e0e0",
                     backgroundImage: isTexture && colorCode ? `url(${colorCode})` : "none",
                     backgroundSize: "cover",
                     backgroundPosition: "center",

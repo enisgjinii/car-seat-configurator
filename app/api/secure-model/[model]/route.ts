@@ -74,7 +74,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ mode
     return NextResponse.json({ error: "Model file unavailable" }, { status: 404 })
   }
 
-  return new Response(modelBuffer, {
+  // Convert Buffer to a plain Uint8Array to satisfy BodyInit typing across TS/DOM libs.
+  const responseBytes = new Uint8Array(modelBuffer.byteLength)
+  responseBytes.set(modelBuffer)
+
+  return new Response(responseBytes, {
     status: 200,
     headers: {
       "Content-Type": "model/gltf-binary",

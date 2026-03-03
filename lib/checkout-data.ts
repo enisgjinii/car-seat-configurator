@@ -1,6 +1,7 @@
 export const CHECKOUT_STORAGE_KEY = "checkoutData"
 export const SAVED_DESIGNS_STORAGE_KEY = "savedCheckoutDesigns"
 export const CHECKOUT_SHARE_QUERY_PARAM = "config"
+export const CONFIGURATOR_RESUME_FLAG_KEY = "resumeConfiguratorFromCheckout"
 
 export type CheckoutPart = "center" | "side" | "thread" | "head"
 export type CheckoutSeatSelection = "driver_only" | "driver_passenger" | "full_5" | "full_7"
@@ -235,6 +236,20 @@ export function readCheckoutDataFromSessionStorage(): CheckoutData | null {
 export function clearCheckoutDataFromSessionStorage(): void {
   if (!hasBrowserWindow()) return
   globalThis.sessionStorage.removeItem(CHECKOUT_STORAGE_KEY)
+}
+
+export function requestConfiguratorResumeFromCheckout(): void {
+  if (!hasBrowserWindow()) return
+  globalThis.sessionStorage.setItem(CONFIGURATOR_RESUME_FLAG_KEY, "1")
+}
+
+export function consumeConfiguratorResumeFromCheckout(): boolean {
+  if (!hasBrowserWindow()) return false
+  const shouldResume = globalThis.sessionStorage.getItem(CONFIGURATOR_RESUME_FLAG_KEY) === "1"
+  if (shouldResume) {
+    globalThis.sessionStorage.removeItem(CONFIGURATOR_RESUME_FLAG_KEY)
+  }
+  return shouldResume
 }
 
 export function encodeCheckoutDataForShare(data: CheckoutData): string {

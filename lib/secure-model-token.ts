@@ -24,12 +24,9 @@ interface ModelTokenPayload {
 
 const DEFAULT_TTL_SECONDS = 120
 
-function base64UrlEncode(value: string | Buffer): string {
-  return Buffer.from(value)
-    .toString("base64")
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "")
+function base64UrlEncode(value: string | Uint8Array): string {
+  const bytes = typeof value === "string" ? Buffer.from(value, "utf8") : Buffer.from(value)
+  return bytes.toString("base64").replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
 }
 
 function base64UrlDecode(value: string): Buffer {
@@ -94,8 +91,9 @@ export function verifyModelToken({
   if (!encodedPayload || !signature) return false
 
   const expectedSignature = signPayload(encodedPayload)
-  const signatureBuffer = Buffer.from(signature)
-  const expectedBuffer = Buffer.from(expectedSignature)
+  const encoder = new TextEncoder()
+  const signatureBuffer = encoder.encode(signature)
+  const expectedBuffer = encoder.encode(expectedSignature)
 
   if (
     signatureBuffer.length !== expectedBuffer.length ||

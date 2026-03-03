@@ -4,7 +4,16 @@
 import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
 import CheckIcon from "@mui/icons-material/Check"
 import EventSeatIcon from "@mui/icons-material/EventSeat"
-import { Autocomplete, Box, Button, CircularProgress, TextField, Typography } from "@mui/material"
+import {
+  Autocomplete,
+  Box,
+  Button,
+  CircularProgress,
+  TextField,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material"
 import { Clone, useGLTF } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
 import { motion } from "framer-motion"
@@ -265,9 +274,11 @@ const PREVIEW_CONFIG: Record<
 function SeatOptionPreviewFallback({
   isSelected,
   optionId,
+  compact = false,
 }: {
   isSelected: boolean
   optionId: SeatSelection
+  compact?: boolean
 }) {
   const seatCountByOption: Record<SeatSelection, number> = {
     driver_only: 1,
@@ -288,10 +299,10 @@ function SeatOptionPreviewFallback({
       sx={{
         display: "grid",
         gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-        gap: 0.4,
-        px: 0.7,
-        pt: 0.7,
-        pb: 2.1,
+        gap: compact ? 0.3 : 0.4,
+        px: compact ? 0.55 : 0.7,
+        pt: compact ? 0.55 : 0.7,
+        pb: compact ? 1.7 : 2.1,
         height: "100%",
         alignContent: "center",
       }}
@@ -303,12 +314,12 @@ function SeatOptionPreviewFallback({
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
-            minHeight: 12,
+            minHeight: compact ? 10 : 12,
           }}
         >
           <EventSeatIcon
             sx={{
-              fontSize: 11,
+              fontSize: compact ? 9 : 11,
               color: isSelected ? "rgba(255,255,255,0.9)" : "text.secondary",
             }}
           />
@@ -348,20 +359,23 @@ function SeatOptionPreviewThree({
   )
 }
 
+// eslint-disable-next-line sonarjs/cognitive-complexity
 function SeatOptionPreview({
   isSelected,
   optionId,
   modelUrl,
+  compact = false,
 }: {
   isSelected: boolean
   optionId: SeatSelection
   modelUrl: string | null
+  compact?: boolean
 }) {
   return (
     <Box
       sx={{
-        width: 88,
-        height: 72,
+        width: compact ? 74 : 88,
+        height: compact ? 60 : 72,
         borderRadius: 2,
         overflow: "hidden",
         bgcolor: isSelected ? "grey.800" : "grey.100",
@@ -377,17 +391,17 @@ function SeatOptionPreview({
       {modelUrl ? (
         <SeatOptionPreviewThree optionId={optionId} modelUrl={modelUrl} />
       ) : (
-        <SeatOptionPreviewFallback isSelected={isSelected} optionId={optionId} />
+        <SeatOptionPreviewFallback isSelected={isSelected} optionId={optionId} compact={compact} />
       )}
       <Box
         sx={{
           position: "absolute",
-          left: 6,
+          left: compact ? 5 : 6,
           bottom: 4,
-          px: 0.75,
-          py: 0.2,
+          px: compact ? 0.55 : 0.75,
+          py: compact ? 0.15 : 0.2,
           borderRadius: 1,
-          fontSize: 9,
+          fontSize: compact ? 8 : 9,
           fontWeight: 700,
           letterSpacing: "0.2px",
           bgcolor: isSelected ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.08)",
@@ -401,10 +415,10 @@ function SeatOptionPreview({
         <Box
           sx={{
             position: "absolute",
-            top: 4,
-            right: 4,
-            width: 18,
-            height: 18,
+            top: compact ? 3 : 4,
+            right: compact ? 3 : 4,
+            width: compact ? 15 : 18,
+            height: compact ? 15 : 18,
             borderRadius: "50%",
             bgcolor: "common.white",
             color: "common.black",
@@ -414,13 +428,14 @@ function SeatOptionPreview({
             boxShadow: "0 1px 4px rgba(0,0,0,0.25)",
           }}
         >
-          <CheckIcon sx={{ fontSize: 14 }} />
+          <CheckIcon sx={{ fontSize: compact ? 11 : 14 }} />
         </Box>
       )}
     </Box>
   )
 }
 
+// eslint-disable-next-line sonarjs/cognitive-complexity
 export function BrandSidebar({
   selectedBrand,
   selectedModel,
@@ -434,7 +449,16 @@ export function BrandSidebar({
   onBack,
   onClose,
 }: BrandSidebarProps) {
-  const { modelUrl } = useSecureModelUrl("chair")
+  const theme = useTheme()
+  const isNarrowScreen = useMediaQuery(theme.breakpoints.down("lg"))
+  const isShortScreen = useMediaQuery("(max-height: 860px)")
+  const isVeryShortScreen = useMediaQuery("(max-height: 720px)")
+  const denseSidebar = isNarrowScreen || isShortScreen
+  const fieldSize = denseSidebar ? "small" : "medium"
+  const logoHeight = denseSidebar ? 34 : 50
+  const resolvedLogoHeight = isVeryShortScreen ? 26 : logoHeight
+
+  const { modelUrl } = useSecureModelUrl(activeStep === "config" ? "chair" : null)
   const [makes, setMakes] = useState<Make[]>([])
   const [models, setModels] = useState<Model[]>([])
   const [loadingMakes, setLoadingMakes] = useState(false)
@@ -583,22 +607,23 @@ export function BrandSidebar({
     <Box
       sx={{
         height: "100%",
+        minHeight: 0,
         display: "flex",
         flexDirection: "column",
         bgcolor: "background.paper",
-        p: 3,
-        gap: 4,
-        overflow: "auto",
+        p: denseSidebar ? 1.25 : 3,
+        gap: denseSidebar ? 1 : 4,
+        overflow: "hidden",
       }}
     >
       {/* Logo at top of sidebar */}
-      <Box sx={{ display: "flex", justifyContent: "center", mb: 1 }}>
+      <Box sx={{ display: "flex", justifyContent: "center" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/logo.jpg"
           alt="MySeat Logo"
           style={{
-            height: 50,
+            height: resolvedLogoHeight,
             width: "auto",
             objectFit: "contain",
           }}
@@ -606,18 +631,21 @@ export function BrandSidebar({
       </Box>
 
       <Box>
-        <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
+        <Typography variant={denseSidebar ? "h6" : "h5"} sx={{ fontWeight: 700, mb: 0.35 }}>
           Select your vehicle
         </Typography>
-        <Typography variant="body2" color="text.secondary">
-          Choose your vehicle details to see available configurations.
-        </Typography>
+        {!isVeryShortScreen && (
+          <Typography variant="body2" color="text.secondary">
+            Choose your vehicle details to see available configurations.
+          </Typography>
+        )}
       </Box>
 
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: denseSidebar ? 0.85 : 3 }}>
         {/* MAKE SELECTION */}
         <Autocomplete
           id="vehicle-make-select"
+          size={fieldSize}
           options={makes}
           getOptionLabel={(option) => option.Make_Name}
           disabled={loadingMakes}
@@ -643,11 +671,17 @@ export function BrandSidebar({
               }}
             />
           )}
+          sx={{
+            "& .MuiInputBase-root": {
+              minHeight: denseSidebar ? 40 : 56,
+            },
+          }}
         />
 
         {/* MODEL SELECTION */}
         <Autocomplete
           id="vehicle-model-select"
+          size={fieldSize}
           options={models}
           getOptionLabel={(option) => option.Model_Name}
           disabled={!selectedBrand || loadingModels}
@@ -678,11 +712,17 @@ export function BrandSidebar({
               }}
             />
           )}
+          sx={{
+            "& .MuiInputBase-root": {
+              minHeight: denseSidebar ? 40 : 56,
+            },
+          }}
         />
 
         {/* YEAR SELECTION */}
         <Autocomplete
           id="vehicle-year-select"
+          size={fieldSize}
           options={Array.from({ length: 30 }, (_, i) => (new Date().getFullYear() - i).toString())}
           disabled={!selectedModel} // Only enable if model is selected. Wait, 'selectedModel' isn't passed as prop in interface?
           // Checking interface...
@@ -709,6 +749,11 @@ export function BrandSidebar({
             }
           }}
           renderInput={(params) => <TextField {...params} label="Year" placeholder="Select Year" />}
+          sx={{
+            "& .MuiInputBase-root": {
+              minHeight: denseSidebar ? 40 : 56,
+            },
+          }}
         />
       </Box>
 
@@ -719,9 +764,9 @@ export function BrandSidebar({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          style={{ display: "flex", flexDirection: "column", height: "100%" }}
+          style={{ display: "flex", flexDirection: "column", minHeight: 0 }}
         >
-          <Typography variant="h6" sx={{ mb: 1.5, mt: 0.5 }}>
+          <Typography variant={denseSidebar ? "subtitle1" : "h6"} sx={{ mb: 0.7, mt: 0.1 }}>
             Select Seat Configuration
           </Typography>
 
@@ -729,26 +774,39 @@ export function BrandSidebar({
           {modelIs7Seater && (
             <Box
               sx={{
-                mb: 1.5,
-                p: 1.25,
+                mb: 1,
+                p: denseSidebar ? 0.8 : 1.25,
                 borderRadius: 2,
                 bgcolor: "info.light",
                 border: 1,
                 borderColor: "info.main",
               }}
             >
-              <Typography variant="body2" color="info.dark" fontWeight={500}>
+              <Typography
+                variant={denseSidebar ? "caption" : "body2"}
+                color="info.dark"
+                fontWeight={500}
+              >
                 This vehicle supports 7 seats
               </Typography>
             </Box>
           )}
 
-          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5 }}>
-            Choose which seats you want to customize:
-          </Typography>
+          {!isVeryShortScreen && (
+            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
+              Choose which seats you want to customize:
+            </Typography>
+          )}
 
           {/* Seat Selection Buttons - Mutually Exclusive */}
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, mb: 2 }}>
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              gap: denseSidebar ? 0.9 : 1.25,
+              mb: denseSidebar ? 1.2 : 2,
+            }}
+          >
             {SEAT_OPTIONS.map((option) => {
               // Hide 7-seater option if model doesn't support it
               if (option.requiresSevenSeater && !modelIs7Seater) return null
@@ -765,8 +823,8 @@ export function BrandSidebar({
                   variant={isSelected ? "contained" : "outlined"}
                   onClick={() => handleSeatOptionSelect(option.id)}
                   sx={{
-                    py: 1.5,
-                    px: 2,
+                    py: denseSidebar ? 1.05 : 1.5,
+                    px: denseSidebar ? 1.25 : 2,
                     borderRadius: 2,
                     justifyContent: "flex-start",
                     textAlign: "left",
@@ -774,6 +832,7 @@ export function BrandSidebar({
                     borderWidth: isSelected ? 2 : 1,
                     borderColor: isSelected ? "primary.main" : "divider",
                     bgcolor: isSelected ? "primary.main" : "background.paper",
+                    minHeight: denseSidebar ? 96 : 0,
                     "&:hover": {
                       borderColor: "primary.main",
                       bgcolor: isSelected ? "primary.dark" : "action.hover",
@@ -785,7 +844,7 @@ export function BrandSidebar({
                       display: "flex",
                       alignItems: "center",
                       width: "100%",
-                      gap: 2,
+                      gap: denseSidebar ? 1.15 : 2,
                     }}
                   >
                     <Box
@@ -797,23 +856,30 @@ export function BrandSidebar({
                         isSelected={isSelected}
                         optionId={option.id}
                         modelUrl={modelUrl}
+                        compact={denseSidebar}
                       />
                     </Box>
-                    <Box sx={{ flex: 1 }}>
+                    <Box sx={{ flex: 1, width: "100%" }}>
                       <Typography
                         variant="body2"
                         fontWeight={600}
+                        sx={{
+                          fontSize: denseSidebar ? 13 : 14,
+                          lineHeight: 1.25,
+                        }}
                         color={isSelected ? "primary.contrastText" : "text.primary"}
                       >
                         {option.label}
                       </Typography>
-                      <Typography
-                        variant="caption"
-                        color={isSelected ? "primary.contrastText" : "text.secondary"}
-                        sx={{ opacity: 0.8 }}
-                      >
-                        {option.description}
-                      </Typography>
+                      {!isVeryShortScreen && (
+                        <Typography
+                          variant="caption"
+                          color={isSelected ? "primary.contrastText" : "text.secondary"}
+                          sx={{ opacity: 0.8, lineHeight: 1.2 }}
+                        >
+                          {option.description}
+                        </Typography>
+                      )}
                     </Box>
                     <Typography
                       variant="body2"
@@ -831,15 +897,15 @@ export function BrandSidebar({
           <Button
             variant="contained"
             fullWidth
-            size="large"
+            size={denseSidebar ? "medium" : "large"}
             onClick={handleStartDesigning}
             disabled={!selectedSeatOption}
             sx={{
-              py: 1.5,
+              py: denseSidebar ? 1.15 : 1.5,
               fontWeight: 700,
               borderRadius: 2,
               textTransform: "none",
-              fontSize: "0.95rem",
+              fontSize: denseSidebar ? "0.9rem" : "0.95rem",
             }}
           >
             Start Designing

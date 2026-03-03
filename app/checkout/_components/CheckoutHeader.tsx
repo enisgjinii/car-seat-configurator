@@ -5,16 +5,26 @@ import { Box, Button, Typography } from "@mui/material"
 import { useRouter } from "next/navigation"
 import { useCallback } from "react"
 
-export function CheckoutHeader() {
+interface CheckoutHeaderProps {
+  onBack?: () => void
+}
+
+export function CheckoutHeader({ onBack }: CheckoutHeaderProps) {
   const router = useRouter()
+
   const handleBack = useCallback(() => {
+    if (onBack) {
+      onBack()
+      return
+    }
+
     if (globalThis.history.length > 1) {
       router.back()
       return
     }
 
     router.push("/")
-  }, [router])
+  }, [onBack, router])
 
   return (
     <Box

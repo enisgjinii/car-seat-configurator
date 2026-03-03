@@ -19,7 +19,9 @@ function getMeshTargetPart(meshName: string): MeshTargetPart | null {
     meshName.includes("plysurface1") ||
     meshName.includes("polysurface1") ||
     meshName.includes("plysurface4") ||
-    meshName.includes("polysurface4")
+    meshName.includes("polysurface4") ||
+    meshName.includes("plysurface5") ||
+    meshName.includes("polysurface5")
   ) {
     return "side"
   }

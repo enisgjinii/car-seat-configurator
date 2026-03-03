@@ -11,6 +11,7 @@ import {
   encodeCheckoutDataForShare,
   getCheckoutShareUrl,
   readCheckoutDataFromSessionStorage,
+  requestConfiguratorResumeFromCheckout,
   saveCheckoutDesignToLocalStorage,
   writeCheckoutDataToSessionStorage,
 } from "@/lib/checkout-data"
@@ -51,7 +52,7 @@ function CheckoutPageContent() {
     message: string
   }>({ open: false, severity: "info", message: "" })
 
-  /* eslint-disable react-hooks/set-state-in-effect */
+  /* eslint-disable react-hooks/set-state-in-effect -- checkout hydration intentionally syncs local component state from URL/session */
   useEffect(() => {
     const sharedConfig = searchParams.get(CHECKOUT_SHARE_QUERY_PARAM)
 
@@ -83,10 +84,38 @@ function CheckoutPageContent() {
     router.push("/")
   }, [router])
 
+  const handleBackToConfigurator = useCallback(() => {
+    if (data) {
+      writeCheckoutDataToSessionStorage(data)
+      requestConfiguratorResumeFromCheckout()
+    }
+    router.push("/")
+  }, [data, router])
+
+  const handleSaveDesign = useCallback(() => {
+    if (!data) return
+
+    const savedDesign = saveCheckoutDesignToLocalStorage(data)
+    if (!savedDesign) {
+      setSnackbar({
+        open: true,
+        severity: "error",
+        message: "Could not save this design. Please try again.",
+      })
+      return
+    }
+
+    setSnackbar({
+      open: true,
+      severity: "success",
+      message: "Design saved successfully.",
+    })
+  }, [data])
+
   const handleSaveAndShare = useCallback(async () => {
     if (!data) return
 
-    saveCheckoutDesignToLocalStorage(data)
+    handleSaveDesign()
     const shareUrl = getCheckoutShareUrl(data)
 
     try {
@@ -104,11 +133,21 @@ function CheckoutPageContent() {
         return
       }
 
-      await navigator.clipboard.writeText(shareUrl)
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl)
+        setSnackbar({
+          open: true,
+          severity: "success",
+          message: "Design saved and share link copied to clipboard.",
+        })
+        return
+      }
+
+      globalThis.prompt("Copy this design link", shareUrl)
       setSnackbar({
         open: true,
-        severity: "success",
-        message: "Design saved and share link copied to clipboard.",
+        severity: "info",
+        message: "Design saved. Copy the link from the prompt dialog.",
       })
     } catch (error_) {
       if (error_ instanceof DOMException && error_.name === "AbortError") {
@@ -126,7 +165,7 @@ function CheckoutPageContent() {
         message: "Could not share this design. Please try again.",
       })
     }
-  }, [data])
+  }, [data, handleSaveDesign])
 
   const handleBuyNow = useCallback(() => {
     if (!data) return
@@ -230,7 +269,7 @@ function CheckoutPageContent() {
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: BG, display: "flex", flexDirection: "column" }}>
       {/* ── Header ── */}
-      <CheckoutHeader />
+      <CheckoutHeader onBack={handleBackToConfigurator} />
 
       {/* ── Kanban Layout (4 Columns) ── */}
       <Box
@@ -423,6 +462,25 @@ function CheckoutPageContent() {
 
           <Button
             fullWidth
+            onClick={handleSaveDesign}
+            sx={{
+              bgcolor: "white",
+              color: "#1a1a1a",
+              border: "1px solid #e8e7e3",
+              fontWeight: 600,
+              fontSize: { xs: "0.76rem", md: "0.8rem" },
+              letterSpacing: "0.08em",
+              textTransform: "none",
+              borderRadius: 2,
+              py: { xs: 1.2, md: 1.5 },
+              "&:hover": { bgcolor: "#f5f5f5", borderColor: "#ccc" },
+            }}
+          >
+            Save Design
+          </Button>
+
+          <Button
+            fullWidth
             onClick={handleSaveAndShare}
             sx={{
               bgcolor: "white",
@@ -437,7 +495,7 @@ function CheckoutPageContent() {
               "&:hover": { bgcolor: "#f5f5f5", borderColor: "#ccc" },
             }}
           >
-            Save & Share Design
+            Share Design
           </Button>
 
           {/* Price & Buy Now */}

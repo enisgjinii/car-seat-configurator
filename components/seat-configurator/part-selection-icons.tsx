@@ -4,7 +4,7 @@ import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineE
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome"
 import ChairIcon from "@mui/icons-material/Chair"
 import WeekendIcon from "@mui/icons-material/Weekend"
-import { Box, Tooltip } from "@mui/material"
+import { Box, Typography } from "@mui/material"
 
 import type { SeatPart } from "../../hooks/use-seat-configurator"
 
@@ -29,9 +29,19 @@ export function PartSelectionIcons({
   return (
     <>
       {parts.map((part) => (
-        <Tooltip key={part.id} title={part.label} placement="left" arrow>
+        <Box
+          key={part.id}
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 0.4,
+          }}
+        >
           <Box
             onClick={() => onPartSelect(part.id)}
+            role="button"
+            aria-label={part.label}
             sx={{
               width: { xs: 44, md: 56 },
               height: { xs: 44, md: 56 },
@@ -83,7 +93,22 @@ export function PartSelectionIcons({
 
             {part.icon}
           </Box>
-        </Tooltip>
+
+          <Typography
+            sx={{
+              fontSize: { xs: 10, md: 11 },
+              lineHeight: 1.1,
+              fontWeight: activePart === part.id ? 700 : 600,
+              color: activePart === part.id ? "text.primary" : "text.secondary",
+              textAlign: "center",
+              letterSpacing: "0.02em",
+              userSelect: "none",
+              maxWidth: { xs: 52, md: 64 },
+            }}
+          >
+            {part.label}
+          </Typography>
+        </Box>
       ))}
     </>
   )

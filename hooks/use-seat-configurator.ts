@@ -1,9 +1,14 @@
 "use client"
 
 import { useMediaQuery, useTheme } from "@mui/material"
-import { useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import type { SeatCanvasRef } from "../components/seat-canvas"
+import {
+  type CheckoutData,
+  consumeConfiguratorResumeFromCheckout,
+  readCheckoutDataFromSessionStorage,
+} from "../lib/checkout-data"
 
 export type SeatPart = "center" | "side" | "thread" | "head"
 export type Step = "brand" | "model" | "year" | "config"
@@ -78,6 +83,34 @@ export function useSeatConfigurator() {
 
   // Ref for SeatCanvas
   const seatCanvasRef = useRef<SeatCanvasRef>(null)
+
+  const hydrateFromCheckoutData = useCallback((stored: CheckoutData) => {
+    setSelectedBrand(stored.vehicleInfo.brand)
+    setSelectedModel(stored.vehicleInfo.model)
+    setSelectedYear(stored.vehicleInfo.year)
+    setSelectedConfig(stored.seatSelection)
+    setSeatSelection(stored.seatSelection)
+    setPartColors(stored.partColors)
+    setAppliedMaterials(stored.appliedMaterials)
+    setBasePrice(stored.totalPrice)
+    setMaterialPrice(0)
+    setActiveStep("config")
+    setActivePart("center")
+    setIndividualSeat("all")
+    setShowBrandSidebar(false)
+    setShowPartSelector(true)
+  }, [])
+
+  /* eslint-disable react-hooks/set-state-in-effect -- one-time hydration from persisted checkout state */
+  useEffect(() => {
+    if (!consumeConfiguratorResumeFromCheckout()) return
+
+    const stored = readCheckoutDataFromSessionStorage()
+    if (!stored) return
+
+    hydrateFromCheckoutData(stored)
+  }, [hydrateFromCheckoutData])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Handlers
   const handleBrandSelect = (brand: string) => {
@@ -193,5 +226,6 @@ export function useSeatConfigurator() {
     handlePartColorChange,
     handlePriceUpdate,
     handleCaptureScreenshots,
+    hydrateFromCheckoutData,
   }
 }

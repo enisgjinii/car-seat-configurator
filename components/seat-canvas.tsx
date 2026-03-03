@@ -31,7 +31,9 @@ function getMeshTargetPart(meshName: string): MeshTargetPart | null {
     meshName.includes("plysurface1") ||
     meshName.includes("polysurface1") ||
     meshName.includes("plysurface4") ||
-    meshName.includes("polysurface4")
+    meshName.includes("polysurface4") ||
+    meshName.includes("plysurface5") ||
+    meshName.includes("polysurface5")
   ) {
     return "side"
   }
@@ -295,6 +297,7 @@ function SeatModel({
   useFrame(() => {
     const now = performance.now()
 
+    // eslint-disable-next-line sonarjs/cognitive-complexity
     scene.traverse((child: any) => {
       if (!child.isMesh) return
 
@@ -523,59 +526,6 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
           <OrbitTargetOffset yOffset={3} />
           <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
         </Canvas>
-
-        {/* Transparent Watermark Overlay - Repeated Pattern */}
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            pointerEvents: "none",
-            userSelect: "none",
-            zIndex: 10,
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gridTemplateRows: "repeat(3, 1fr)",
-            alignItems: "center",
-            justifyItems: "center",
-            opacity: 0.15,
-            filter: "grayscale(30%)",
-          }}
-        >
-          {Array.from({ length: 9 }).map((_, index) => (
-            <div
-              key={index}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                transform: `rotate(-15deg)`,
-              }}
-            >
-              <img
-                src="/logo.jpg"
-                alt="MySeat"
-                style={{
-                  height: "32px",
-                  width: "auto",
-                }}
-              />
-              <div
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color: "#000",
-                  letterSpacing: "0.5px",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                MySeat
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
     )
   }

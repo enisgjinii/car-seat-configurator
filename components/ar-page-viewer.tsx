@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
 import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
+
 import { SeatCanvas } from "./seat-canvas"
 
 interface PartColors {
@@ -34,6 +35,8 @@ const getMaterialTargetPart = (materialName: string): keyof PartColors | null =>
     materialName.includes("polysurface1") ||
     materialName.includes("plysurface4") ||
     materialName.includes("polysurface4") ||
+    materialName.includes("plysurface5") ||
+    materialName.includes("polysurface5") ||
     materialName.includes("side")
   ) {
     return "side"

@@ -1,7 +1,7 @@
 "use client"
 
 import CheckIcon from "@mui/icons-material/Check"
-import { Box, Typography } from "@mui/material"
+import { Box, Collapse, Typography } from "@mui/material"
 
 import { SeatPart } from "../seat-configurator"
 
@@ -232,6 +232,51 @@ export const threadDesigns: MaterialDesign[] = [
       { id: "tan", color: "#d2b48c", name: "TAN", code: "T 05", price: 10 },
       { id: "brown", color: "#8b4513", name: "BROWN", code: "T 06", price: 10 },
       { id: "coffee", color: "#6f4e37", name: "COFFEE", code: "T 07", price: 10 },
+      { id: "silver", color: "#c0c0c0", name: "SILVER", code: "T 08", price: 10 },
+      { id: "charcoal", color: "#36454f", name: "CHARCOAL", code: "T 09", price: 10 },
+      { id: "graphite", color: "#4b5563", name: "GRAPHITE", code: "T 10", price: 10 },
+      { id: "pearl", color: "#f8f6f0", name: "PEARL", code: "T 11", price: 10 },
+      { id: "cream", color: "#fffdd0", name: "CREAM", code: "T 12", price: 10 },
+      { id: "ivory", color: "#fffff0", name: "IVORY", code: "T 13", price: 10 },
+      { id: "beige", color: "#f5f5dc", name: "BEIGE", code: "T 14", price: 10 },
+      { id: "sand", color: "#c2b280", name: "SAND", code: "T 15", price: 10 },
+      { id: "camel", color: "#c19a6b", name: "CAMEL", code: "T 16", price: 10 },
+      { id: "mustard", color: "#ffdb58", name: "MUSTARD", code: "T 17", price: 10 },
+      { id: "gold", color: "#d4af37", name: "GOLD", code: "T 18", price: 15 },
+      { id: "copper", color: "#b87333", name: "COPPER", code: "T 19", price: 15 },
+      { id: "orange", color: "#ff7f00", name: "ORANGE", code: "T 20", price: 15 },
+      { id: "coral", color: "#ff7f50", name: "CORAL", code: "T 21", price: 15 },
+      { id: "salmon", color: "#fa8072", name: "SALMON", code: "T 22", price: 15 },
+      { id: "burgundy", color: "#800020", name: "BURGUNDY", code: "T 23", price: 15 },
+      { id: "wine", color: "#722f37", name: "WINE", code: "T 24", price: 15 },
+      { id: "magenta", color: "#ff00ff", name: "MAGENTA", code: "T 25", price: 15 },
+      { id: "fuchsia", color: "#ff4fa3", name: "FUCHSIA", code: "T 26", price: 15 },
+      { id: "blush", color: "#de5d83", name: "BLUSH", code: "T 27", price: 15 },
+      { id: "purple", color: "#800080", name: "PURPLE", code: "T 28", price: 15 },
+      { id: "violet", color: "#8f00ff", name: "VIOLET", code: "T 29", price: 15 },
+      { id: "lavender", color: "#b57edc", name: "LAVENDER", code: "T 30", price: 15 },
+      { id: "navy", color: "#000080", name: "NAVY", code: "T 31", price: 10 },
+      { id: "royalblue", color: "#4169e1", name: "ROYAL BLUE", code: "T 32", price: 15 },
+      { id: "cobalt", color: "#0047ab", name: "COBALT", code: "T 33", price: 15 },
+      { id: "teal", color: "#008080", name: "TEAL", code: "T 34", price: 10 },
+      { id: "turquoise", color: "#40e0d0", name: "TURQUOISE", code: "T 35", price: 15 },
+      { id: "mint", color: "#98ff98", name: "MINT", code: "T 36", price: 10 },
+      { id: "olive", color: "#808000", name: "OLIVE", code: "T 37", price: 10 },
+      { id: "forest", color: "#228b22", name: "FOREST GREEN", code: "T 38", price: 10 },
+      { id: "emerald", color: "#50c878", name: "EMERALD", code: "T 39", price: 15 },
+      { id: "lime", color: "#32cd32", name: "LIME", code: "T 40", price: 10 },
+      { id: "neongreen", color: "#39ff14", name: "NEON GREEN", code: "T 41", price: 15 },
+      { id: "yellow", color: "#ffff00", name: "YELLOW", code: "T 42", price: 10 },
+      { id: "maroon", color: "#800000", name: "MAROON", code: "T 43", price: 10 },
+      { id: "terracotta", color: "#e2725b", name: "TERRACOTTA", code: "T 44", price: 10 },
+      { id: "rust", color: "#b7410e", name: "RUST", code: "T 45", price: 10 },
+      { id: "chocolate", color: "#7b3f00", name: "CHOCOLATE", code: "T 46", price: 10 },
+      { id: "slate", color: "#708090", name: "SLATE", code: "T 47", price: 10 },
+      { id: "steelblue", color: "#4682b4", name: "STEEL BLUE", code: "T 48", price: 10 },
+      { id: "skyblue", color: "#00bfff", name: "SKY BLUE", code: "T 49", price: 10 },
+      { id: "denim", color: "#1560bd", name: "DENIM", code: "T 50", price: 10 },
+      { id: "midnight", color: "#191970", name: "MIDNIGHT BLUE", code: "T 51", price: 10 },
+      { id: "offwhite", color: "#f8f8f2", name: "OFF WHITE", code: "T 52", price: 10 },
     ],
   },
 ]
@@ -260,7 +305,7 @@ interface MaterialGridProps {
   partColor: string
   onSelect: (materialId: string, color: string, price: number) => void
   selectedDesignId: string | null
-  onDesignSelect: (designId: string) => void
+  onDesignSelect: (designId: string | null) => void
 }
 
 export function MaterialGrid({
@@ -277,57 +322,7 @@ export function MaterialGrid({
   const getEffectivePrice = (price: number) =>
     !isThreadSelected && price === 0 ? defaultSeatMaterialPrice : price
 
-  // 1. If no design is selected, show the DESIGN LIST
-  if (!selectedDesignId) {
-    return (
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-        {currentDesigns.map((design) => (
-          <Box
-            key={design.id}
-            onClick={() => {
-              onDesignSelect(design.id)
-
-              const firstOption = design.options[0]
-              if (!firstOption) return
-
-              onSelect(firstOption.id, firstOption.color, getEffectivePrice(firstOption.price))
-            }}
-            sx={{
-              bgcolor: "#ececec",
-              borderRadius: 1,
-              py: 2,
-              px: 2,
-              cursor: "pointer",
-              textAlign: "center",
-              transition: "background-color 0.2s",
-              "&:hover": {
-                bgcolor: "#e0e0e0",
-              },
-            }}
-          >
-            <Typography
-              variant="subtitle2"
-              sx={{
-                fontWeight: 600,
-                fontSize: 12,
-                color: "text.primary",
-                letterSpacing: "0.5px",
-              }}
-            >
-              {design.name}
-            </Typography>
-          </Box>
-        ))}
-      </Box>
-    )
-  }
-
-  // 2. If a design is selected, show the COLOR GRID for that design
-  const selectedDesign = currentDesigns.find((d) => d.id === selectedDesignId)
-
-  if (!selectedDesign) return null
-
-  return (
+  const renderOptionsGrid = (options: MaterialOption[]) => (
     <Box
       sx={{
         display: "grid",
@@ -339,7 +334,7 @@ export function MaterialGrid({
         gap: 1.5,
       }}
     >
-      {selectedDesign.options.map((material) => {
+      {options.map((material) => {
         const isSelected = partColor === material.color
         const effectivePrice = getEffectivePrice(material.price)
 
@@ -400,7 +395,7 @@ export function MaterialGrid({
                 </Box>
               )}
             </Box>
-            {/* Material name */}
+
             <Typography
               variant="caption"
               sx={{
@@ -415,7 +410,6 @@ export function MaterialGrid({
             >
               {material.name}
             </Typography>
-            {/* Material code */}
             <Typography
               variant="caption"
               sx={{
@@ -427,7 +421,6 @@ export function MaterialGrid({
             >
               {material.code}
             </Typography>
-            {/* Price badge */}
             {effectivePrice > 0 && (
               <Typography
                 variant="caption"
@@ -442,6 +435,97 @@ export function MaterialGrid({
                 +${effectivePrice}
               </Typography>
             )}
+          </Box>
+        )
+      })}
+    </Box>
+  )
+
+  if (isThreadSelected) {
+    const threadOptions = threadDesigns[0]?.options ?? []
+    return renderOptionsGrid(threadOptions)
+  }
+
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+      {currentDesigns.map((design) => {
+        const isExpanded = selectedDesignId === design.id
+
+        return (
+          <Box
+            key={design.id}
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              borderRadius: 1,
+              overflow: "hidden",
+              border: "1px solid",
+              borderColor: isExpanded ? "grey.400" : "grey.300",
+              bgcolor: "#ececec",
+              transition: "all 0.2s ease",
+            }}
+          >
+            <Box
+              onClick={() => onDesignSelect(isExpanded ? null : design.id)}
+              sx={{
+                py: 2,
+                px: 2,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 1,
+                transition: "background-color 0.2s",
+                "&:hover": { bgcolor: "#e0e0e0" },
+              }}
+            >
+              <Typography
+                variant="subtitle2"
+                sx={{
+                  fontWeight: 600,
+                  fontSize: 12,
+                  color: "text.primary",
+                  letterSpacing: "0.5px",
+                  textAlign: "center",
+                  flex: 1,
+                }}
+              >
+                {design.name}
+              </Typography>
+              <Typography
+                component="span"
+                sx={{
+                  fontSize: 18,
+                  lineHeight: 1,
+                  color: "text.secondary",
+                  transform: isExpanded ? "rotate(45deg)" : "rotate(0deg)",
+                  transition: "transform 0.2s ease",
+                  minWidth: 18,
+                  textAlign: "center",
+                }}
+              >
+                +
+              </Typography>
+            </Box>
+
+            <Collapse
+              in={isExpanded}
+              timeout={260}
+              easing="cubic-bezier(0.4, 0, 0.2, 1)"
+              unmountOnExit
+            >
+              <Box
+                sx={{
+                  bgcolor: "background.paper",
+                  px: 1.25,
+                  py: 1.25,
+                  borderTop: "1px solid",
+                  borderColor: "divider",
+                }}
+              >
+                {renderOptionsGrid(design.options)}
+              </Box>
+            </Collapse>
           </Box>
         )
       })}

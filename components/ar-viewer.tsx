@@ -14,8 +14,8 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material"
-import { useEffect, useRef, useState } from "react"
 import { QRCodeSVG } from "qrcode.react"
+import { useEffect, useRef, useState } from "react"
 
 import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
 import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
@@ -46,6 +46,8 @@ const getMaterialTargetPart = (materialName: string): keyof PartColors | null =>
     materialName.includes("polysurface1") ||
     materialName.includes("plysurface4") ||
     materialName.includes("polysurface4") ||
+    materialName.includes("plysurface5") ||
+    materialName.includes("polysurface5") ||
     materialName.includes("side")
   ) {
     return "side"
@@ -112,7 +114,7 @@ export function ARViewer({
 
   // Generate shareable AR URL with configuration
   const generateARUrl = () => {
-    const baseUrl = typeof window !== "undefined" ? window.location.origin : ""
+    const baseUrl = globalThis.window === undefined ? "" : globalThis.location.origin
     const configData = btoa(JSON.stringify(partColors))
     return `${baseUrl}/ar?config=${configData}`
   }
