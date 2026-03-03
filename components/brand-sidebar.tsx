@@ -1,11 +1,12 @@
 "use client"
+// cspell:words SORENTO TIGUAN ALLSPACE WAGONEER frameloop
 
 import AirlineSeatReclineExtraIcon from "@mui/icons-material/AirlineSeatReclineExtra"
 import CheckIcon from "@mui/icons-material/Check"
 import EventSeatIcon from "@mui/icons-material/EventSeat"
-import { Clone, Stage, useGLTF } from "@react-three/drei"
-import { Canvas } from "@react-three/fiber"
 import { Autocomplete, Box, Button, CircularProgress, TextField, Typography } from "@mui/material"
+import { Clone, useGLTF } from "@react-three/drei"
+import { Canvas } from "@react-three/fiber"
 import { motion } from "framer-motion"
 import { Suspense, useEffect, useState } from "react"
 
@@ -214,108 +215,148 @@ const fallbackLabel: Record<SeatSelection, string> = {
   full_7: "7 seats",
 }
 
-function SeatOptionPreview({
+const PREVIEW_CONFIG: Record<
+  SeatSelection,
+  {
+    positions: Array<[number, number, number]>
+    scale: number
+    camera: [number, number, number]
+  }
+> = {
+  driver_only: {
+    positions: [[0, -0.48, 0]],
+    scale: 0.62,
+    camera: [0, 0.3, 2.1],
+  },
+  driver_passenger: {
+    positions: [
+      [-0.42, -0.5, 0.18],
+      [0.42, -0.5, 0.18],
+    ],
+    scale: 0.46,
+    camera: [0, 0.32, 2.45],
+  },
+  full_5: {
+    positions: [
+      [-0.45, -0.52, 0.22],
+      [0.45, -0.52, 0.22],
+      [-0.48, -0.52, -0.34],
+      [0, -0.52, -0.34],
+      [0.48, -0.52, -0.34],
+    ],
+    scale: 0.35,
+    camera: [0, 0.38, 2.85],
+  },
+  full_7: {
+    positions: [
+      [-0.46, -0.52, 0.28],
+      [0.46, -0.52, 0.28],
+      [-0.5, -0.52, -0.06],
+      [0, -0.52, -0.06],
+      [0.5, -0.52, -0.06],
+      [-0.36, -0.52, -0.42],
+      [0.36, -0.52, -0.42],
+    ],
+    scale: 0.32,
+    camera: [0, 0.44, 3.05],
+  },
+}
+
+function SeatOptionPreviewFallback({
   isSelected,
   optionId,
 }: {
   isSelected: boolean
   optionId: SeatSelection
 }) {
-  const { modelUrl } = useSecureModelUrl("chair")
-
-  if (!modelUrl) {
-    return (
-      <Box
-        sx={{
-          width: 88,
-          height: 72,
-          borderRadius: 2,
-          overflow: "hidden",
-          bgcolor: isSelected ? "grey.800" : "grey.100",
-          border: "1px solid",
-          borderColor: isSelected ? "primary.contrastText" : "divider",
-          boxShadow: isSelected
-            ? "inset 0 0 0 1px rgba(255,255,255,0.25)"
-            : "inset 0 0 0 1px rgba(255,255,255,0.3)",
-          pointerEvents: "none",
-          position: "relative",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <CircularProgress
-          size={18}
-          thickness={5}
-          sx={{ color: isSelected ? "white" : "grey.500" }}
-        />
-      </Box>
-    )
+  const seatCountByOption: Record<SeatSelection, number> = {
+    driver_only: 1,
+    driver_passenger: 2,
+    full_5: 5,
+    full_7: 7,
+  }
+  const seatCount = seatCountByOption[optionId]
+  let columnCount = 3
+  if (optionId === "driver_only") {
+    columnCount = 1
+  } else if (optionId === "driver_passenger") {
+    columnCount = 2
   }
 
-  return <SeatOptionPreviewLoaded isSelected={isSelected} optionId={optionId} modelUrl={modelUrl} />
+  return (
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+        gap: 0.4,
+        px: 0.7,
+        pt: 0.7,
+        pb: 2.1,
+        height: "100%",
+        alignContent: "center",
+      }}
+    >
+      {Array.from({ length: seatCount }).map((_, index) => (
+        <Box
+          key={`${optionId}-${index}`}
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            minHeight: 12,
+          }}
+        >
+          <EventSeatIcon
+            sx={{
+              fontSize: 11,
+              color: isSelected ? "rgba(255,255,255,0.9)" : "text.secondary",
+            }}
+          />
+        </Box>
+      ))}
+    </Box>
+  )
 }
 
-function SeatOptionPreviewLoaded({
+function SeatOptionPreviewThree({
+  optionId,
+  modelUrl,
+}: {
+  optionId: SeatSelection
+  modelUrl: string
+}) {
+  const { scene } = useGLTF(modelUrl) as any
+  const config = PREVIEW_CONFIG[optionId]
+
+  return (
+    <Canvas dpr={[1, 1.3]} frameloop="demand" camera={{ fov: 34, position: config.camera }}>
+      <Suspense fallback={null}>
+        <ambientLight intensity={1.1} />
+        <directionalLight position={[3, 4, 2]} intensity={0.65} />
+        <directionalLight position={[-2, 2, -2]} intensity={0.3} />
+        {config.positions.map((position, index) => (
+          <Clone
+            key={`${optionId}-${index}`}
+            object={scene}
+            scale={config.scale}
+            position={position}
+            rotation={[0, Math.PI / 6 + index * 0.06, 0]}
+          />
+        ))}
+      </Suspense>
+    </Canvas>
+  )
+}
+
+function SeatOptionPreview({
   isSelected,
   optionId,
   modelUrl,
 }: {
   isSelected: boolean
   optionId: SeatSelection
-  modelUrl: string
+  modelUrl: string | null
 }) {
-  const { scene } = useGLTF(modelUrl) as any
-
-  const previewConfig: Record<
-    SeatSelection,
-    {
-      positions: Array<[number, number, number]>
-      scale: number
-      camera: [number, number, number]
-    }
-  > = {
-    driver_only: {
-      positions: [[0, -0.48, 0]],
-      scale: 0.62,
-      camera: [0, 0.3, 2.1],
-    },
-    driver_passenger: {
-      positions: [
-        [-0.42, -0.5, 0.18],
-        [0.42, -0.5, 0.18],
-      ],
-      scale: 0.46,
-      camera: [0, 0.32, 2.45],
-    },
-    full_5: {
-      positions: [
-        [-0.45, -0.52, 0.22],
-        [0.45, -0.52, 0.22],
-        [-0.48, -0.52, -0.34],
-        [0.0, -0.52, -0.34],
-        [0.48, -0.52, -0.34],
-      ],
-      scale: 0.35,
-      camera: [0, 0.38, 2.85],
-    },
-    full_7: {
-      positions: [
-        [-0.46, -0.52, 0.28],
-        [0.46, -0.52, 0.28],
-        [-0.5, -0.52, -0.06],
-        [0.0, -0.52, -0.06],
-        [0.5, -0.52, -0.06],
-        [-0.36, -0.52, -0.42],
-        [0.36, -0.52, -0.42],
-      ],
-      scale: 0.32,
-      camera: [0, 0.44, 3.05],
-    },
-  }
-
-  const config = previewConfig[optionId]
-
   return (
     <Box
       sx={{
@@ -333,34 +374,11 @@ function SeatOptionPreviewLoaded({
         position: "relative",
       }}
     >
-      <Canvas dpr={[1, 1.5]} frameloop="demand" camera={{ fov: 34, position: config.camera }}>
-        <Suspense
-          fallback={
-            <>
-              <ambientLight intensity={1.1} />
-              <mesh>
-                <boxGeometry args={[0.75, 0.5, 0.75]} />
-                <meshStandardMaterial color="#d7d7d7" />
-              </mesh>
-            </>
-          }
-        >
-          <ambientLight intensity={1.15} />
-          <directionalLight position={[3, 4, 2]} intensity={0.75} />
-          <directionalLight position={[-2, 2, -2]} intensity={0.35} />
-          <Stage intensity={0.35} environment={null} adjustCamera={false}>
-            {config.positions.map((position, index) => (
-              <Clone
-                key={`${optionId}-${index}`}
-                object={scene}
-                scale={config.scale * 1.12}
-                position={position}
-                rotation={[0, Math.PI / 6 + index * 0.06, 0]}
-              />
-            ))}
-          </Stage>
-        </Suspense>
-      </Canvas>
+      {modelUrl ? (
+        <SeatOptionPreviewThree optionId={optionId} modelUrl={modelUrl} />
+      ) : (
+        <SeatOptionPreviewFallback isSelected={isSelected} optionId={optionId} />
+      )}
       <Box
         sx={{
           position: "absolute",
@@ -416,6 +434,7 @@ export function BrandSidebar({
   onBack,
   onClose,
 }: BrandSidebarProps) {
+  const { modelUrl } = useSecureModelUrl("chair")
   const [makes, setMakes] = useState<Make[]>([])
   const [models, setModels] = useState<Model[]>([])
   const [loadingMakes, setLoadingMakes] = useState(false)
@@ -426,6 +445,11 @@ export function BrandSidebar({
 
   // Detect if model is 7-seater
   const modelIs7Seater = isSevenSeater(selectedBrand, selectedModel)
+
+  useEffect(() => {
+    if (!modelUrl) return
+    useGLTF.preload(modelUrl)
+  }, [modelUrl])
 
   const handleSeatOptionSelect = (optionId: SeatSelection) => {
     setSelectedSeatOption(optionId)
@@ -769,7 +793,11 @@ export function BrandSidebar({
                         position: "relative",
                       }}
                     >
-                      <SeatOptionPreview isSelected={isSelected} optionId={option.id} />
+                      <SeatOptionPreview
+                        isSelected={isSelected}
+                        optionId={option.id}
+                        modelUrl={modelUrl}
+                      />
                     </Box>
                     <Box sx={{ flex: 1 }}>
                       <Typography
