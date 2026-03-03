@@ -2,7 +2,7 @@
 
 import { Alert, Box, Button, CircularProgress, Snackbar, Typography } from "@mui/material"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { Suspense, useCallback, useEffect, useState } from "react"
 
 import {
   CHECKOUT_SHARE_QUERY_PARAM,
@@ -23,7 +23,23 @@ import { VehicleInfoTable } from "./_components/VehicleInfoTable"
 
 const BG = "#f9f8f6"
 
-export default function CheckoutPage() {
+function CheckoutPageFallback() {
+  return (
+    <Box
+      sx={{
+        minHeight: "100vh",
+        bgcolor: BG,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <CircularProgress sx={{ color: "#1a1a1a" }} />
+    </Box>
+  )
+}
+
+function CheckoutPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [loading, setLoading] = useState(true)
@@ -515,5 +531,13 @@ export default function CheckoutPage() {
         </Alert>
       </Snackbar>
     </Box>
+  )
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={<CheckoutPageFallback />}>
+      <CheckoutPageContent />
+    </Suspense>
   )
 }
