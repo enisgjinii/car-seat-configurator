@@ -132,6 +132,10 @@ function hasBrowserWindow(): boolean {
   return "window" in globalThis
 }
 
+function isValidIsoDate(value: string): boolean {
+  return !Number.isNaN(Date.parse(value))
+}
+
 function trimBase64Padding(value: string): string {
   let end = value.length
   while (end > 0 && value[end - 1] === "=") {
@@ -280,21 +284,46 @@ export function getCheckoutShareUrl(data: CheckoutData): string {
   return url.toString()
 }
 
+function normalizeSavedCheckoutDesign(value: unknown): SavedCheckoutDesign | null {
+  const record = asRecord(value)
+  if (!record) return null
+
+  const data = normalizeCheckoutData(record.data)
+  if (!data) return null
+
+  const id = toSafeString(record.id, `design-${Date.now()}`)
+  const savedAtRaw = toSafeString(record.savedAt, "")
+  const savedAt = isValidIsoDate(savedAtRaw) ? savedAtRaw : new Date().toISOString()
+
+  return {
+    id,
+    savedAt,
+    data,
+  }
+}
+
+export function readSavedCheckoutDesignsFromLocalStorage(): SavedCheckoutDesign[] {
+  if (!hasBrowserWindow()) return []
+
+  const current = globalThis.localStorage.getItem(SAVED_DESIGNS_STORAGE_KEY)
+  if (!current) return []
+
+  try {
+    const parsed = JSON.parse(current)
+    if (!Array.isArray(parsed)) return []
+
+    return parsed
+      .map((item) => normalizeSavedCheckoutDesign(item))
+      .filter((item): item is SavedCheckoutDesign => item !== null)
+  } catch {
+    return []
+  }
+}
+
 export function saveCheckoutDesignToLocalStorage(data: CheckoutData): SavedCheckoutDesign | null {
   if (!hasBrowserWindow()) return null
 
-  let existing: SavedCheckoutDesign[] = []
-  const current = globalThis.localStorage.getItem(SAVED_DESIGNS_STORAGE_KEY)
-  if (current) {
-    try {
-      const parsed = JSON.parse(current)
-      if (Array.isArray(parsed)) {
-        existing = parsed.filter((item) => asRecord(item) !== null) as SavedCheckoutDesign[]
-      }
-    } catch {
-      existing = []
-    }
-  }
+  const existing = readSavedCheckoutDesignsFromLocalStorage()
 
   const next: SavedCheckoutDesign = {
     id: `design-${Date.now()}`,
@@ -305,4 +334,12 @@ export function saveCheckoutDesignToLocalStorage(data: CheckoutData): SavedCheck
   const updated = [next, ...existing].slice(0, 25)
   globalThis.localStorage.setItem(SAVED_DESIGNS_STORAGE_KEY, JSON.stringify(updated))
   return next
+}
+
+export function deleteSavedCheckoutDesignFromLocalStorage(id: string): SavedCheckoutDesign[] {
+  if (!hasBrowserWindow()) return []
+
+  const updated = readSavedCheckoutDesignsFromLocalStorage().filter((item) => item.id !== id)
+  globalThis.localStorage.setItem(SAVED_DESIGNS_STORAGE_KEY, JSON.stringify(updated))
+  return updated
 }

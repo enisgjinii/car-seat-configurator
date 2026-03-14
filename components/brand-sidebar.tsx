@@ -613,7 +613,10 @@ export function BrandSidebar({
         bgcolor: "background.paper",
         p: denseSidebar ? 1.25 : 3,
         gap: denseSidebar ? 1 : 4,
-        overflow: "hidden",
+        overflowY: "auto",
+        overflowX: "hidden",
+        WebkitOverflowScrolling: "touch",
+        scrollbarGutter: "stable",
       }}
     >
       {/* Logo at top of sidebar */}

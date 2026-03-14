@@ -1,15 +1,22 @@
 "use client"
 
-import { Box, Drawer, Slide } from "@mui/material"
+import BookmarkAddOutlinedIcon from "@mui/icons-material/BookmarkAddOutlined"
+import BookmarksOutlinedIcon from "@mui/icons-material/BookmarksOutlined"
+import { Alert, Box, Button, Drawer, Slide, Snackbar, Stack } from "@mui/material"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
 import {
   CHECKOUT_SHARE_QUERY_PARAM,
   createCheckoutData,
   decodeCheckoutDataFromShare,
+  deleteSavedCheckoutDesignFromLocalStorage,
+  getCheckoutShareUrl,
+  readSavedCheckoutDesignsFromLocalStorage,
+  saveCheckoutDesignToLocalStorage,
+  type SavedCheckoutDesign,
   writeCheckoutDataToSessionStorage,
 } from "../lib/checkout-data"
 import { BrandSidebar } from "./brand-sidebar"
@@ -19,6 +26,7 @@ import { ConfiguratorHeader } from "./seat-configurator/configurator-header"
 import { MobileControls } from "./seat-configurator/mobile-controls"
 import { PartSelectionIcons } from "./seat-configurator/part-selection-icons"
 import { PriceDisplay } from "./seat-configurator/price-display"
+import { SavedPresetsDialog } from "./seat-configurator/saved-presets-dialog"
 import { SeatSelectionTabs } from "./seat-configurator/seat-selection-tabs"
 
 // Dynamically import ARViewer to prevent SSR issues with @google/model-viewer
@@ -32,6 +40,14 @@ export default function SeatConfigurator() {
   // const theme = useTheme() // Removed unused
   const router = useRouter()
   const [showARViewer, setShowARViewer] = useState(false)
+  const [savedPresetDialogOpen, setSavedPresetDialogOpen] = useState(false)
+  const [savedPresets, setSavedPresets] = useState<SavedCheckoutDesign[]>([])
+  const [isSavingPreset, setIsSavingPreset] = useState(false)
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean
+    severity: "success" | "info" | "error"
+    message: string
+  }>({ open: false, severity: "info", message: "" })
 
   const {
     // State
@@ -83,6 +99,14 @@ export default function SeatConfigurator() {
 
   const shouldShowSeatModel = Boolean(selectedBrand && selectedModel)
 
+  const refreshSavedPresets = useCallback(() => {
+    setSavedPresets(readSavedCheckoutDesignsFromLocalStorage())
+  }, [])
+
+  useEffect(() => {
+    refreshSavedPresets()
+  }, [refreshSavedPresets])
+
   useEffect(() => {
     const params = new URLSearchParams(globalThis.location.search)
     const sharedConfig = params.get(CHECKOUT_SHARE_QUERY_PARAM)
@@ -100,25 +124,143 @@ export default function SeatConfigurator() {
     globalThis.history.replaceState({}, "", `${cleanUrl.pathname}${cleanUrl.search}`)
   }, [hydrateFromCheckoutData])
 
-  const handleBuyNow = async () => {
-    // 1. Capture screenshot(s)
-    const screenshots = await handleCaptureScreenshots()
-
-    // 2. Prepare checkout payload
-    const checkoutData = createCheckoutData({
-      vehicleInfo: {
-        brand: selectedBrand || "Unknown",
-        model: selectedModel || "Unknown",
-        year: selectedYear || "Unknown",
-      },
-      seatSelection,
-      partColors,
-      totalPrice,
-      seatPreviewImages: screenshots,
+  const buildCurrentCheckoutData = useCallback(
+    (seatPreviewImages: string[] = []) =>
+      createCheckoutData({
+        vehicleInfo: {
+          brand: selectedBrand || "Unknown",
+          model: selectedModel || "Unknown",
+          year: selectedYear || "Unknown",
+        },
+        seatSelection,
+        partColors,
+        totalPrice,
+        seatPreviewImages,
+        appliedMaterials,
+      }),
+    [
       appliedMaterials,
-    })
+      partColors,
+      seatSelection,
+      selectedBrand,
+      selectedModel,
+      selectedYear,
+      totalPrice,
+    ]
+  )
 
-    // 3. Save to storage & Navigate
+  const handleOpenSavedPresets = useCallback(() => {
+    refreshSavedPresets()
+    setSavedPresetDialogOpen(true)
+  }, [refreshSavedPresets])
+
+  const handleSavePreset = useCallback(async () => {
+    if (!isSelectionComplete) return
+
+    setIsSavingPreset(true)
+    try {
+      const savedDesign = saveCheckoutDesignToLocalStorage(buildCurrentCheckoutData())
+      if (!savedDesign) {
+        setSnackbar({
+          open: true,
+          severity: "error",
+          message: "Could not save this preset. Please try again.",
+        })
+        return
+      }
+
+      refreshSavedPresets()
+      setSavedPresetDialogOpen(true)
+      setSnackbar({
+        open: true,
+        severity: "success",
+        message: "Preset saved on this device.",
+      })
+    } finally {
+      setIsSavingPreset(false)
+    }
+  }, [buildCurrentCheckoutData, isSelectionComplete, refreshSavedPresets])
+
+  const handleRestorePreset = useCallback(
+    (preset: SavedCheckoutDesign) => {
+      writeCheckoutDataToSessionStorage(preset.data)
+      hydrateFromCheckoutData(preset.data)
+      setSavedPresetDialogOpen(false)
+      setSnackbar({
+        open: true,
+        severity: "success",
+        message: "Preset restored. You can keep editing or continue to checkout.",
+      })
+    },
+    [hydrateFromCheckoutData]
+  )
+
+  const handleDeletePreset = useCallback((presetId: string) => {
+    const updated = deleteSavedCheckoutDesignFromLocalStorage(presetId)
+    setSavedPresets(updated)
+    setSnackbar({
+      open: true,
+      severity: "info",
+      message: "Preset removed.",
+    })
+  }, [])
+
+  const handleSharePreset = useCallback(async (preset: SavedCheckoutDesign) => {
+    const shareUrl = getCheckoutShareUrl(preset.data)
+
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        await navigator.share({
+          title: "MySeat Saved Preset",
+          text: "Open this saved seat preset.",
+          url: shareUrl,
+        })
+        setSnackbar({
+          open: true,
+          severity: "success",
+          message: "Preset link shared successfully.",
+        })
+        return
+      }
+
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl)
+        setSnackbar({
+          open: true,
+          severity: "success",
+          message: "Preset link copied to clipboard.",
+        })
+        return
+      }
+
+      globalThis.prompt("Copy this preset link", shareUrl)
+      setSnackbar({
+        open: true,
+        severity: "info",
+        message: "Copy the preset link from the dialog.",
+      })
+    } catch (error_) {
+      if (error_ instanceof DOMException && error_.name === "AbortError") {
+        setSnackbar({
+          open: true,
+          severity: "info",
+          message: "Sharing canceled.",
+        })
+        return
+      }
+
+      setSnackbar({
+        open: true,
+        severity: "error",
+        message: "Could not share this preset. Please try again.",
+      })
+    }
+  }, [])
+
+  const handleBuyNow = async () => {
+    const screenshots = await handleCaptureScreenshots()
+    const checkoutData = buildCurrentCheckoutData(screenshots)
+
     writeCheckoutDataToSessionStorage(checkoutData)
     router.push("/checkout")
   }
@@ -164,6 +306,48 @@ export default function SeatConfigurator() {
 
       {/* 2. Main Configurator Area */}
       <Box sx={{ flex: 1, position: "relative", height: "100%" }}>
+        <Box
+          sx={{
+            position: "absolute",
+            top: { xs: 12, md: 20 },
+            right: { xs: 12, md: 20 },
+            zIndex: 12,
+          }}
+        >
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+            <Button
+              variant="outlined"
+              startIcon={<BookmarksOutlinedIcon />}
+              onClick={handleOpenSavedPresets}
+              sx={{
+                bgcolor: "rgba(255,255,255,0.92)",
+                backdropFilter: "blur(12px)",
+                borderColor: "rgba(0,0,0,0.1)",
+                color: "text.primary",
+                textTransform: "none",
+                boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
+              }}
+            >
+              Saved Presets{savedPresets.length > 0 ? ` (${savedPresets.length})` : ""}
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<BookmarkAddOutlinedIcon />}
+              onClick={handleSavePreset}
+              disabled={!isSelectionComplete || isSavingPreset}
+              sx={{
+                bgcolor: "black",
+                color: "white",
+                textTransform: "none",
+                boxShadow: "0 10px 24px rgba(0,0,0,0.16)",
+                "&:hover": { bgcolor: "#222" },
+              }}
+            >
+              {isSavingPreset ? "Saving..." : "Save Preset"}
+            </Button>
+          </Stack>
+        </Box>
+
         {/* Header Overlay */}
         {isSelectionComplete && selectedBrand && selectedModel && (
           <ConfiguratorHeader
@@ -338,6 +522,29 @@ export default function SeatConfigurator() {
         open={showARViewer}
         onClose={() => setShowARViewer(false)}
       />
+
+      <SavedPresetsDialog
+        open={savedPresetDialogOpen}
+        presets={savedPresets}
+        onClose={() => setSavedPresetDialogOpen(false)}
+        onRestore={handleRestorePreset}
+        onShare={handleSharePreset}
+        onDelete={handleDeletePreset}
+      />
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbar((current) => ({ ...current, open: false }))}
+      >
+        <Alert
+          onClose={() => setSnackbar((current) => ({ ...current, open: false }))}
+          severity={snackbar.severity}
+          variant="filled"
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   )
 }

@@ -48,6 +48,7 @@ export function AICustomizer({
   const [error, setError] = useState<string | null>(null)
 
   const [uploadedPhotos, setUploadedPhotos] = useState<File[]>([])
+  const [uploadedPhotoPreview, setUploadedPhotoPreview] = useState<string | null>(null)
   const [generatedResults, setGeneratedResults] = useState<string[]>([])
   const [selectedResult, setSelectedResult] = useState<string | null>(null)
   const [designHistory, setDesignHistory] = useState<string[]>([])
@@ -59,6 +60,24 @@ export function AICustomizer({
     onApply(sourceUrl)
     showMessage(successMessage, "success")
   }
+
+  const readFileAsDataUrl = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      const handleLoad = () => {
+        if (typeof reader.result === "string") {
+          resolve(reader.result)
+          return
+        }
+
+        reject(new Error("Could not read the selected image."))
+      }
+      const handleError = () => reject(new Error("Could not read the selected image."))
+
+      reader.addEventListener("load", handleLoad, { once: true })
+      reader.addEventListener("error", handleError, { once: true })
+      reader.readAsDataURL(file)
+    })
 
   const handleGenerate = async () => {
     if (!prompt) return
@@ -216,17 +235,26 @@ export function AICustomizer({
               type="file"
               hidden
               accept="image/*"
-              onChange={(e) => {
+              onChange={async (e) => {
                 if (e.target.files && e.target.files[0]) {
                   const file = e.target.files[0]
-                  setUploadedPhotos([file])
-                  const url = URL.createObjectURL(file)
-                  applyImageToHeadrest(url, "Logo applied to headrest patch!")
+                  try {
+                    const dataUrl = await readFileAsDataUrl(file)
+                    setUploadedPhotos([file])
+                    setUploadedPhotoPreview(dataUrl)
+                    applyImageToHeadrest(dataUrl, "Logo applied to headrest patch!")
+                  } catch (error_: unknown) {
+                    setError(
+                      error_ instanceof Error
+                        ? error_.message
+                        : "Could not read the selected image."
+                    )
+                  }
                 }
               }}
             />
           </Button>
-          {uploadedPhotos.length > 0 && (
+          {uploadedPhotos.length > 0 && uploadedPhotoPreview && (
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
               <Box
                 sx={{
@@ -240,7 +268,7 @@ export function AICustomizer({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={URL.createObjectURL(uploadedPhotos[0])}
+                  src={uploadedPhotoPreview}
                   alt="Uploaded logo"
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
@@ -253,7 +281,14 @@ export function AICustomizer({
                   Applied to headrest patch
                 </Typography>
               </Box>
-              <IconButton size="small" onClick={() => setUploadedPhotos([])} color="error">
+              <IconButton
+                size="small"
+                onClick={() => {
+                  setUploadedPhotos([])
+                  setUploadedPhotoPreview(null)
+                }}
+                color="error"
+              >
                 <DeleteIcon fontSize="small" />
               </IconButton>
             </Box>
