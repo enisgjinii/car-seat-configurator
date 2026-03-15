@@ -244,10 +244,9 @@ export function PartSelector({
 
   const currentPartData = seatParts.find((p) => p.id === activePart)
   const isHeadrestCustomizeView = showCustomiseTab && activeTab === "customise"
-  let sidebarMessage = `Please select the material that will go in the ${currentPartData?.designLabel} section of your seat.`
+  let sidebarMessage = `Select the material for the ${currentPartData?.designLabel} section.`
   if (isHeadrestCustomizeView) {
-    sidebarMessage =
-      "Add a gallery patch, logo, or AI design now. If you choose a headrest material later, the patch will stay on top of it."
+    sidebarMessage = "Add a logo, gallery patch, or AI design for the headrest."
   }
   const sidebarMessageColor = isHeadrestCustomizeView ? "text.secondary" : "error.main"
 

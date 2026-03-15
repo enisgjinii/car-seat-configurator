@@ -14,12 +14,8 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material"
-import { Clone, useGLTF } from "@react-three/drei"
-import { Canvas } from "@react-three/fiber"
 import { motion } from "framer-motion"
-import { Suspense, useEffect, useState } from "react"
-
-import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
+import { useEffect, useState } from "react"
 
 import type { Step } from "./seat-configurator"
 
@@ -224,53 +220,6 @@ const fallbackLabel: Record<SeatSelection, string> = {
   full_7: "7 seats",
 }
 
-const PREVIEW_CONFIG: Record<
-  SeatSelection,
-  {
-    positions: Array<[number, number, number]>
-    scale: number
-    camera: [number, number, number]
-  }
-> = {
-  driver_only: {
-    positions: [[0, -0.48, 0]],
-    scale: 0.62,
-    camera: [0, 0.3, 2.1],
-  },
-  driver_passenger: {
-    positions: [
-      [-0.42, -0.5, 0.18],
-      [0.42, -0.5, 0.18],
-    ],
-    scale: 0.46,
-    camera: [0, 0.32, 2.45],
-  },
-  full_5: {
-    positions: [
-      [-0.45, -0.52, 0.22],
-      [0.45, -0.52, 0.22],
-      [-0.48, -0.52, -0.34],
-      [0, -0.52, -0.34],
-      [0.48, -0.52, -0.34],
-    ],
-    scale: 0.35,
-    camera: [0, 0.38, 2.85],
-  },
-  full_7: {
-    positions: [
-      [-0.46, -0.52, 0.28],
-      [0.46, -0.52, 0.28],
-      [-0.5, -0.52, -0.06],
-      [0, -0.52, -0.06],
-      [0.5, -0.52, -0.06],
-      [-0.36, -0.52, -0.42],
-      [0.36, -0.52, -0.42],
-    ],
-    scale: 0.32,
-    camera: [0, 0.44, 3.05],
-  },
-}
-
 function SeatOptionPreviewFallback({
   isSelected,
   optionId,
@@ -299,10 +248,10 @@ function SeatOptionPreviewFallback({
       sx={{
         display: "grid",
         gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-        gap: compact ? 0.3 : 0.4,
-        px: compact ? 0.55 : 0.7,
-        pt: compact ? 0.55 : 0.7,
-        pb: compact ? 1.7 : 2.1,
+        gap: compact ? 0.45 : 0.55,
+        px: compact ? 0.6 : 0.75,
+        pt: compact ? 0.45 : 0.6,
+        pb: compact ? 1.4 : 1.8,
         height: "100%",
         alignContent: "center",
       }}
@@ -319,7 +268,7 @@ function SeatOptionPreviewFallback({
         >
           <EventSeatIcon
             sx={{
-              fontSize: compact ? 9 : 11,
+              fontSize: compact ? 14 : 16,
               color: isSelected ? "rgba(255,255,255,0.9)" : "text.secondary",
             }}
           />
@@ -329,82 +278,46 @@ function SeatOptionPreviewFallback({
   )
 }
 
-function SeatOptionPreviewThree({
-  optionId,
-  modelUrl,
-}: {
-  optionId: SeatSelection
-  modelUrl: string
-}) {
-  const { scene } = useGLTF(modelUrl) as any
-  const config = PREVIEW_CONFIG[optionId]
-
-  return (
-    <Canvas dpr={[1, 1.3]} frameloop="demand" camera={{ fov: 34, position: config.camera }}>
-      <Suspense fallback={null}>
-        <ambientLight intensity={1.1} />
-        <directionalLight position={[3, 4, 2]} intensity={0.65} />
-        <directionalLight position={[-2, 2, -2]} intensity={0.3} />
-        {config.positions.map((position, index) => (
-          <Clone
-            key={`${optionId}-${index}`}
-            object={scene}
-            scale={config.scale}
-            position={position}
-            rotation={[0, Math.PI / 6 + index * 0.06, 0]}
-          />
-        ))}
-      </Suspense>
-    </Canvas>
-  )
-}
-
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function SeatOptionPreview({
   isSelected,
   optionId,
-  modelUrl,
   compact = false,
 }: {
   isSelected: boolean
   optionId: SeatSelection
-  modelUrl: string | null
   compact?: boolean
 }) {
   return (
     <Box
       sx={{
-        width: compact ? 74 : 88,
-        height: compact ? 60 : 72,
-        borderRadius: 2,
+        width: compact ? 80 : 94,
+        height: compact ? 60 : 74,
+        borderRadius: 2.5,
         overflow: "hidden",
-        bgcolor: isSelected ? "grey.800" : "grey.100",
+        bgcolor: isSelected ? "grey.800" : "#f7f4ee",
         border: "1px solid",
-        borderColor: isSelected ? "primary.contrastText" : "divider",
+        borderColor: isSelected ? "primary.contrastText" : "#ddd4c7",
         boxShadow: isSelected
           ? "inset 0 0 0 1px rgba(255,255,255,0.25)"
-          : "inset 0 0 0 1px rgba(255,255,255,0.3)",
+          : "0 6px 16px rgba(76, 59, 34, 0.08), inset 0 0 0 1px rgba(255,255,255,0.45)",
         pointerEvents: "none",
         position: "relative",
       }}
     >
-      {modelUrl ? (
-        <SeatOptionPreviewThree optionId={optionId} modelUrl={modelUrl} />
-      ) : (
-        <SeatOptionPreviewFallback isSelected={isSelected} optionId={optionId} compact={compact} />
-      )}
+      <SeatOptionPreviewFallback isSelected={isSelected} optionId={optionId} compact={compact} />
       <Box
         sx={{
           position: "absolute",
           left: compact ? 5 : 6,
-          bottom: 4,
-          px: compact ? 0.55 : 0.75,
-          py: compact ? 0.15 : 0.2,
-          borderRadius: 1,
-          fontSize: compact ? 8 : 9,
+          bottom: compact ? 4 : 6,
+          px: compact ? 0.6 : 0.8,
+          py: compact ? 0.12 : 0.25,
+          borderRadius: 999,
+          fontSize: compact ? 7.5 : 9,
           fontWeight: 700,
-          letterSpacing: "0.2px",
-          bgcolor: isSelected ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.08)",
+          letterSpacing: "0.25px",
+          bgcolor: isSelected ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.82)",
           color: isSelected ? "common.white" : "text.secondary",
           textTransform: "uppercase",
         }}
@@ -457,8 +370,6 @@ export function BrandSidebar({
   const fieldSize = denseSidebar ? "small" : "medium"
   const logoHeight = denseSidebar ? 34 : 50
   const resolvedLogoHeight = isVeryShortScreen ? 26 : logoHeight
-
-  const { modelUrl } = useSecureModelUrl(activeStep === "config" ? "chair" : null)
   const [makes, setMakes] = useState<Make[]>([])
   const [models, setModels] = useState<Model[]>([])
   const [loadingMakes, setLoadingMakes] = useState(false)
@@ -469,11 +380,6 @@ export function BrandSidebar({
 
   // Detect if model is 7-seater
   const modelIs7Seater = isSevenSeater(selectedBrand, selectedModel)
-
-  useEffect(() => {
-    if (!modelUrl) return
-    useGLTF.preload(modelUrl)
-  }, [modelUrl])
 
   const handleSeatOptionSelect = (optionId: SeatSelection) => {
     setSelectedSeatOption(optionId)
@@ -810,6 +716,7 @@ export function BrandSidebar({
               mb: denseSidebar ? 1.2 : 2,
             }}
           >
+            {/* eslint-disable-next-line sonarjs/cognitive-complexity */}
             {SEAT_OPTIONS.map((option) => {
               // Hide 7-seater option if model doesn't support it
               if (option.requiresSevenSeater && !modelIs7Seater) return null
@@ -826,19 +733,25 @@ export function BrandSidebar({
                   variant={isSelected ? "contained" : "outlined"}
                   onClick={() => handleSeatOptionSelect(option.id)}
                   sx={{
-                    py: denseSidebar ? 1.05 : 1.5,
-                    px: denseSidebar ? 1.25 : 2,
-                    borderRadius: 2,
+                    py: denseSidebar ? 0.95 : 1.35,
+                    px: denseSidebar ? 1.05 : 1.8,
+                    borderRadius: 2.5,
                     justifyContent: "flex-start",
                     textAlign: "left",
                     textTransform: "none",
                     borderWidth: isSelected ? 2 : 1,
-                    borderColor: isSelected ? "primary.main" : "divider",
-                    bgcolor: isSelected ? "primary.main" : "background.paper",
-                    minHeight: denseSidebar ? 96 : 0,
+                    borderColor: isSelected ? "primary.main" : "#e5ddd1",
+                    bgcolor: isSelected ? "primary.main" : "#fffdf9",
+                    boxShadow: isSelected
+                      ? "0 10px 22px rgba(25, 118, 210, 0.24)"
+                      : "0 8px 20px rgba(115, 92, 55, 0.08)",
+                    minHeight: denseSidebar ? 88 : 0,
                     "&:hover": {
                       borderColor: "primary.main",
-                      bgcolor: isSelected ? "primary.dark" : "action.hover",
+                      bgcolor: isSelected ? "primary.dark" : "#fbf6ed",
+                      boxShadow: isSelected
+                        ? "0 12px 24px rgba(25, 118, 210, 0.28)"
+                        : "0 10px 24px rgba(115, 92, 55, 0.12)",
                     },
                   }}
                 >
@@ -847,7 +760,7 @@ export function BrandSidebar({
                       display: "flex",
                       alignItems: "center",
                       width: "100%",
-                      gap: denseSidebar ? 1.15 : 2,
+                      gap: denseSidebar ? 1 : 1.75,
                     }}
                   >
                     <Box
@@ -858,7 +771,6 @@ export function BrandSidebar({
                       <SeatOptionPreview
                         isSelected={isSelected}
                         optionId={option.id}
-                        modelUrl={modelUrl}
                         compact={denseSidebar}
                       />
                     </Box>
@@ -867,8 +779,9 @@ export function BrandSidebar({
                         variant="body2"
                         fontWeight={600}
                         sx={{
-                          fontSize: denseSidebar ? 13 : 14,
-                          lineHeight: 1.25,
+                          fontSize: denseSidebar ? 12.75 : 14.25,
+                          lineHeight: 1.12,
+                          mb: isVeryShortScreen ? 0 : 0.12,
                         }}
                         color={isSelected ? "primary.contrastText" : "text.primary"}
                       >
@@ -878,7 +791,11 @@ export function BrandSidebar({
                         <Typography
                           variant="caption"
                           color={isSelected ? "primary.contrastText" : "text.secondary"}
-                          sx={{ opacity: 0.8, lineHeight: 1.2 }}
+                          sx={{
+                            opacity: 0.84,
+                            lineHeight: 1.18,
+                            fontSize: denseSidebar ? 11 : 12.25,
+                          }}
                         >
                           {option.description}
                         </Typography>
@@ -887,6 +804,7 @@ export function BrandSidebar({
                     <Typography
                       variant="body2"
                       fontWeight={700}
+                      sx={{ fontSize: denseSidebar ? 13.75 : 15.5, whiteSpace: "nowrap" }}
                       color={isSelected ? "primary.contrastText" : "primary.main"}
                     >
                       ${price}

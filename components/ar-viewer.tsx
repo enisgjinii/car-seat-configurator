@@ -2,7 +2,6 @@
 
 import "@google/model-viewer"
 
-import QrCodeIcon from "@mui/icons-material/QrCode2"
 import ViewInArIcon from "@mui/icons-material/ViewInAr"
 import {
   Box,
@@ -109,8 +108,9 @@ export function ARViewer({
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
   const { modelUrl } = useSecureModelUrl("chair")
   const modelViewerRef = useRef<any>(null)
+  const canvasReadyTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null)
   const [isARSupported, setIsARSupported] = useState(false)
-  const [showQR, setShowQR] = useState(false)
+  const [isCanvasReady, setIsCanvasReady] = useState(false)
 
   // Generate shareable AR URL with configuration
   const generateARUrl = () => {
@@ -174,6 +174,15 @@ export function ARViewer({
     return () => modelViewer.removeEventListener("load", handleLoad)
   }, [partColors])
 
+  useEffect(
+    () => () => {
+      if (canvasReadyTimerRef.current) {
+        globalThis.clearTimeout(canvasReadyTimerRef.current)
+      }
+    },
+    []
+  )
+
   const handleARActivate = () => {
     if (modelViewerRef.current) {
       modelViewerRef.current.activateAR()
@@ -187,6 +196,23 @@ export function ARViewer({
       maxWidth="md"
       fullWidth
       fullScreen={isMobile}
+      TransitionProps={{
+        onEntered: () => {
+          if (canvasReadyTimerRef.current) {
+            globalThis.clearTimeout(canvasReadyTimerRef.current)
+          }
+          canvasReadyTimerRef.current = globalThis.setTimeout(() => {
+            setIsCanvasReady(true)
+          }, 120)
+        },
+        onExited: () => {
+          if (canvasReadyTimerRef.current) {
+            globalThis.clearTimeout(canvasReadyTimerRef.current)
+            canvasReadyTimerRef.current = null
+          }
+          setIsCanvasReady(false)
+        },
+      }}
       PaperProps={{
         sx: {
           bgcolor: "background.paper",
@@ -202,134 +228,141 @@ export function ARViewer({
           flexDirection: "column",
         }}
       >
-        {/* Header */}
-        <Box
+        <IconButton
+          onClick={onClose}
+          size="small"
           sx={{
-            p: 2,
-            borderBottom: 1,
-            borderColor: "divider",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
+            position: "absolute",
+            top: 8,
+            right: 8,
+            zIndex: 2,
+            bgcolor: "rgba(255, 255, 255, 0.9)",
+            "&:hover": {
+              bgcolor: "rgba(255, 255, 255, 1)",
+            },
           }}
         >
-          <Typography variant="h6" fontWeight={600}>
-            AR Preview
-          </Typography>
-          <IconButton onClick={onClose} size="small">
-            ✕
-          </IconButton>
-        </Box>
+          ✕
+        </IconButton>
 
-        {/* Model Viewer */}
-        <Box sx={{ flex: 1, position: "relative", bgcolor: "#f5f5f5" }}>
-          <SeatCanvas
-            activePart="center"
-            partColors={partColors}
-            headrestDecalSettings={headrestDecalSettings}
-            seatSelection="full_5"
-          />
+        <Box
+          sx={{
+            display: "flex",
+            flex: 1,
+            flexDirection: isMobile ? "column" : "row",
+            minHeight: 0,
+          }}
+        >
+          <Box
+            sx={{
+              flex: isMobile ? 1 : "1 1 56%",
+              minHeight: 0,
+              position: "relative",
+              bgcolor: "#f5f5f5",
+              borderBottom: isMobile ? 1 : 0,
+              borderRight: isMobile ? 0 : 1,
+              borderColor: "divider",
+            }}
+          >
+            {isCanvasReady && (
+              <SeatCanvas
+                key={isMobile ? "ar-mobile" : "ar-desktop"}
+                activePart="center"
+                partColors={partColors}
+                headrestDecalSettings={headrestDecalSettings}
+                seatSelection="full_5"
+                cameraFit={1.55}
+                orbitTargetYOffset={2.2}
+              />
+            )}
 
-          {modelUrl && (
-            <model-viewer
-              ref={modelViewerRef}
-              src={modelUrl}
-              alt="Configured car seat"
-              ar
-              ar-modes="webxr scene-viewer quick-look"
-              camera-controls
-              touch-action="pan-y"
-              auto-rotate
-              shadow-intensity="1"
-              style={{
-                position: "absolute",
-                width: 1,
-                height: 1,
-                opacity: 0,
-                pointerEvents: "none",
+            {modelUrl && (
+              <model-viewer
+                ref={modelViewerRef}
+                src={modelUrl}
+                alt="Configured car seat"
+                ar
+                ar-modes="webxr scene-viewer quick-look"
+                camera-controls
+                touch-action="pan-y"
+                auto-rotate
+                shadow-intensity="1"
+                style={{
+                  position: "absolute",
+                  width: 1,
+                  height: 1,
+                  opacity: 0,
+                  pointerEvents: "none",
+                }}
+              >
+                <div slot="progress-bar" style={{ display: "none" }} />
+              </model-viewer>
+            )}
+          </Box>
+
+          <Box
+            sx={{
+              p: isMobile ? 2 : 1.5,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              gap: isMobile ? 2 : 1.25,
+              width: isMobile ? "100%" : 300,
+              minWidth: isMobile ? 0 : 300,
+              minHeight: 0,
+              overflow: "hidden",
+              boxSizing: "border-box",
+            }}
+          >
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                gap: isMobile ? 2 : 1.4,
+                alignItems: "center",
+                justifyContent: "center",
+                minHeight: 0,
               }}
             >
-              <div slot="progress-bar" style={{ display: "none" }} />
-            </model-viewer>
-          )}
-        </Box>
-
-        {/* AR Controls */}
-        <Box
-          sx={{
-            p: 2,
-            borderTop: 1,
-            borderColor: "divider",
-            display: "flex",
-            flexDirection: "column",
-            gap: 2,
-          }}
-        >
-          {showQR ? (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "center" }}>
-              <Typography variant="body2" fontWeight={600} color="text.primary">
+              <Typography variant="body2" fontWeight={600} color="text.primary" textAlign="center">
                 Scan QR Code with Your Phone
               </Typography>
               <Paper elevation={0} sx={{ p: 2, bgcolor: "white", borderRadius: 2 }}>
-                <QRCodeSVG value={generateARUrl()} size={200} level="H" />
+                <QRCodeSVG value={generateARUrl()} size={isMobile ? 200 : 184} level="H" />
               </Paper>
               <Typography
                 variant="caption"
                 color="text.secondary"
                 textAlign="center"
-                sx={{ maxWidth: 300 }}
+                sx={{ maxWidth: 260 }}
               >
                 Open your phone camera and scan this code to view the configured seat in AR on your
                 mobile device
               </Typography>
-              <Button variant="outlined" onClick={() => setShowQR(false)} size="small">
-                Back to 3D View
-              </Button>
-            </Box>
-          ) : (
-            <>
+
               {isARSupported ? (
-                <>
-                  <Typography variant="body2" color="text.secondary" textAlign="center">
-                    View this configured seat in your space using AR
-                  </Typography>
-                  <Button
-                    variant="contained"
-                    startIcon={<ViewInArIcon />}
-                    onClick={handleARActivate}
-                    size="large"
-                    fullWidth={isMobile}
-                  >
-                    View in AR
-                  </Button>
-                </>
+                <Button
+                  variant="contained"
+                  startIcon={<ViewInArIcon />}
+                  onClick={handleARActivate}
+                  size="large"
+                  fullWidth={isMobile}
+                >
+                  View in AR
+                </Button>
               ) : (
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                  <Box sx={{ textAlign: "center", py: 1 }}>
-                    <Typography variant="body2" color="text.secondary" gutterBottom>
-                      AR not available on this device
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Scan QR code to view on your mobile device
-                    </Typography>
-                  </Box>
-                  <Button
-                    variant="contained"
-                    startIcon={<QrCodeIcon />}
-                    onClick={() => setShowQR(true)}
-                    size="large"
-                    fullWidth
-                  >
-                    Show QR Code
-                  </Button>
+                <Box sx={{ textAlign: "center", py: 0.5 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    AR not available on this device.
+                  </Typography>
                 </Box>
               )}
 
               <Typography variant="caption" color="text.secondary" textAlign="center">
-                Rotate, zoom, and explore the 3D model above
+                Rotate, zoom, and explore the 3D model on the left
               </Typography>
-            </>
-          )}
+            </Box>
+          </Box>
         </Box>
       </Box>
     </Dialog>

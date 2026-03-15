@@ -19,6 +19,8 @@ interface SeatCanvasProps {
   }
   headrestDecalSettings: HeadrestDecalSettings
   seatSelection: string
+  cameraFit?: number
+  orbitTargetYOffset?: number
 }
 
 export interface SeatCanvasRef {
@@ -573,7 +575,17 @@ function OrbitTargetOffset({ yOffset }: { yOffset?: number }) {
 }
 
 export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
-  ({ partColors, headrestDecalSettings, activePart, seatSelection }, ref) => {
+  (
+    {
+      partColors,
+      headrestDecalSettings,
+      activePart,
+      seatSelection,
+      cameraFit = 1.2,
+      orbitTargetYOffset = 3,
+    },
+    ref
+  ) => {
     const captureRef = useRef<(() => Promise<string[]>) | null>(null)
     const { modelUrl } = useSecureModelUrl("chair")
 
@@ -597,7 +609,7 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
         >
           {/* Stage handles lighting and smooth camera animation */}
           {modelUrl && (
-            <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
+            <Stage environment="city" intensity={0.6} adjustCamera={cameraFit}>
               <SeatModel
                 partColors={partColors}
                 headrestDecalSettings={headrestDecalSettings}
@@ -605,7 +617,7 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
               />
             </Stage>
           )}
-          <OrbitTargetOffset yOffset={3} />
+          <OrbitTargetOffset yOffset={orbitTargetYOffset} />
           <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
         </Canvas>
       </div>

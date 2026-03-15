@@ -40,6 +40,130 @@ interface AICustomizerProps {
 
 type UploadMode = "upload" | "gallery" | "ai"
 
+const MODE_COPY: Record<
+  UploadMode,
+  { title: string; description: string; icon: React.ReactNode; badge: string }
+> = {
+  upload: {
+    title: "Upload Logo",
+    description: "Use your own logo or patch.",
+    icon: <PhotoCameraIcon />,
+    badge: "Personal",
+  },
+  gallery: {
+    title: "Gallery",
+    description: "Choose a ready-made patch.",
+    icon: <CollectionsIcon />,
+    badge: "Recommended",
+  },
+  ai: {
+    title: "AI Generate",
+    description: "Generate a patch concept with AI.",
+    icon: <AutoAwesomeIcon />,
+    badge: "Custom",
+  },
+}
+
+function UploadModeCard({
+  mode,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  mode: UploadMode
+  selected: boolean
+  disabled: boolean
+  onSelect: (mode: UploadMode) => void
+}) {
+  const copy = MODE_COPY[mode]
+
+  return (
+    <Button
+      variant="text"
+      onClick={() => onSelect(mode)}
+      disabled={disabled}
+      sx={{
+        p: 0,
+        borderRadius: 3,
+        textTransform: "none",
+        justifyContent: "stretch",
+        minHeight: 0,
+        width: "100%",
+      }}
+    >
+      <Box
+        sx={{
+          width: "100%",
+          display: "grid",
+          gridTemplateColumns: "auto 1fr auto",
+          alignItems: "center",
+          gap: 1.25,
+          px: 1.5,
+          py: 1.1,
+          borderRadius: 3,
+          border: "1px solid",
+          borderColor: selected ? "common.black" : "divider",
+          bgcolor: selected ? "#111111" : "background.paper",
+          color: selected ? "common.white" : "text.primary",
+          boxShadow: selected ? "0 8px 16px rgba(0,0,0,0.12)" : "none",
+          transition: "all 0.18s ease",
+        }}
+      >
+        <Box
+          sx={{
+            width: 40,
+            height: 40,
+            borderRadius: 2.5,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            bgcolor: selected ? "rgba(255,255,255,0.14)" : "action.hover",
+            color: selected ? "common.white" : "common.black",
+            flexShrink: 0,
+          }}
+        >
+          {copy.icon}
+        </Box>
+
+        <Box sx={{ textAlign: "left", minWidth: 0 }}>
+          <Typography variant="body2" fontWeight={700} sx={{ lineHeight: 1.15, mb: 0.2 }}>
+            {copy.title}
+          </Typography>
+          <Typography
+            variant="caption"
+            sx={{
+              color: selected ? "rgba(255,255,255,0.75)" : "text.secondary",
+              display: "block",
+              lineHeight: 1.3,
+              maxWidth: 240,
+            }}
+          >
+            {copy.description}
+          </Typography>
+        </Box>
+
+        <Box
+          sx={{
+            alignSelf: "flex-start",
+            px: 0.8,
+            py: 0.35,
+            borderRadius: 999,
+            bgcolor: selected ? "rgba(255,255,255,0.12)" : "action.hover",
+            color: selected ? "rgba(255,255,255,0.88)" : "text.secondary",
+            fontSize: 10,
+            fontWeight: 700,
+            letterSpacing: "0.2px",
+            textTransform: "uppercase",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {copy.badge}
+        </Box>
+      </Box>
+    </Button>
+  )
+}
+
 export function AICustomizer({
   onApply,
   onPriceUpdate,
@@ -163,115 +287,98 @@ export function AICustomizer({
   return (
     <Box
       sx={{
-        p: { xs: 1.5, md: 2 },
+        p: { xs: 1.25, md: 1.75 },
         display: "flex",
         flexDirection: "column",
-        gap: { xs: 1.5, md: 2 },
-        overflow: "auto",
+        gap: { xs: 1.25, md: 1.75 },
+        overflow: "visible",
         flex: 1,
+        bgcolor: "background.default",
       }}
     >
-      {/* Header with explanation */}
-      <Box sx={{ mb: 1 }}>
-        <Typography variant="subtitle2" fontWeight={600} sx={{ fontSize: { xs: 13, md: 14 } }}>
-          Headrest Patch Customization
+      <Box
+        sx={{
+          p: 1.35,
+          borderRadius: 3,
+          border: "1px solid",
+          borderColor: "divider",
+          bgcolor: "background.paper",
+        }}
+      >
+        <Box
+          sx={{
+            display: "inline-flex",
+            alignItems: "center",
+            px: 0.9,
+            py: 0.35,
+            borderRadius: 999,
+            bgcolor: "action.hover",
+            color: "text.secondary",
+            fontSize: 10,
+            fontWeight: 800,
+            letterSpacing: "0.35px",
+            textTransform: "uppercase",
+            mb: 1,
+          }}
+        >
+          Headrest Patch
+        </Box>
+        <Typography variant="subtitle2" fontWeight={700} sx={{ fontSize: { xs: 15, md: 16 } }}>
+          Customize Headrest Patch
         </Typography>
-        <Typography variant="caption" color="text.secondary">
-          Customize the embroidered patch area on your headrest
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ mt: 0.55, fontSize: { xs: 12.5, md: 13 }, lineHeight: 1.45 }}
+        >
+          Upload your logo, select from gallery, or generate with AI.
         </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25 }}>
-          Applied using UV mapping on the headrest mesh
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ display: "block", mt: 0.65, fontSize: 11.5 }}
+        >
+          Applied to the headrest embroidery area.
         </Typography>
         {disabled && (
-          <Typography variant="caption" color="error" sx={{ display: "block", mt: 0.75 }}>
+          <Typography
+            variant="caption"
+            color="error"
+            sx={{ display: "block", mt: 0.9, fontWeight: 600 }}
+          >
             Select a headrest material first, then add a logo, gallery patch, or AI design on top.
           </Typography>
         )}
       </Box>
 
-      {/* Three distinct options as buttons */}
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-        <Button
-          variant={uploadMode === "upload" ? "contained" : "outlined"}
-          onClick={() => setUploadMode("upload")}
-          disabled={disabled}
-          startIcon={<PhotoCameraIcon />}
-          sx={{
-            py: 1.5,
-            justifyContent: "flex-start",
-            textTransform: "none",
-            borderRadius: 2,
-          }}
-        >
-          <Box sx={{ textAlign: "left" }}>
-            <Typography variant="body2" fontWeight={600}>
-              Upload Logo
-            </Typography>
-            <Typography
-              variant="caption"
-              color={uploadMode === "upload" ? "inherit" : "text.secondary"}
-            >
-              Upload your own image or logo
-            </Typography>
-          </Box>
-        </Button>
-
-        <Button
-          variant={uploadMode === "gallery" ? "contained" : "outlined"}
-          onClick={() => setUploadMode("gallery")}
-          disabled={disabled}
-          startIcon={<CollectionsIcon />}
-          sx={{
-            py: 1.5,
-            justifyContent: "flex-start",
-            textTransform: "none",
-            borderRadius: 2,
-          }}
-        >
-          <Box sx={{ textAlign: "left" }}>
-            <Typography variant="body2" fontWeight={600}>
-              Gallery
-            </Typography>
-            <Typography
-              variant="caption"
-              color={uploadMode === "gallery" ? "inherit" : "text.secondary"}
-            >
-              Choose from pre-set patches & logos
-            </Typography>
-          </Box>
-        </Button>
-
-        <Button
-          variant={uploadMode === "ai" ? "contained" : "outlined"}
-          onClick={() => setUploadMode("ai")}
-          disabled={disabled}
-          startIcon={<AutoAwesomeIcon />}
-          sx={{
-            py: 1.5,
-            justifyContent: "flex-start",
-            textTransform: "none",
-            borderRadius: 2,
-          }}
-        >
-          <Box sx={{ textAlign: "left" }}>
-            <Typography variant="body2" fontWeight={600}>
-              AI Generate
-            </Typography>
-            <Typography
-              variant="caption"
-              color={uploadMode === "ai" ? "inherit" : "text.secondary"}
-            >
-              Create a custom patch with AI (+0)
-            </Typography>
-          </Box>
-        </Button>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.85 }}>
+        {(["upload", "gallery", "ai"] as UploadMode[]).map((mode) => (
+          <UploadModeCard
+            key={mode}
+            mode={mode}
+            selected={uploadMode === mode}
+            disabled={disabled}
+            onSelect={setUploadMode}
+          />
+        ))}
       </Box>
 
-      {/* Upload Logo Section */}
       {uploadMode === "upload" && (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 1 }}>
-          <Typography variant="caption" color="text.secondary" fontWeight={500}>
-            UPLOAD YOUR LOGO OR IMAGE
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 1.5,
+            mt: 0.25,
+            p: 1.25,
+            borderRadius: 3,
+            border: "1px solid",
+            borderColor: "divider",
+            bgcolor: "background.paper",
+          }}
+        >
+          <Typography variant="caption" color="text.secondary" fontWeight={700}>
+            Upload Your Logo
           </Typography>
           <Button
             variant="outlined"
@@ -279,7 +386,7 @@ export function AICustomizer({
             size="large"
             disabled={disabled}
             startIcon={<PhotoCameraIcon />}
-            sx={{ textTransform: "none", borderRadius: 2, py: 2 }}
+            sx={{ textTransform: "none", borderRadius: 2.5, py: 1.8, borderColor: "#cfc6b8" }}
           >
             Choose Image File
             <input
@@ -306,7 +413,16 @@ export function AICustomizer({
             />
           </Button>
           {uploadedPhotos.length > 0 && uploadedPhotoPreview && (
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 1,
+                p: 0.95,
+                borderRadius: 2.5,
+                bgcolor: "action.hover",
+              }}
+            >
               <Box
                 sx={{
                   width: 80,
@@ -354,22 +470,56 @@ export function AICustomizer({
           sx={{
             display: "flex",
             flexDirection: "column",
-            gap: 1.5,
+            gap: 1.35,
             alignItems: "center",
-            py: 2,
-            mt: 1,
+            justifyContent: "center",
+            py: 1.8,
+            mt: 0.25,
+            px: 1.25,
+            borderRadius: 3,
+            border: "1px solid",
+            borderColor: "divider",
+            bgcolor: "background.paper",
+            minHeight: isMobile ? 180 : 200,
           }}
         >
-          <CollectionsIcon sx={{ fontSize: 48, color: "primary.main" }} />
-          <Typography variant="body2" color="text.secondary" textAlign="center">
-            Browse the MySeat Gallery for pre-designed patches and logos
+          <Box
+            sx={{
+              width: 68,
+              height: 68,
+              borderRadius: "50%",
+              bgcolor: "action.hover",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <CollectionsIcon sx={{ fontSize: 34, color: "common.black" }} />
+          </Box>
+          <Typography variant="body2" fontWeight={700} textAlign="center">
+            Open the Gallery
+          </Typography>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            textAlign="center"
+            sx={{ maxWidth: 260, lineHeight: 1.4 }}
+          >
+            Browse ready-made patches and logos.
           </Typography>
           <Button
             variant="contained"
             size="large"
             onClick={() => setGalleryOpen(true)}
             disabled={disabled}
-            sx={{ textTransform: "none", borderRadius: 2, px: 4 }}
+            sx={{
+              textTransform: "none",
+              borderRadius: 2.5,
+              px: 4,
+              py: 1.1,
+              bgcolor: "#111111",
+              "&:hover": { bgcolor: "#222222" },
+            }}
           >
             Open Gallery
           </Button>
@@ -378,21 +528,36 @@ export function AICustomizer({
 
       {/* AI Generate Section */}
       {uploadMode === "ai" && (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mt: 1 }}>
-          <Typography variant="caption" color="text.secondary" fontWeight={500}>
-            DESCRIBE YOUR PATCH DESIGN
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 1.5,
+            mt: 0.25,
+            p: 1.25,
+            borderRadius: 3,
+            border: "1px solid",
+            borderColor: "divider",
+            bgcolor: "background.paper",
+          }}
+        >
+          <Typography variant="caption" color="text.secondary" fontWeight={700}>
+            Describe Your Patch Design
           </Typography>
           <TextField
             fullWidth
             multiline
             rows={isMobile ? 2 : 3}
-            placeholder="E.g., A minimalist lion head logo, metallic silver with black outline..."
+            placeholder="Example: Minimal lion logo, silver thread, black outline"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             disabled={disabled || isGenerating}
             sx={{
-              "& .MuiOutlinedInput-root": { fontSize: { xs: 12, md: 13 } },
-              bgcolor: "background.default",
+              "& .MuiOutlinedInput-root": {
+                fontSize: { xs: 12.5, md: 13.5 },
+                borderRadius: 2.5,
+                bgcolor: "background.default",
+              },
             }}
           />
 
@@ -410,6 +575,8 @@ export function AICustomizer({
               textTransform: "none",
               fontSize: 14,
               fontWeight: 600,
+              bgcolor: "#111111",
+              "&:hover": { bgcolor: "#222222" },
             }}
           >
             {isGenerating ? "Generating..." : "Generate Patch Design"}
@@ -435,7 +602,7 @@ export function AICustomizer({
           {generatedResults.length > 0 && (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
               <Typography variant="caption" fontWeight={600} color="text.secondary">
-                SELECT A DESIGN
+                Select A Design
               </Typography>
               <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
                 {generatedResults.map((result, i) => (
@@ -452,7 +619,7 @@ export function AICustomizer({
                       position: "relative",
                       aspectRatio: "1/1",
                       transition: "all 0.2s",
-                      "&:hover": { borderColor: "primary.light" },
+                      "&:hover": { borderColor: "primary.light", transform: "translateY(-1px)" },
                     }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -538,16 +705,16 @@ export function AICustomizer({
         <Stack spacing={1.5}>
           <Box
             sx={{
-              mt: 1,
+              mt: 0.5,
               p: 1.5,
               border: "1px solid",
               borderColor: "divider",
-              borderRadius: 2,
-              bgcolor: "background.default",
+              borderRadius: 3,
+              bgcolor: "background.paper",
             }}
           >
             <Typography variant="caption" fontWeight={700} color="text.secondary">
-              PATCH PLACEMENT
+              Patch Placement
             </Typography>
 
             <Stack spacing={1.5} sx={{ mt: 1.25 }}>
@@ -628,7 +795,7 @@ export function AICustomizer({
             variant="text"
             color="inherit"
             onClick={() => clearAppliedArtwork("Removed headrest patch artwork")}
-            sx={{ alignSelf: "flex-start", textTransform: "none", px: 0 }}
+            sx={{ alignSelf: "flex-start", textTransform: "none", px: 0, fontWeight: 600 }}
           >
             Remove Current Patch
           </Button>
