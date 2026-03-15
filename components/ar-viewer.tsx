@@ -101,7 +101,7 @@ interface ARViewerProps {
 
 export function ARViewer({
   partColors,
-  headrestDecalSettings = { offsetX: 0, offsetY: 0, scale: 1 },
+  headrestDecalSettings = { offsetX: 0, offsetY: 0, scale: 1, imageUrl: null },
   open,
   onClose,
 }: ARViewerProps) {

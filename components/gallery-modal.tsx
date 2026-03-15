@@ -19,14 +19,14 @@ interface GalleryModalProps {
 
 // Mock gallery data - popular designs from MySeat
 const mockGalleryDesigns = [
-  { id: "1", name: "Dragon Scales", url: "https://picsum.photos/seed/dragon/200" },
-  { id: "2", name: "Hexagon Pattern", url: "https://picsum.photos/seed/hexagon/200" },
-  { id: "3", name: "Carbon Fiber", url: "https://picsum.photos/seed/carbon/200" },
-  { id: "4", name: "Diamond Quilted", url: "https://picsum.photos/seed/diamond/200" },
-  { id: "5", name: "Wave Pattern", url: "https://picsum.photos/seed/wave/200" },
-  { id: "6", name: "Classic Lines", url: "https://picsum.photos/seed/lines/200" },
-  { id: "7", name: "Galaxy Swirl", url: "https://picsum.photos/seed/galaxy/200" },
-  { id: "8", name: "Geometric Art", url: "https://picsum.photos/seed/geo/200" },
+  { id: "1", name: "Alfa Romeo", url: "/alfa-romeo-car-logo.jpg" },
+  { id: "2", name: "Audi Rings", url: "/audi-car-logo-rings.jpg" },
+  { id: "3", name: "BMW Badge", url: "/bmw-car-logo-blue-white.jpg" },
+  { id: "4", name: "Buick Shield", url: "/buick-car-logo.jpg" },
+  { id: "5", name: "Chevrolet", url: "/chevrolet-car-logo-bowtie.jpg" },
+  { id: "6", name: "Citroen", url: "/citroen-car-logo.jpg" },
+  { id: "7", name: "Placeholder Mark", url: "/placeholder-logo.png" },
+  { id: "8", name: "Placeholder Badge", url: "/placeholder-logo.svg" },
 ]
 
 export function GalleryModal({ open, onClose, onSelect }: GalleryModalProps) {

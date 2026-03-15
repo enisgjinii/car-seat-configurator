@@ -75,6 +75,8 @@ export function PartSelector({
   vehicleInfo,
   totalPrice = 0,
   onCaptureScreenshots,
+  headrestDecalSettings = { offsetX: 0, offsetY: 0, scale: 1, imageUrl: null },
+  onHeadrestDecalSettingsChange,
   appliedMaterials: appliedMaterialsProp,
   onAppliedMaterialsChange,
 }: PartSelectorProps) {
@@ -124,7 +126,6 @@ export function PartSelector({
   const [memberLockOpen, setMemberLockOpen] = useState(false)
 
   const showCustomiseTab = activePart === "head"
-
   const applyMaterialToParts = (
     parts: SeatPart[],
     materialId: string,
@@ -216,6 +217,7 @@ export function PartSelector({
           totalPrice,
           seatPreviewImages: screenshots,
           appliedMaterials,
+          headrestDecalSettings,
         })
         writeCheckoutDataToSessionStorage(checkoutData)
         router.push("/checkout")
@@ -241,6 +243,13 @@ export function PartSelector({
   }, [selectedDesignId, activePart, setActivePart])
 
   const currentPartData = seatParts.find((p) => p.id === activePart)
+  const isHeadrestCustomizeView = showCustomiseTab && activeTab === "customise"
+  let sidebarMessage = `Please select the material that will go in the ${currentPartData?.designLabel} section of your seat.`
+  if (isHeadrestCustomizeView) {
+    sidebarMessage =
+      "Add a gallery patch, logo, or AI design now. If you choose a headrest material later, the patch will stay on top of it."
+  }
+  const sidebarMessageColor = isHeadrestCustomizeView ? "text.secondary" : "error.main"
 
   return (
     <Box
@@ -257,15 +266,15 @@ export function PartSelector({
         <Typography
           variant="body2"
           sx={{
-            color: "error.main",
+            color: sidebarMessageColor,
             fontWeight: 500,
             fontSize: 13,
             lineHeight: 1.4,
-            maxWidth: 240,
+            maxWidth: 250,
             margin: "0 auto",
           }}
         >
-          {`Please select the material that will go in the ${currentPartData?.designLabel} section of your seat.`}
+          {sidebarMessage}
         </Typography>
       </Box>
 
@@ -322,12 +331,14 @@ export function PartSelector({
             <Box sx={{ flex: 1, overflow: "auto" }}>
               {/* cspell:disable-next-line */}
               <AICustomizer
+                value={headrestDecalSettings.imageUrl ?? null}
+                disabled={false}
+                settings={headrestDecalSettings}
+                onSettingsChange={(settings) => onHeadrestDecalSettingsChange?.(settings)}
                 onApply={(url) => {
-                  onColorChange("head", url)
-                  setSnackbar({
-                    open: true,
-                    message: "Design applied to headrest!",
-                    severity: "success",
+                  onHeadrestDecalSettingsChange?.({
+                    ...headrestDecalSettings,
+                    imageUrl: url,
                   })
                 }}
                 onPriceUpdate={onPriceUpdate}

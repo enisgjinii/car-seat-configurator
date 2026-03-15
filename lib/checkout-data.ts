@@ -16,6 +16,13 @@ export type CheckoutAppliedMaterials = Record<CheckoutPart, { id: string; price:
 
 export type CheckoutPartColors = Record<CheckoutPart, string>
 
+export interface CheckoutHeadrestDecalSettings {
+  offsetX: number
+  offsetY: number
+  scale: number
+  imageUrl: string | null
+}
+
 export interface CheckoutData {
   vehicleInfo: CheckoutVehicleInfo
   seatSelection: CheckoutSeatSelection
@@ -23,6 +30,7 @@ export interface CheckoutData {
   totalPrice: number
   seatPreviewImages: string[]
   appliedMaterials: CheckoutAppliedMaterials
+  headrestDecalSettings: CheckoutHeadrestDecalSettings
 }
 
 export interface SavedCheckoutDesign {
@@ -51,6 +59,13 @@ const DEFAULT_APPLIED_MATERIALS: CheckoutAppliedMaterials = {
   side: null,
   thread: null,
   head: null,
+}
+
+const DEFAULT_HEADREST_DECAL_SETTINGS: CheckoutHeadrestDecalSettings = {
+  offsetX: 0,
+  offsetY: 0,
+  scale: 1,
+  imageUrl: null,
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -128,6 +143,27 @@ function sanitizeSeatPreviewImages(value: unknown): string[] {
     .slice(0, 8)
 }
 
+function sanitizeHeadrestDecalSettings(value: unknown): CheckoutHeadrestDecalSettings {
+  const record = asRecord(value)
+  const offsetX =
+    typeof record?.offsetX === "number" && Number.isFinite(record.offsetX) ? record.offsetX : 0
+  const offsetY =
+    typeof record?.offsetY === "number" && Number.isFinite(record.offsetY) ? record.offsetY : 0
+  const scale =
+    typeof record?.scale === "number" && Number.isFinite(record.scale) ? record.scale : 1
+  const imageUrl =
+    typeof record?.imageUrl === "string" && record.imageUrl.trim().length > 0
+      ? record.imageUrl.trim()
+      : null
+
+  return {
+    offsetX,
+    offsetY,
+    scale: Math.max(0.1, Math.min(3, scale)),
+    imageUrl,
+  }
+}
+
 function hasBrowserWindow(): boolean {
   return "window" in globalThis
 }
@@ -179,6 +215,16 @@ function getShareSafePartColor(part: CheckoutPart, value: string): string {
   return trimmed
 }
 
+function getShareSafeImageUrl(value: string | null): string | null {
+  if (!value) return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (trimmed.startsWith("data:image")) return null
+  if (trimmed.startsWith("blob:")) return null
+  if (trimmed.length > 240) return null
+  return trimmed
+}
+
 export function normalizeCheckoutData(value: unknown): CheckoutData | null {
   const record = asRecord(value)
   if (!record) return null
@@ -190,6 +236,7 @@ export function normalizeCheckoutData(value: unknown): CheckoutData | null {
     totalPrice: toSafePrice(record.totalPrice),
     seatPreviewImages: sanitizeSeatPreviewImages(record.seatPreviewImages),
     appliedMaterials: sanitizeAppliedMaterials(record.appliedMaterials),
+    headrestDecalSettings: sanitizeHeadrestDecalSettings(record.headrestDecalSettings),
   }
 }
 
@@ -202,6 +249,7 @@ export function createCheckoutData(value: Partial<CheckoutData>): CheckoutData {
       totalPrice: 0,
       seatPreviewImages: [],
       appliedMaterials: { ...DEFAULT_APPLIED_MATERIALS },
+      headrestDecalSettings: { ...DEFAULT_HEADREST_DECAL_SETTINGS },
     }
   )
 }
@@ -215,6 +263,10 @@ export function buildShareableCheckoutData(data: CheckoutData): CheckoutData {
       side: getShareSafePartColor("side", data.partColors.side),
       thread: getShareSafePartColor("thread", data.partColors.thread),
       head: getShareSafePartColor("head", data.partColors.head),
+    },
+    headrestDecalSettings: {
+      ...data.headrestDecalSettings,
+      imageUrl: getShareSafeImageUrl(data.headrestDecalSettings.imageUrl),
     },
   }
 }

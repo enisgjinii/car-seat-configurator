@@ -33,6 +33,7 @@ export interface HeadrestDecalSettings {
   offsetX: number
   offsetY: number
   scale: number
+  imageUrl: string | null
 }
 
 export function useSeatConfigurator() {
@@ -62,6 +63,7 @@ export function useSeatConfigurator() {
     offsetX: 0,
     offsetY: 0,
     scale: 1,
+    imageUrl: null,
   })
 
   // Applied materials tracking (shared with PartSelector)
@@ -92,6 +94,14 @@ export function useSeatConfigurator() {
     setSeatSelection(stored.seatSelection)
     setPartColors(stored.partColors)
     setAppliedMaterials(stored.appliedMaterials)
+    setHeadrestDecalSettings(
+      stored.headrestDecalSettings ?? {
+        offsetX: 0,
+        offsetY: 0,
+        scale: 1,
+        imageUrl: null,
+      }
+    )
     setBasePrice(stored.totalPrice)
     setMaterialPrice(0)
     setActiveStep("config")

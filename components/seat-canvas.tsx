@@ -7,6 +7,7 @@ import * as THREE from "three"
 
 import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
 import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
+import { buildHeadrestCompositeTexture, getHeadrestArtworkSource } from "@/lib/headrest-artwork"
 
 interface SeatCanvasProps {
   activePart: string
@@ -93,6 +94,12 @@ function getMeshMaterials(child: any): any[] {
   return Array.isArray(child.material) ? child.material : [child.material]
 }
 
+function disposeGeneratedHeadrestTexture(texture: any): void {
+  if (texture?.userData?.generatedHeadrestComposite && texture.dispose) {
+    texture.dispose()
+  }
+}
+
 // ─── Smooth color crossfade duration (ms) ───────────────────────────────
 const CROSSFADE_DURATION = 850
 
@@ -166,6 +173,7 @@ function applyTextureMaterial(
 
       texture.needsUpdate = true
 
+      disposeGeneratedHeadrestTexture(material.map)
       material.map = texture
       material.bumpMap = useUvMap ? null : texture
       material.bumpScale = useUvMap ? 0 : 0.05
@@ -190,6 +198,7 @@ function applyTextureMaterial(
     () => {
       if (material.userData?.textureRequestId !== requestId) return
 
+      disposeGeneratedHeadrestTexture(material.map)
       material.map = null
       if ("color" in material) {
         material.color.copy(originalColor)
@@ -209,6 +218,7 @@ function applyColorMaterial(material: any, color: string): void {
   material.userData.appearanceKey = appearanceKey
 
   if (material.map) {
+    disposeGeneratedHeadrestTexture(material.map)
     material.map = null
   }
   if (material.bumpMap) {
@@ -239,15 +249,77 @@ function applyColorMaterial(material: any, color: string): void {
   }
 }
 
+function applyHeadrestArtworkMaterial(
+  material: any,
+  baseAppearance: string,
+  headrestDecalSettings: HeadrestDecalSettings,
+  maxAnisotropy: number
+): void {
+  material.userData = material.userData || {}
+  const artworkSource = getHeadrestArtworkSource(headrestDecalSettings)
+  if (!artworkSource) return
+
+  const appearanceKey = `headrest:${baseAppearance}:${artworkSource}:${headrestDecalSettings.offsetX}:${headrestDecalSettings.offsetY}:${headrestDecalSettings.scale}`
+  if (material.userData.appearanceKey === appearanceKey && material.map) {
+    return
+  }
+  material.userData.appearanceKey = appearanceKey
+
+  const requestId = (material.userData.textureRequestId ?? 0) + 1
+  material.userData.textureRequestId = requestId
+
+  const originalColor =
+    "color" in material ? (material.color as THREE.Color).clone() : new THREE.Color("#f5f5f5")
+
+  buildHeadrestCompositeTexture(baseAppearance, headrestDecalSettings, maxAnisotropy)
+    .then((texture) => {
+      if (!texture || material.userData?.textureRequestId !== requestId) return
+
+      texture.userData = { ...texture.userData, generatedHeadrestComposite: true }
+
+      disposeGeneratedHeadrestTexture(material.map)
+      material.map = texture
+      material.bumpMap = null
+      material.bumpScale = 0
+      material.roughness = 0.8
+      material.metalness = 0.05
+
+      const targetOpacity = material.userData.baseOpacity ?? material.opacity ?? 1
+      const fromOpacity = Math.max(0.12, Math.min(0.28, targetOpacity * 0.28))
+      material.transparent = true
+      material.opacity = fromOpacity
+      material.userData.textureFadeStart = performance.now()
+      material.userData.textureFadeFromOpacity = fromOpacity
+      material.userData.textureFadeTargetOpacity = targetOpacity
+
+      if ("color" in material) {
+        material.color.setRGB(0.55, 0.55, 0.55)
+        material.userData.textureFadeFromColorScalar = 0.55
+      }
+      material.needsUpdate = true
+    })
+    .catch(() => {
+      if (material.userData?.textureRequestId !== requestId) return
+
+      disposeGeneratedHeadrestTexture(material.map)
+      material.map = null
+      if ("color" in material) {
+        material.color.copy(originalColor)
+      }
+      material.needsUpdate = true
+    })
+}
+
 /**
  * Apply color/texture appearance to mapped meshes.
- * Headrest textures use the mesh UV map directly (no projected decal).
+ * Headrest artwork is baked into the headrest texture so it reads as part of the material.
  */
 function applyMeshAppearance(
   child: any,
   partColors: SeatCanvasProps["partColors"],
   textureLoader: THREE.TextureLoader,
-  maxAnisotropy: number
+  maxAnisotropy: number,
+  headrestDecalSettings: HeadrestDecalSettings
 ): void {
   if (!child.isMesh || !child.material) return
 
@@ -258,12 +330,19 @@ function applyMeshAppearance(
   ensureIndependentMaterials(child)
   const materials = getMeshMaterials(child)
   const targetColor = partColors[targetPart]
+  const headrestArtworkSource =
+    targetPart === "head" ? getHeadrestArtworkSource(headrestDecalSettings) : null
   const isTexture = isTextureSource(targetColor)
   const mappingMode: "tiled" | "uv" =
     targetPart === "head" && shouldUseHeadrestUvMapping(targetColor) ? "uv" : "tiled"
 
   for (const material of materials) {
     if (!material) continue
+
+    if (targetPart === "head" && headrestArtworkSource) {
+      applyHeadrestArtworkMaterial(material, targetColor, headrestDecalSettings, maxAnisotropy)
+      continue
+    }
 
     if (isTexture) {
       applyTextureMaterial(material, textureLoader, targetColor, maxAnisotropy, mappingMode)
@@ -276,9 +355,11 @@ function applyMeshAppearance(
 // ─── Main seat model ────────────────────────────────────────────────────
 function SeatModel({
   partColors,
+  headrestDecalSettings,
   modelUrl,
 }: {
   partColors: SeatCanvasProps["partColors"]
+  headrestDecalSettings: HeadrestDecalSettings
   modelUrl: string
 }) {
   const { scene: loadedScene } = useGLTF(modelUrl) as any
@@ -388,11 +469,11 @@ function SeatModel({
         }
       }
 
-      applyMeshAppearance(child, partColors, textureLoader, maxAnisotropy)
+      applyMeshAppearance(child, partColors, textureLoader, maxAnisotropy, headrestDecalSettings)
     })
 
     previousPartColorsRef.current = partColors
-  }, [scene, partColors, textureLoader, maxAnisotropy])
+  }, [scene, partColors, textureLoader, maxAnisotropy, headrestDecalSettings])
 
   return (
     <group>
@@ -492,10 +573,7 @@ function OrbitTargetOffset({ yOffset }: { yOffset?: number }) {
 }
 
 export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
-  (
-    { partColors, headrestDecalSettings: _headrestDecalSettings, activePart, seatSelection },
-    ref
-  ) => {
+  ({ partColors, headrestDecalSettings, activePart, seatSelection }, ref) => {
     const captureRef = useRef<(() => Promise<string[]>) | null>(null)
     const { modelUrl } = useSecureModelUrl("chair")
 
@@ -520,7 +598,11 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
           {/* Stage handles lighting and smooth camera animation */}
           {modelUrl && (
             <Stage environment="city" intensity={0.6} adjustCamera={1.2}>
-              <SeatModel partColors={partColors} modelUrl={modelUrl} />
+              <SeatModel
+                partColors={partColors}
+                headrestDecalSettings={headrestDecalSettings}
+                modelUrl={modelUrl}
+              />
             </Stage>
           )}
           <OrbitTargetOffset yOffset={3} />

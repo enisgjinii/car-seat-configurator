@@ -219,7 +219,7 @@ export function ARPageViewer() {
         <SeatCanvas
           activePart="center"
           partColors={partColors}
-          headrestDecalSettings={{ offsetX: 0, offsetY: 0, scale: 1 }}
+          headrestDecalSettings={{ offsetX: 0, offsetY: 0, scale: 1, imageUrl: null }}
           seatSelection="full_5"
         />
 

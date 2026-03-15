@@ -7,9 +7,12 @@ import { Suspense, useEffect, useMemo } from "react"
 import * as THREE from "three"
 
 import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
+import type { CheckoutHeadrestDecalSettings } from "@/lib/checkout-data"
+import { buildHeadrestCompositeTexture, getHeadrestArtworkSource } from "@/lib/headrest-artwork"
 
 interface PreviewSectionProps {
   partColors: Record<string, string>
+  headrestDecalSettings: CheckoutHeadrestDecalSettings
 }
 
 type MeshTargetPart = "side" | "center" | "head" | "thread"
@@ -56,6 +59,104 @@ function isTextureSource(value: string): boolean {
   )
 }
 
+function disposeGeneratedHeadrestTexture(texture: any): void {
+  if (texture?.userData?.generatedHeadrestComposite && texture.dispose) {
+    texture.dispose()
+  }
+}
+
+function ensureIndependentMaterials(child: any): void {
+  if (child.userData.__independentMaterials) return
+
+  if (Array.isArray(child.material)) {
+    child.material = child.material.map((material: any) =>
+      material?.clone ? material.clone() : material
+    )
+  } else if (child.material?.clone) {
+    child.material = child.material.clone()
+  }
+
+  child.userData.__independentMaterials = true
+}
+
+function applyHeadrestPreviewMaterial(
+  material: any,
+  colorValue: string,
+  headrestDecalSettings: CheckoutHeadrestDecalSettings
+): void {
+  material.userData = material.userData || {}
+  const artworkSource = getHeadrestArtworkSource(headrestDecalSettings)
+  if (!artworkSource) return
+
+  const appearanceKey = `headrest:${colorValue}:${artworkSource}:${headrestDecalSettings.offsetX}:${headrestDecalSettings.offsetY}:${headrestDecalSettings.scale}`
+  if (material.userData.appearanceKey === appearanceKey && material.map) {
+    return
+  }
+  material.userData.appearanceKey = appearanceKey
+
+  buildHeadrestCompositeTexture(colorValue, headrestDecalSettings, 8)
+    .then((texture) => {
+      if (!texture) return
+
+      texture.userData = { ...texture.userData, generatedHeadrestComposite: true }
+      disposeGeneratedHeadrestTexture(material.map)
+      material.map = texture
+      material.bumpMap = null
+      material.bumpScale = 0
+      material.roughness = 0.8
+      material.metalness = 0.05
+      material.color.set("#ffffff")
+      material.needsUpdate = true
+    })
+    .catch(() => {
+      disposeGeneratedHeadrestTexture(material.map)
+      material.map = null
+      material.color.set(colorValue.startsWith("#") ? colorValue : "#bdbdbd")
+      material.needsUpdate = true
+    })
+}
+
+function applyPreviewTexture(
+  material: any,
+  colorValue: string,
+  textureLoader: THREE.TextureLoader
+): void {
+  textureLoader.load(
+    colorValue,
+    (texture) => {
+      texture.flipY = true
+      texture.colorSpace = THREE.SRGBColorSpace
+      texture.wrapS = THREE.RepeatWrapping
+      texture.wrapT = THREE.RepeatWrapping
+      texture.repeat.set(10, 10)
+      texture.needsUpdate = true
+
+      disposeGeneratedHeadrestTexture(material.map)
+      material.map = texture
+      material.bumpMap = texture
+      material.bumpScale = 0.05
+      material.roughness = 0.85
+      material.metalness = 0.1
+      material.color.set("#ffffff")
+      material.needsUpdate = true
+    },
+    undefined,
+    () => {
+      disposeGeneratedHeadrestTexture(material.map)
+      material.map = null
+      material.color.set("#bdbdbd")
+      material.needsUpdate = true
+    }
+  )
+}
+
+function applyPreviewColor(material: any, colorValue: string): void {
+  disposeGeneratedHeadrestTexture(material.map)
+  material.map = null
+  material.color.set(colorValue)
+  material.needsUpdate = true
+}
+
 function Loader() {
   return (
     <Html center>
@@ -86,9 +187,11 @@ function Loader() {
 
 function SeatModel({
   partColors,
+  headrestDecalSettings,
   modelUrl,
 }: {
   partColors: Record<string, string>
+  headrestDecalSettings: CheckoutHeadrestDecalSettings
   modelUrl: string
 }) {
   const { scene: loadedScene } = useGLTF(modelUrl) as any
@@ -104,57 +207,30 @@ function SeatModel({
       const targetPart = getMeshTargetPart(meshName)
       if (!targetPart) return
 
-      // Ensure independent materials so we don't mutate shared references
-      if (!child.userData.__independentMaterials) {
-        if (Array.isArray(child.material)) {
-          child.material = child.material.map((m: any) => (m?.clone ? m.clone() : m))
-        } else if (child.material?.clone) {
-          child.material = child.material.clone()
-        }
-        child.userData.__independentMaterials = true
-      }
+      ensureIndependentMaterials(child)
 
       const materials = Array.isArray(child.material) ? child.material : [child.material]
       const colorValue = partColors[targetPart] ?? "#808080"
+      const headrestArtworkSource =
+        targetPart === "head" ? getHeadrestArtworkSource(headrestDecalSettings) : null
       const isTexture = isTextureSource(colorValue)
 
       for (const mat of materials) {
         if (!mat || !("color" in mat)) continue
 
-        if (isTexture) {
-          textureLoader.load(
-            colorValue,
-            (texture) => {
-              texture.flipY = true
-              texture.colorSpace = THREE.SRGBColorSpace
-              texture.wrapS = THREE.RepeatWrapping
-              texture.wrapT = THREE.RepeatWrapping
-              texture.repeat.set(10, 10)
-              texture.needsUpdate = true
+        if (targetPart === "head" && headrestArtworkSource) {
+          applyHeadrestPreviewMaterial(mat, colorValue, headrestDecalSettings)
+          continue
+        }
 
-              mat.map = texture
-              mat.bumpMap = texture
-              mat.bumpScale = 0.05
-              mat.roughness = 0.85
-              mat.metalness = 0.1
-              mat.color.set("#ffffff")
-              mat.needsUpdate = true
-            },
-            undefined,
-            () => {
-              mat.map = null
-              mat.color.set("#bdbdbd")
-              mat.needsUpdate = true
-            }
-          )
+        if (isTexture) {
+          applyPreviewTexture(mat, colorValue, textureLoader)
         } else {
-          mat.map = null
-          mat.color.set(colorValue)
-          mat.needsUpdate = true
+          applyPreviewColor(mat, colorValue)
         }
       }
     })
-  }, [scene, partColors])
+  }, [scene, partColors, headrestDecalSettings])
 
   return (
     <Center>
@@ -163,7 +239,7 @@ function SeatModel({
   )
 }
 
-export function PreviewSection({ partColors }: PreviewSectionProps) {
+export function PreviewSection({ partColors, headrestDecalSettings }: PreviewSectionProps) {
   const { modelUrl } = useSecureModelUrl("chair")
 
   return (
@@ -202,7 +278,11 @@ export function PreviewSection({ partColors }: PreviewSectionProps) {
                 adjustCamera={false}
                 shadows={{ type: "contact", opacity: 0.4, blur: 1.5 }}
               >
-                <SeatModel partColors={partColors} modelUrl={modelUrl} />
+                <SeatModel
+                  partColors={partColors}
+                  headrestDecalSettings={headrestDecalSettings}
+                  modelUrl={modelUrl}
+                />
               </Stage>
             )}
           </Suspense>

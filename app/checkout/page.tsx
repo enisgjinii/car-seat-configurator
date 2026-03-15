@@ -264,6 +264,7 @@ function CheckoutPageContent() {
     appliedMaterials,
     seatSelection,
     partColors,
+    headrestDecalSettings,
   } = data
 
   return (
@@ -371,7 +372,7 @@ function CheckoutPageContent() {
             3D Preview & Shots
           </Typography>
 
-          <PreviewSection partColors={partColors} />
+          <PreviewSection partColors={partColors} headrestDecalSettings={headrestDecalSettings} />
 
           {/* Screenshots Grid */}
           {(() => {

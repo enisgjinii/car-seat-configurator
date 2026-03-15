@@ -13,6 +13,8 @@ import {
   CircularProgress,
   IconButton,
   Skeleton,
+  Slider,
+  Stack,
   TextField,
   Typography,
   useMediaQuery,
@@ -20,14 +22,20 @@ import {
 } from "@mui/material"
 import { useState } from "react"
 
+import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
+
 import { GalleryModal } from "../gallery-modal"
 
 interface AICustomizerProps {
-  onApply: (imageUrl: string) => void
+  onApply: (imageUrl: string | null) => void
   onPriceUpdate?: (price: number) => void
   hasGenerated: boolean
   setHasGenerated: (val: boolean) => void
   showMessage: (msg: string, severity: "success" | "info" | "warning") => void
+  value?: string | null
+  disabled?: boolean
+  settings: HeadrestDecalSettings
+  onSettingsChange: (settings: HeadrestDecalSettings) => void
 }
 
 type UploadMode = "upload" | "gallery" | "ai"
@@ -38,6 +46,10 @@ export function AICustomizer({
   hasGenerated,
   setHasGenerated,
   showMessage,
+  value = null,
+  disabled = false,
+  settings,
+  onSettingsChange,
 }: AICustomizerProps) {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
@@ -59,6 +71,36 @@ export function AICustomizer({
     setDesignHistory((prev) => [...prev, sourceUrl])
     onApply(sourceUrl)
     showMessage(successMessage, "success")
+  }
+
+  const clearAppliedArtwork = (message: string) => {
+    setError(null)
+    onApply(null)
+    showMessage(message, "info")
+  }
+
+  const updateSetting = (key: "offsetX" | "offsetY" | "scale", nextValue: number) => {
+    onSettingsChange({
+      ...settings,
+      [key]: Number(nextValue.toFixed(2)),
+    })
+  }
+
+  const copyPlacementValues = async () => {
+    const payload = `offsetX: ${settings.offsetX}, offsetY: ${settings.offsetY}, scale: ${settings.scale}`
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(payload)
+        showMessage("Placement values copied", "success")
+        return
+      }
+    } catch {
+      // Fall through to prompt fallback.
+    }
+
+    globalThis.prompt("Copy these headrest patch values", payload)
+    showMessage("Placement values ready to copy", "info")
   }
 
   const readFileAsDataUrl = (file: File) =>
@@ -140,6 +182,11 @@ export function AICustomizer({
         <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.25 }}>
           Applied using UV mapping on the headrest mesh
         </Typography>
+        {disabled && (
+          <Typography variant="caption" color="error" sx={{ display: "block", mt: 0.75 }}>
+            Select a headrest material first, then add a logo, gallery patch, or AI design on top.
+          </Typography>
+        )}
       </Box>
 
       {/* Three distinct options as buttons */}
@@ -147,6 +194,7 @@ export function AICustomizer({
         <Button
           variant={uploadMode === "upload" ? "contained" : "outlined"}
           onClick={() => setUploadMode("upload")}
+          disabled={disabled}
           startIcon={<PhotoCameraIcon />}
           sx={{
             py: 1.5,
@@ -171,6 +219,7 @@ export function AICustomizer({
         <Button
           variant={uploadMode === "gallery" ? "contained" : "outlined"}
           onClick={() => setUploadMode("gallery")}
+          disabled={disabled}
           startIcon={<CollectionsIcon />}
           sx={{
             py: 1.5,
@@ -195,6 +244,7 @@ export function AICustomizer({
         <Button
           variant={uploadMode === "ai" ? "contained" : "outlined"}
           onClick={() => setUploadMode("ai")}
+          disabled={disabled}
           startIcon={<AutoAwesomeIcon />}
           sx={{
             py: 1.5,
@@ -227,6 +277,7 @@ export function AICustomizer({
             variant="outlined"
             component="label"
             size="large"
+            disabled={disabled}
             startIcon={<PhotoCameraIcon />}
             sx={{ textTransform: "none", borderRadius: 2, py: 2 }}
           >
@@ -286,6 +337,7 @@ export function AICustomizer({
                 onClick={() => {
                   setUploadedPhotos([])
                   setUploadedPhotoPreview(null)
+                  clearAppliedArtwork("Removed headrest patch artwork")
                 }}
                 color="error"
               >
@@ -316,6 +368,7 @@ export function AICustomizer({
             variant="contained"
             size="large"
             onClick={() => setGalleryOpen(true)}
+            disabled={disabled}
             sx={{ textTransform: "none", borderRadius: 2, px: 4 }}
           >
             Open Gallery
@@ -336,7 +389,7 @@ export function AICustomizer({
             placeholder="E.g., A minimalist lion head logo, metallic silver with black outline..."
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            disabled={isGenerating}
+            disabled={disabled || isGenerating}
             sx={{
               "& .MuiOutlinedInput-root": { fontSize: { xs: 12, md: 13 } },
               bgcolor: "background.default",
@@ -347,7 +400,7 @@ export function AICustomizer({
             variant="contained"
             fullWidth
             onClick={handleGenerate}
-            disabled={!prompt || isGenerating}
+            disabled={disabled || !prompt || isGenerating}
             startIcon={
               isGenerating ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />
             }
@@ -480,6 +533,107 @@ export function AICustomizer({
           setGalleryOpen(false)
         }}
       />
+
+      {value && !uploadedPhotoPreview && (
+        <Stack spacing={1.5}>
+          <Box
+            sx={{
+              mt: 1,
+              p: 1.5,
+              border: "1px solid",
+              borderColor: "divider",
+              borderRadius: 2,
+              bgcolor: "background.default",
+            }}
+          >
+            <Typography variant="caption" fontWeight={700} color="text.secondary">
+              PATCH PLACEMENT
+            </Typography>
+
+            <Stack spacing={1.5} sx={{ mt: 1.25 }}>
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Horizontal: {settings.offsetX}
+                </Typography>
+                <Slider
+                  value={settings.offsetX}
+                  min={-1}
+                  max={1}
+                  step={0.01}
+                  onChange={(_, nextValue) =>
+                    updateSetting("offsetX", Array.isArray(nextValue) ? nextValue[0] : nextValue)
+                  }
+                />
+              </Box>
+
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Vertical: {settings.offsetY}
+                </Typography>
+                <Slider
+                  value={settings.offsetY}
+                  min={-1}
+                  max={1}
+                  step={0.01}
+                  onChange={(_, nextValue) =>
+                    updateSetting("offsetY", Array.isArray(nextValue) ? nextValue[0] : nextValue)
+                  }
+                />
+              </Box>
+
+              <Box>
+                <Typography variant="caption" color="text.secondary">
+                  Scale: {settings.scale}
+                </Typography>
+                <Slider
+                  value={settings.scale}
+                  min={0.4}
+                  max={2}
+                  step={0.01}
+                  onChange={(_, nextValue) =>
+                    updateSetting("scale", Array.isArray(nextValue) ? nextValue[0] : nextValue)
+                  }
+                />
+              </Box>
+            </Stack>
+
+            <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={copyPlacementValues}
+                sx={{ textTransform: "none" }}
+              >
+                Copy Values
+              </Button>
+              <Button
+                variant="text"
+                size="small"
+                onClick={() =>
+                  onSettingsChange({
+                    ...settings,
+                    offsetX: 0,
+                    offsetY: 0,
+                    scale: 1,
+                  })
+                }
+                sx={{ textTransform: "none" }}
+              >
+                Reset
+              </Button>
+            </Stack>
+          </Box>
+
+          <Button
+            variant="text"
+            color="inherit"
+            onClick={() => clearAppliedArtwork("Removed headrest patch artwork")}
+            sx={{ alignSelf: "flex-start", textTransform: "none", px: 0 }}
+          >
+            Remove Current Patch
+          </Button>
+        </Stack>
+      )}
     </Box>
   )
 }

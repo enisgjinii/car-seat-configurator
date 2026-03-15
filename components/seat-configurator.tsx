@@ -137,9 +137,11 @@ export default function SeatConfigurator() {
         totalPrice,
         seatPreviewImages,
         appliedMaterials,
+        headrestDecalSettings,
       }),
     [
       appliedMaterials,
+      headrestDecalSettings,
       partColors,
       seatSelection,
       selectedBrand,
