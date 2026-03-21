@@ -26,8 +26,8 @@ import ImageUrlInput from "@/components/ui/ImageUrlInput"
 import { ADMIN_ROLE_LABELS, canManageCatalog, normalizeAdminRole } from "@/lib/admin-rbac"
 import {
   adminFetchJson,
-  AdminRequestError,
   getErrorMessage,
+  handleAdminRequestError,
   slugifyIdentifier,
 } from "@/lib/admin-utils"
 
@@ -55,8 +55,7 @@ export default function BrandsPage() {
       const data = await adminFetchJson<Brand[]>("/api/brands")
       setBrands(data)
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to fetch brands"))
@@ -105,11 +104,10 @@ export default function BrandsPage() {
       })
 
       toast.success(`Brand ${isEditing ? "updated" : "created"} successfully`)
-      fetchBrands()
+      await fetchBrands()
       handleCloseDialog()
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to save brand"))
@@ -131,10 +129,9 @@ export default function BrandsPage() {
       await adminFetchJson(`/api/brands/${id}`, { method: "DELETE" })
 
       toast.success("Brand and associated models deleted")
-      fetchBrands()
+      await fetchBrands()
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to delete brand"))

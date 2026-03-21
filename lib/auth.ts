@@ -3,14 +3,14 @@ import bcrypt from "bcryptjs"
 import { AuthOptions } from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
 
-import { normalizeAdminRole } from "@/lib/admin-rbac"
-import { ensureNextAuthDevEnv, getNextAuthSecret } from "@/lib/auth-secret"
+import { resolveAdminRole } from "@/lib/admin-rbac"
+import { ensureNextAuthDevEnv, getNextAuthConfigSecret } from "@/lib/auth-secret"
 import { ensureDatabaseSchema } from "@/lib/db-schema"
 
 ensureNextAuthDevEnv()
 
 export const authOptions: AuthOptions = {
-  secret: getNextAuthSecret(),
+  secret: getNextAuthConfigSecret(),
   providers: [
     CredentialsProvider({
       name: "Credentials",
@@ -31,7 +31,7 @@ export const authOptions: AuthOptions = {
             id: user.id,
             name: user.name,
             email: user.email,
-            role: normalizeAdminRole(user.role),
+            role: resolveAdminRole(user.role, user.email),
           }
         }
         return null
@@ -48,7 +48,7 @@ export const authOptions: AuthOptions = {
     async session({ session, token }) {
       if (session.user) {
         session.user.id = typeof token.id === "string" ? token.id : ""
-        session.user.role = normalizeAdminRole(token.role)
+        session.user.role = resolveAdminRole(token.role, token.email)
       }
 
       return session
@@ -56,7 +56,9 @@ export const authOptions: AuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id
-        token.role = normalizeAdminRole(user.role)
+        token.role = resolveAdminRole(user.role, user.email)
+      } else {
+        token.role = resolveAdminRole(token.role, token.email)
       }
       return token
     },

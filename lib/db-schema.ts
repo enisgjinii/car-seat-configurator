@@ -116,7 +116,7 @@ async function initializeSchema() {
   `
 
   const [{ rows: adminRows }, { rows: materialCountRows }] = await Promise.all([
-    sql`SELECT id FROM users WHERE email = 'admin@example.com' LIMIT 1`,
+    sql`SELECT id FROM users WHERE LOWER(email) = 'admin@example.com' LIMIT 1`,
     sql`SELECT COUNT(*)::int AS count FROM material_catalog`,
   ])
 
@@ -132,10 +132,15 @@ async function initializeSchema() {
   await sql`
     UPDATE users
     SET role = CASE
-      WHEN email = 'admin@example.com' THEN 'owner'
+      WHEN LOWER(email) = 'admin@example.com' OR LOWER(email) = 'gjinienis148@gmail.com'
+        THEN 'owner'
       ELSE 'admin'
     END
-    WHERE role IS NULL OR role = '' OR email = 'admin@example.com';
+    WHERE
+      role IS NULL
+      OR role = ''
+      OR LOWER(email) = 'admin@example.com'
+      OR LOWER(email) = 'gjinienis148@gmail.com';
   `
 
   const { rows: usersWithRoles } = await sql`SELECT id, role FROM users`

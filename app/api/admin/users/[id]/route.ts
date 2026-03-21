@@ -2,7 +2,7 @@ import { sql } from "@vercel/postgres"
 import { NextRequest, NextResponse } from "next/server"
 import { getToken } from "next-auth/jwt"
 
-import { normalizeAdminRole } from "@/lib/admin-rbac"
+import { isReservedOwnerEmail, normalizeAdminRole } from "@/lib/admin-rbac"
 import { formatDatabaseError } from "@/lib/admin-utils"
 import { getNextAuthSecret } from "@/lib/auth-secret"
 import { ensureDatabaseSchema } from "@/lib/db-schema"
@@ -28,7 +28,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const currentActorId = typeof token?.id === "string" ? token.id : null
 
-    const { rows: existingUsers } = await sql`SELECT id, role FROM users WHERE id = ${id} LIMIT 1`
+    const { rows: existingUsers } =
+      await sql`SELECT id, email, role FROM users WHERE id = ${id} LIMIT 1`
     const existingUser = existingUsers[0]
 
     if (!existingUser) {
@@ -38,6 +39,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (currentActorId === id && nextRole !== normalizeAdminRole(existingUser.role)) {
       return NextResponse.json(
         { error: "You cannot change your own role from this screen." },
+        { status: 400 }
+      )
+    }
+
+    if (isReservedOwnerEmail(existingUser.email) && nextRole !== "owner") {
+      return NextResponse.json(
+        { error: "This super admin account must remain an owner." },
         { status: 400 }
       )
     }

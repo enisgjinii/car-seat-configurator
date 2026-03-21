@@ -29,8 +29,8 @@ import EnhancedTable from "@/components/ui/EnhancedTable"
 import { ADMIN_ROLE_LABELS, canManageCatalog, normalizeAdminRole } from "@/lib/admin-rbac"
 import {
   adminFetchJson,
-  AdminRequestError,
   getErrorMessage,
+  handleAdminRequestError,
   slugifyIdentifier,
 } from "@/lib/admin-utils"
 
@@ -75,8 +75,7 @@ export default function ModelsPage() {
       const data = await adminFetchJson<Model[]>("/api/models")
       setModels(data)
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to load models"))
@@ -90,8 +89,7 @@ export default function ModelsPage() {
       const data = await adminFetchJson<Brand[]>("/api/brands")
       setBrands(data)
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to load brands"))
@@ -140,11 +138,10 @@ export default function ModelsPage() {
       })
 
       toast.success(`Model ${isEditing ? "updated" : "created"} successfully`)
-      fetchModels()
+      await fetchModels()
       handleCloseDialog()
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to save model"))
@@ -160,10 +157,9 @@ export default function ModelsPage() {
       await adminFetchJson(`/api/models/${id}`, { method: "DELETE" })
 
       toast.success("Model deleted")
-      fetchModels()
+      await fetchModels()
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to delete model"))

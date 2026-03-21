@@ -2,7 +2,7 @@ import { sql } from "@vercel/postgres"
 import bcrypt from "bcryptjs"
 import { NextRequest, NextResponse } from "next/server"
 
-import { normalizeAdminRole } from "@/lib/admin-rbac"
+import { isReservedOwnerEmail, normalizeAdminRole } from "@/lib/admin-rbac"
 import { formatDatabaseError, readRequiredString } from "@/lib/admin-utils"
 import { ensureDatabaseSchema } from "@/lib/db-schema"
 import { requireRouteAuth } from "@/lib/route-auth"
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     const name = readRequiredString(payload.name, "Name")
     const email = readRequiredString(payload.email, "Email").toLowerCase()
     const password = readRequiredString(payload.password, "Password")
-    const role = normalizeAdminRole(payload.role)
+    const role = isReservedOwnerEmail(email) ? "owner" : normalizeAdminRole(payload.role)
 
     const { rows: existingUsers } = await sql`SELECT id FROM users WHERE email = ${email}`
 

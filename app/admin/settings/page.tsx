@@ -36,6 +36,7 @@ import {
   canManageUsers,
   normalizeAdminRole,
 } from "@/lib/admin-rbac"
+import { adminFetchJson, getErrorMessage, handleAdminRequestError } from "@/lib/admin-utils"
 
 interface EnvStatus {
   POSTGRES_URL: boolean
@@ -118,20 +119,17 @@ export default function SettingsPage() {
 
   const fetchSettings = useCallback(async () => {
     try {
-      const res = await fetch("/api/settings")
-      const data = await res.json()
-      if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-          router.push(res.status === 403 ? "/admin/unauthorized" : "/admin/login")
-          return
-        }
-        throw new Error(data.error || "Failed to load settings")
-      }
-
+      const data = await adminFetchJson<{
+        envStatus: EnvStatus
+        dbSettings: DbSetting[]
+      }>("/api/settings")
       setEnvStatus(data.envStatus)
       setDbSettings(data.dbSettings)
     } catch (error) {
-      toast.error((error as Error).message)
+      if (handleAdminRequestError(error, router)) {
+        return
+      }
+      toast.error(getErrorMessage(error, "Failed to load settings"))
     } finally {
       setLoading(false)
     }
@@ -139,20 +137,13 @@ export default function SettingsPage() {
 
   const fetchUsers = useCallback(async () => {
     try {
-      const response = await fetch("/api/admin/users", { cache: "no-store" })
-      const payload = await response.json()
-
-      if (!response.ok) {
-        if (response.status === 401 || response.status === 403) {
-          router.push(response.status === 403 ? "/admin/unauthorized" : "/admin/login")
-          return
-        }
-        throw new Error(payload.error || "Failed to load users")
-      }
-
+      const payload = await adminFetchJson<{ items: AdminUserRecord[] }>("/api/admin/users")
       setUsers(payload.items ?? [])
     } catch (error) {
-      toast.error((error as Error).message)
+      if (handleAdminRequestError(error, router)) {
+        return
+      }
+      toast.error(getErrorMessage(error, "Failed to load users"))
     }
   }, [router])
 
@@ -170,24 +161,18 @@ export default function SettingsPage() {
   const handleSaveSetting = async (key: string, value: string) => {
     setSaving(key)
     try {
-      const res = await fetch("/api/settings", {
+      await adminFetchJson("/api/settings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ key, value }),
       })
 
-      if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-          router.push(res.status === 403 ? "/admin/unauthorized" : "/admin/login")
-          return
-        }
-        throw new Error("Failed to save")
-      }
-
       toast.success("Setting saved")
-      fetchSettings()
-    } catch {
-      toast.error("Error saving setting")
+      await fetchSettings()
+    } catch (error) {
+      if (handleAdminRequestError(error, router)) {
+        return
+      }
+      toast.error(getErrorMessage(error, "Error saving setting"))
     } finally {
       setSaving(null)
     }
@@ -197,22 +182,19 @@ export default function SettingsPage() {
     setCreatingUser(true)
 
     try {
-      const response = await fetch("/api/admin/users", {
+      await adminFetchJson("/api/admin/users", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(userForm),
       })
-      const payload = await response.json()
-
-      if (!response.ok) {
-        throw new Error(payload.error || "Failed to create user")
-      }
 
       toast.success("User created")
       setUserForm({ name: "", email: "", password: "", role: "viewer" })
-      fetchUsers()
+      await fetchUsers()
     } catch (error) {
-      toast.error((error as Error).message)
+      if (handleAdminRequestError(error, router)) {
+        return
+      }
+      toast.error(getErrorMessage(error, "Failed to create user"))
     } finally {
       setCreatingUser(false)
     }
@@ -222,24 +204,21 @@ export default function SettingsPage() {
     setUpdatingUserId(userId)
 
     try {
-      const response = await fetch(`/api/admin/users/${userId}`, {
+      const payload = await adminFetchJson<{ role: AdminRole }>(`/api/admin/users/${userId}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role }),
       })
-      const payload = await response.json()
-
-      if (!response.ok) {
-        throw new Error(payload.error || "Failed to update role")
-      }
 
       toast.success("Role updated")
       setUsers((previous) =>
         previous.map((user) => (user.id === userId ? { ...user, role: payload.role } : user))
       )
     } catch (error) {
-      toast.error((error as Error).message)
-      fetchUsers()
+      if (handleAdminRequestError(error, router)) {
+        return
+      }
+      toast.error(getErrorMessage(error, "Failed to update role"))
+      await fetchUsers()
     } finally {
       setUpdatingUserId(null)
     }

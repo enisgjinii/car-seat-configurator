@@ -14,6 +14,7 @@ import {
 import { useRouter } from "next/navigation"
 import { signIn, useSession } from "next-auth/react"
 import { useEffect, useState } from "react"
+import { toast } from "sonner"
 
 export default function AdminLogin() {
   const router = useRouter()
@@ -44,11 +45,14 @@ export default function AdminLogin() {
 
       if (result?.error) {
         setError("Invalid credentials")
+        toast.error("Invalid credentials")
       } else {
+        toast.success("Signed in successfully")
         globalThis.location.assign(result?.url || "/admin/dashboard")
       }
     } catch {
       setError("An error occurred. Please try again.")
+      toast.error("An error occurred. Please try again.")
     } finally {
       setLoading(false)
     }

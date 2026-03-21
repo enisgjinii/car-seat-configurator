@@ -18,6 +18,10 @@ export class AdminRequestError extends Error {
   }
 }
 
+export type AdminRouter = {
+  push: (href: string) => void
+}
+
 export function slugifyIdentifier(value: string): string {
   const normalized = value.toLowerCase().trim()
   let slug = ""
@@ -48,6 +52,24 @@ export function getErrorMessage(error: unknown, fallback: string): string {
   }
 
   return fallback
+}
+
+export function handleAdminRequestError(error: unknown, router: AdminRouter): boolean {
+  if (!(error instanceof AdminRequestError)) {
+    return false
+  }
+
+  if (error.status === 401) {
+    router.push("/admin/login")
+    return true
+  }
+
+  if (error.status === 403) {
+    router.push("/admin/unauthorized")
+    return true
+  }
+
+  return false
 }
 
 export function readRequiredString(value: unknown, fieldName: string): string {

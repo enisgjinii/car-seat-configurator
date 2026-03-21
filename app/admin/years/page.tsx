@@ -23,7 +23,7 @@ import { toast } from "sonner"
 
 import EnhancedTable from "@/components/ui/EnhancedTable"
 import { ADMIN_ROLE_LABELS, canManageCatalog, normalizeAdminRole } from "@/lib/admin-rbac"
-import { adminFetchJson, AdminRequestError, getErrorMessage } from "@/lib/admin-utils"
+import { adminFetchJson, getErrorMessage, handleAdminRequestError } from "@/lib/admin-utils"
 
 interface Year {
   id: string
@@ -46,8 +46,7 @@ export default function YearsPage() {
       const data = await adminFetchJson<Year[]>("/api/years")
       setYears(data)
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to load years"))
@@ -83,11 +82,10 @@ export default function YearsPage() {
       })
 
       toast.success("Year added successfully")
-      fetchYears()
+      await fetchYears()
       handleCloseDialog()
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to add year"))
@@ -103,10 +101,9 @@ export default function YearsPage() {
       await adminFetchJson(`/api/years/${id}`, { method: "DELETE" })
 
       toast.success("Year deleted")
-      fetchYears()
+      await fetchYears()
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to delete year"))

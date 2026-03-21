@@ -72,6 +72,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const colorMode = React.useContext(ColorModeContext)
   const { data: session } = useSession()
   const currentRole = normalizeAdminRole(session?.user?.role)
+  const profileEmail = session?.user?.email?.trim() || "No email on this account"
 
   const navItems = React.useMemo(
     () =>
@@ -167,6 +168,32 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
       {/* Footer Actions (Theme Toggle & Logout) */}
       <Box sx={{ mt: "auto", p: 2 }}>
         <Divider sx={{ mb: 2 }} />
+
+        <Box
+          sx={{
+            mb: 2,
+            px: 1.5,
+            py: 1.25,
+            borderRadius: 2.5,
+            border: "1px solid",
+            borderColor: "divider",
+            bgcolor: "background.paper",
+          }}
+        >
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+            Signed in as
+          </Typography>
+          <Typography
+            variant="body2"
+            fontWeight={600}
+            sx={{
+              mt: 0.5,
+              wordBreak: "break-word",
+            }}
+          >
+            {profileEmail}
+          </Typography>
+        </Box>
 
         <Box
           sx={{

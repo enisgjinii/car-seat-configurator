@@ -2,6 +2,8 @@ export const ADMIN_ROLES = ["viewer", "editor", "admin", "owner"] as const
 
 export type AdminRole = (typeof ADMIN_ROLES)[number]
 
+export const RESERVED_OWNER_EMAILS = ["admin@example.com", "gjinienis148@gmail.com"] as const
+
 const ADMIN_ROLE_RANK: Record<AdminRole, number> = {
   viewer: 1,
   editor: 2,
@@ -20,6 +22,23 @@ export function normalizeAdminRole(value: unknown): AdminRole {
   return typeof value === "string" && ADMIN_ROLES.includes(value as AdminRole)
     ? (value as AdminRole)
     : "viewer"
+}
+
+export function normalizeAdminEmail(value: unknown): string {
+  return typeof value === "string" ? value.trim().toLowerCase() : ""
+}
+
+export function isReservedOwnerEmail(value: unknown): boolean {
+  const normalizedEmail = normalizeAdminEmail(value)
+  return RESERVED_OWNER_EMAILS.includes(normalizedEmail as (typeof RESERVED_OWNER_EMAILS)[number])
+}
+
+export function resolveAdminRole(role: unknown, email?: unknown): AdminRole {
+  if (isReservedOwnerEmail(email)) {
+    return "owner"
+  }
+
+  return normalizeAdminRole(role)
 }
 
 export function hasRequiredRole(role: AdminRole, minimumRole: AdminRole): boolean {

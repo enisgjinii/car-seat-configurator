@@ -12,6 +12,7 @@ import {
 } from "@mui/material"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
+import { toast } from "sonner"
 
 export default function AdminSignup() {
   const router = useRouter()
@@ -40,9 +41,12 @@ export default function AdminSignup() {
       }
 
       setSuccessMessage("Bootstrap account created. You can sign in now.")
+      toast.success("Bootstrap account created. You can sign in now.")
       router.push("/admin/login")
     } catch (error_) {
-      setError((error_ as Error).message)
+      const message = (error_ as Error).message
+      setError(message)
+      toast.error(message)
     } finally {
       setLoading(false)
     }

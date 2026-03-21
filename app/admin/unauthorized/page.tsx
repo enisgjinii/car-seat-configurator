@@ -1,9 +1,17 @@
 "use client"
 
 import { Box, Button, Stack, Typography } from "@mui/material"
-import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useEffect } from "react"
+import { toast } from "sonner"
 
 export default function AdminUnauthorizedPage() {
+  const router = useRouter()
+
+  useEffect(() => {
+    toast.error("You do not have access to this admin section.")
+  }, [])
+
   return (
     <Box
       sx={{
@@ -22,10 +30,10 @@ export default function AdminUnauthorizedPage() {
           section.
         </Typography>
         <Box sx={{ display: "flex", justifyContent: "center", gap: 1.5 }}>
-          <Button component={Link} href="/admin/dashboard" variant="contained">
+          <Button variant="contained" onClick={() => router.push("/admin/dashboard")}>
             Back to Dashboard
           </Button>
-          <Button component={Link} href="/admin/login" variant="outlined" color="inherit">
+          <Button variant="outlined" color="inherit" onClick={() => router.push("/admin/login")}>
             Switch Account
           </Button>
         </Box>

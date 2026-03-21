@@ -28,8 +28,8 @@ import EnhancedTable from "@/components/ui/EnhancedTable"
 import { ADMIN_ROLE_LABELS, canManageCatalog, normalizeAdminRole } from "@/lib/admin-rbac"
 import {
   adminFetchJson,
-  AdminRequestError,
   getErrorMessage,
+  handleAdminRequestError,
   slugifyIdentifier,
 } from "@/lib/admin-utils"
 import {
@@ -128,8 +128,7 @@ export default function MaterialsPage() {
       )
       setMaterials(response.items)
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to load materials"))
@@ -249,10 +248,9 @@ export default function MaterialsPage() {
 
       toast.success(`Material ${isEditing ? "updated" : "created"} successfully`)
       handleCloseDialog()
-      fetchMaterials()
+      await fetchMaterials()
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to save material"))
@@ -267,10 +265,9 @@ export default function MaterialsPage() {
     try {
       await adminFetchJson(`/api/materials/${id}`, { method: "DELETE" })
       toast.success("Material deleted")
-      fetchMaterials()
+      await fetchMaterials()
     } catch (error) {
-      if (error instanceof AdminRequestError && error.status === 401) {
-        router.push("/admin/login")
+      if (handleAdminRequestError(error, router)) {
         return
       }
       toast.error(getErrorMessage(error, "Failed to delete material"))

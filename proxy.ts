@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 import { getToken } from "next-auth/jwt"
 
-import { getMinimumRoleForAdminPath, hasRequiredRole, normalizeAdminRole } from "@/lib/admin-rbac"
+import { getMinimumRoleForAdminPath, hasRequiredRole, resolveAdminRole } from "@/lib/admin-rbac"
 import { getNextAuthSecret } from "@/lib/auth-secret"
 
 export async function proxy(request: NextRequest) {
@@ -31,7 +31,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (token && !isAuthPage && !isUnauthorizedPage) {
-      const currentRole = normalizeAdminRole(token.role)
+      const currentRole = resolveAdminRole(token.role, token.email)
       const minimumRole = getMinimumRoleForAdminPath(pathname)
 
       if (!hasRequiredRole(currentRole, minimumRole)) {

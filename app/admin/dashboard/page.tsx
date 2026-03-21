@@ -45,6 +45,7 @@ import {
 import { toast } from "sonner"
 
 import { hasRequiredRole, normalizeAdminRole } from "@/lib/admin-rbac"
+import { adminFetchJson, getErrorMessage, handleAdminRequestError } from "@/lib/admin-utils"
 
 interface DashboardChartPoint {
   label: string
@@ -213,31 +214,30 @@ export default function AdminDashboard() {
   const [error, setError] = useState<string | null>(null)
   const initialFetchDoneRef = useRef(false)
 
-  const fetchDashboard = useCallback(async () => {
-    setLoading(true)
-    setError(null)
+  const fetchDashboard = useCallback(
+    async (options?: { notify?: boolean }) => {
+      setLoading(true)
+      setError(null)
 
-    try {
-      const response = await fetch("/api/admin/dashboard", { cache: "no-store" })
-      const payload = await response.json()
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          router.push("/admin/login")
+      try {
+        const payload = await adminFetchJson<DashboardData>("/api/admin/dashboard")
+        setData(payload)
+        if (options?.notify) {
+          toast.success("Dashboard refreshed")
+        }
+      } catch (error) {
+        if (handleAdminRequestError(error, router)) {
           return
         }
-        throw new Error(payload.error || "Failed to load dashboard")
+        const message = getErrorMessage(error, "Failed to load dashboard")
+        setError(message)
+        toast.error(message)
+      } finally {
+        setLoading(false)
       }
-
-      setData(payload)
-    } catch (error_) {
-      const message = (error_ as Error).message
-      setError(message)
-      toast.error(message)
-    } finally {
-      setLoading(false)
-    }
-  }, [router])
+    },
+    [router]
+  )
 
   useEffect(() => {
     if (status !== "authenticated" || initialFetchDoneRef.current) return
@@ -269,7 +269,7 @@ export default function AdminDashboard() {
             <Button
               color="inherit"
               size="small"
-              onClick={fetchDashboard}
+              onClick={() => void fetchDashboard({ notify: true })}
               startIcon={<RefreshIcon />}
             >
               Retry
@@ -372,7 +372,11 @@ export default function AdminDashboard() {
             color={readyServices === 4 ? "success" : "warning"}
             variant={readyServices === 4 ? "filled" : "outlined"}
           />
-          <Button variant="outlined" startIcon={<RefreshIcon />} onClick={fetchDashboard}>
+          <Button
+            variant="outlined"
+            startIcon={<RefreshIcon />}
+            onClick={() => void fetchDashboard({ notify: true })}
+          >
             Refresh
           </Button>
         </Stack>
