@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+
+echo "Running full verification before push..."
+NEXTAUTH_SECRET="${NEXTAUTH_SECRET:-local-placeholder-nextauth-secret}" \
+NEXTAUTH_URL="${NEXTAUTH_URL:-http://localhost:3000}" \
+POSTGRES_URL="${POSTGRES_URL:-postgres://local:local@localhost:5432/local}" \
+GEMINI_API_KEY="${GEMINI_API_KEY:-local-placeholder-gemini-key}" \
+pnpm run verify || exit 1

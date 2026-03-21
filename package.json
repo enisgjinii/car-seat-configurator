@@ -5,10 +5,15 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev",
-    "lint": "next lint",
-    "format": "prettier --write .",
+    "lint": "pnpm exec eslint .",
+    "lint:fix": "pnpm exec eslint . --fix",
+    "format": "pnpm exec prettier --write .",
+    "format:check": "pnpm exec prettier --check .",
     "start": "next start",
     "prepare": "husky",
+    "typecheck": "pnpm exec tsc --noEmit",
+    "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build",
+    "deps:check": "pnpm outdated",
     "check:dead": "knip",
     "check:spelling": "cspell ."
   },
