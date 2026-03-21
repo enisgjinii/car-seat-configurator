@@ -13,8 +13,6 @@ import {
   CircularProgress,
   IconButton,
   Skeleton,
-  Slider,
-  Stack,
   TextField,
   Typography,
   useMediaQuery,
@@ -40,29 +38,24 @@ interface AICustomizerProps {
 
 type UploadMode = "upload" | "gallery" | "ai"
 
-const MODE_COPY: Record<
-  UploadMode,
-  { title: string; description: string; icon: React.ReactNode; badge: string }
-> = {
-  upload: {
-    title: "Upload Logo",
-    description: "Use your own logo or patch.",
-    icon: <PhotoCameraIcon />,
-    badge: "Personal",
-  },
-  gallery: {
-    title: "Gallery",
-    description: "Choose a ready-made patch.",
-    icon: <CollectionsIcon />,
-    badge: "Recommended",
-  },
-  ai: {
-    title: "AI Generate",
-    description: "Generate a patch concept with AI.",
-    icon: <AutoAwesomeIcon />,
-    badge: "Custom",
-  },
-}
+const MODE_COPY: Record<UploadMode, { title: string; description: string; icon: React.ReactNode }> =
+  {
+    upload: {
+      title: "Upload Logo",
+      description: "Use your logo.",
+      icon: <PhotoCameraIcon />,
+    },
+    gallery: {
+      title: "Gallery",
+      description: "Ready-made patch.",
+      icon: <CollectionsIcon />,
+    },
+    ai: {
+      title: "AI Generate",
+      description: "Create with AI.",
+      icon: <AutoAwesomeIcon />,
+    },
+  }
 
 function UploadModeCard({
   mode,
@@ -84,7 +77,7 @@ function UploadModeCard({
       disabled={disabled}
       sx={{
         p: 0,
-        borderRadius: 3,
+        borderRadius: 2.5,
         textTransform: "none",
         justifyContent: "stretch",
         minHeight: 0,
@@ -95,25 +88,25 @@ function UploadModeCard({
         sx={{
           width: "100%",
           display: "grid",
-          gridTemplateColumns: "auto 1fr auto",
+          gridTemplateColumns: "auto 1fr",
           alignItems: "center",
-          gap: 1.25,
-          px: 1.5,
-          py: 1.1,
-          borderRadius: 3,
+          gap: 0.9,
+          px: 1,
+          py: 0.75,
+          borderRadius: 2,
           border: "1px solid",
           borderColor: selected ? "common.black" : "divider",
           bgcolor: selected ? "#111111" : "background.paper",
           color: selected ? "common.white" : "text.primary",
-          boxShadow: selected ? "0 8px 16px rgba(0,0,0,0.12)" : "none",
+          boxShadow: "none",
           transition: "all 0.18s ease",
         }}
       >
         <Box
           sx={{
-            width: 40,
-            height: 40,
-            borderRadius: 2.5,
+            width: 34,
+            height: 34,
+            borderRadius: 1.5,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -126,7 +119,7 @@ function UploadModeCard({
         </Box>
 
         <Box sx={{ textAlign: "left", minWidth: 0 }}>
-          <Typography variant="body2" fontWeight={700} sx={{ lineHeight: 1.15, mb: 0.2 }}>
+          <Typography variant="body2" fontWeight={700} sx={{ lineHeight: 1.05, mb: 0.05 }}>
             {copy.title}
           </Typography>
           <Typography
@@ -134,30 +127,11 @@ function UploadModeCard({
             sx={{
               color: selected ? "rgba(255,255,255,0.75)" : "text.secondary",
               display: "block",
-              lineHeight: 1.3,
-              maxWidth: 240,
+              lineHeight: 1.15,
             }}
           >
             {copy.description}
           </Typography>
-        </Box>
-
-        <Box
-          sx={{
-            alignSelf: "flex-start",
-            px: 0.8,
-            py: 0.35,
-            borderRadius: 999,
-            bgcolor: selected ? "rgba(255,255,255,0.12)" : "action.hover",
-            color: selected ? "rgba(255,255,255,0.88)" : "text.secondary",
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: "0.2px",
-            textTransform: "uppercase",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {copy.badge}
         </Box>
       </Box>
     </Button>
@@ -172,8 +146,6 @@ export function AICustomizer({
   showMessage,
   value = null,
   disabled = false,
-  settings,
-  onSettingsChange,
 }: AICustomizerProps) {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
@@ -201,30 +173,6 @@ export function AICustomizer({
     setError(null)
     onApply(null)
     showMessage(message, "info")
-  }
-
-  const updateSetting = (key: "offsetX" | "offsetY" | "scale", nextValue: number) => {
-    onSettingsChange({
-      ...settings,
-      [key]: Number(nextValue.toFixed(2)),
-    })
-  }
-
-  const copyPlacementValues = async () => {
-    const payload = `offsetX: ${settings.offsetX}, offsetY: ${settings.offsetY}, scale: ${settings.scale}`
-
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(payload)
-        showMessage("Placement values copied", "success")
-        return
-      }
-    } catch {
-      // Fall through to prompt fallback.
-    }
-
-    globalThis.prompt("Copy these headrest patch values", payload)
-    showMessage("Placement values ready to copy", "info")
   }
 
   const readFileAsDataUrl = (file: File) =>
@@ -287,71 +235,45 @@ export function AICustomizer({
   return (
     <Box
       sx={{
-        p: { xs: 1.25, md: 1.75 },
+        p: { xs: 1, md: 1.75 },
         display: "flex",
         flexDirection: "column",
-        gap: { xs: 1.25, md: 1.75 },
+        gap: { xs: 1, md: 1.75 },
         overflow: "visible",
         flex: 1,
-        bgcolor: "background.default",
       }}
     >
       <Box
         sx={{
-          p: 1.35,
-          borderRadius: 3,
+          p: { xs: 0.95, md: 1.1 },
+          borderRadius: 2,
           border: "1px solid",
           borderColor: "divider",
           bgcolor: "background.paper",
         }}
       >
-        <Box
-          sx={{
-            display: "inline-flex",
-            alignItems: "center",
-            px: 0.9,
-            py: 0.35,
-            borderRadius: 999,
-            bgcolor: "action.hover",
-            color: "text.secondary",
-            fontSize: 10,
-            fontWeight: 800,
-            letterSpacing: "0.35px",
-            textTransform: "uppercase",
-            mb: 1,
-          }}
-        >
-          Headrest Patch
-        </Box>
-        <Typography variant="subtitle2" fontWeight={700} sx={{ fontSize: { xs: 15, md: 16 } }}>
+        <Typography variant="subtitle2" fontWeight={700} sx={{ fontSize: { xs: 14, md: 15 } }}>
           Customize Headrest Patch
         </Typography>
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ mt: 0.55, fontSize: { xs: 12.5, md: 13 }, lineHeight: 1.45 }}
+          sx={{ mt: 0.2, fontSize: { xs: 12, md: 12.5 }, lineHeight: 1.3 }}
         >
-          Upload your logo, select from gallery, or generate with AI.
-        </Typography>
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ display: "block", mt: 0.65, fontSize: 11.5 }}
-        >
-          Applied to the headrest embroidery area.
+          Upload, choose from the gallery, or generate with AI.
         </Typography>
         {disabled && (
           <Typography
             variant="caption"
             color="error"
-            sx={{ display: "block", mt: 0.9, fontWeight: 600 }}
+            sx={{ display: "block", mt: 0.75, fontWeight: 600, lineHeight: 1.3 }}
           >
-            Select a headrest material first, then add a logo, gallery patch, or AI design on top.
+            Select a headrest material first.
           </Typography>
         )}
       </Box>
 
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.85 }}>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.65 }}>
         {(["upload", "gallery", "ai"] as UploadMode[]).map((mode) => (
           <UploadModeCard
             key={mode}
@@ -368,10 +290,10 @@ export function AICustomizer({
           sx={{
             display: "flex",
             flexDirection: "column",
-            gap: 1.5,
+            gap: 1,
             mt: 0.25,
-            p: 1.25,
-            borderRadius: 3,
+            p: 0.9,
+            borderRadius: 2,
             border: "1px solid",
             borderColor: "divider",
             bgcolor: "background.paper",
@@ -386,7 +308,7 @@ export function AICustomizer({
             size="large"
             disabled={disabled}
             startIcon={<PhotoCameraIcon />}
-            sx={{ textTransform: "none", borderRadius: 2.5, py: 1.8, borderColor: "#cfc6b8" }}
+            sx={{ textTransform: "none", borderRadius: 2, py: 1, borderColor: "#cfc6b8" }}
           >
             Choose Image File
             <input
@@ -418,15 +340,15 @@ export function AICustomizer({
                 display: "flex",
                 alignItems: "center",
                 gap: 1,
-                p: 0.95,
-                borderRadius: 2.5,
+                p: 0.8,
+                borderRadius: 2,
                 bgcolor: "action.hover",
               }}
             >
               <Box
                 sx={{
-                  width: 80,
-                  height: 80,
+                  width: 60,
+                  height: 60,
                   borderRadius: 2,
                   overflow: "hidden",
                   border: 2,
@@ -470,23 +392,22 @@ export function AICustomizer({
           sx={{
             display: "flex",
             flexDirection: "column",
-            gap: 1.35,
+            gap: 0.75,
             alignItems: "center",
             justifyContent: "center",
-            py: 1.8,
+            py: 1,
             mt: 0.25,
-            px: 1.25,
-            borderRadius: 3,
+            px: 0.9,
+            borderRadius: 2,
             border: "1px solid",
             borderColor: "divider",
             bgcolor: "background.paper",
-            minHeight: isMobile ? 180 : 200,
           }}
         >
           <Box
             sx={{
-              width: 68,
-              height: 68,
+              width: 44,
+              height: 44,
               borderRadius: "50%",
               bgcolor: "action.hover",
               display: "flex",
@@ -494,29 +415,21 @@ export function AICustomizer({
               justifyContent: "center",
             }}
           >
-            <CollectionsIcon sx={{ fontSize: 34, color: "common.black" }} />
+            <CollectionsIcon sx={{ fontSize: 22, color: "common.black" }} />
           </Box>
           <Typography variant="body2" fontWeight={700} textAlign="center">
-            Open the Gallery
-          </Typography>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            textAlign="center"
-            sx={{ maxWidth: 260, lineHeight: 1.4 }}
-          >
-            Browse ready-made patches and logos.
+            Ready-Made Gallery
           </Typography>
           <Button
             variant="contained"
-            size="large"
+            size="medium"
             onClick={() => setGalleryOpen(true)}
             disabled={disabled}
             sx={{
               textTransform: "none",
-              borderRadius: 2.5,
-              px: 4,
-              py: 1.1,
+              borderRadius: 2,
+              px: 2.25,
+              py: 0.75,
               bgcolor: "#111111",
               "&:hover": { bgcolor: "#222222" },
             }}
@@ -532,17 +445,17 @@ export function AICustomizer({
           sx={{
             display: "flex",
             flexDirection: "column",
-            gap: 1.5,
+            gap: 1,
             mt: 0.25,
-            p: 1.25,
-            borderRadius: 3,
+            p: 0.9,
+            borderRadius: 2,
             border: "1px solid",
             borderColor: "divider",
             bgcolor: "background.paper",
           }}
         >
           <Typography variant="caption" color="text.secondary" fontWeight={700}>
-            Describe Your Patch Design
+            Describe Your Patch
           </Typography>
           <TextField
             fullWidth
@@ -555,7 +468,7 @@ export function AICustomizer({
             sx={{
               "& .MuiOutlinedInput-root": {
                 fontSize: { xs: 12.5, md: 13.5 },
-                borderRadius: 2.5,
+                borderRadius: 2,
                 bgcolor: "background.default",
               },
             }}
@@ -570,16 +483,16 @@ export function AICustomizer({
               isGenerating ? <CircularProgress size={16} color="inherit" /> : <AutoAwesomeIcon />
             }
             sx={{
-              py: 1.5,
+              py: 1.15,
               borderRadius: 2,
               textTransform: "none",
-              fontSize: 14,
+              fontSize: 13.5,
               fontWeight: 600,
               bgcolor: "#111111",
               "&:hover": { bgcolor: "#222222" },
             }}
           >
-            {isGenerating ? "Generating..." : "Generate Patch Design"}
+            {isGenerating ? "Generating..." : "Generate Design"}
           </Button>
 
           {/* Loading Skeleton */}
@@ -702,104 +615,21 @@ export function AICustomizer({
       />
 
       {value && !uploadedPhotoPreview && (
-        <Stack spacing={1.5}>
-          <Box
+        <Box sx={{ mt: 0.5 }}>
+          <IconButton
+            size="small"
+            onClick={() => clearAppliedArtwork("Removed headrest patch artwork")}
             sx={{
-              mt: 0.5,
-              p: 1.5,
+              color: "text.secondary",
               border: "1px solid",
               borderColor: "divider",
-              borderRadius: 3,
-              bgcolor: "background.paper",
+              borderRadius: 1.5,
             }}
+            aria-label="Remove current patch"
           >
-            <Typography variant="caption" fontWeight={700} color="text.secondary">
-              Patch Placement
-            </Typography>
-
-            <Stack spacing={1.5} sx={{ mt: 1.25 }}>
-              <Box>
-                <Typography variant="caption" color="text.secondary">
-                  Horizontal: {settings.offsetX}
-                </Typography>
-                <Slider
-                  value={settings.offsetX}
-                  min={-1}
-                  max={1}
-                  step={0.01}
-                  onChange={(_, nextValue) =>
-                    updateSetting("offsetX", Array.isArray(nextValue) ? nextValue[0] : nextValue)
-                  }
-                />
-              </Box>
-
-              <Box>
-                <Typography variant="caption" color="text.secondary">
-                  Vertical: {settings.offsetY}
-                </Typography>
-                <Slider
-                  value={settings.offsetY}
-                  min={-1}
-                  max={1}
-                  step={0.01}
-                  onChange={(_, nextValue) =>
-                    updateSetting("offsetY", Array.isArray(nextValue) ? nextValue[0] : nextValue)
-                  }
-                />
-              </Box>
-
-              <Box>
-                <Typography variant="caption" color="text.secondary">
-                  Scale: {settings.scale}
-                </Typography>
-                <Slider
-                  value={settings.scale}
-                  min={0.4}
-                  max={2}
-                  step={0.01}
-                  onChange={(_, nextValue) =>
-                    updateSetting("scale", Array.isArray(nextValue) ? nextValue[0] : nextValue)
-                  }
-                />
-              </Box>
-            </Stack>
-
-            <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={copyPlacementValues}
-                sx={{ textTransform: "none" }}
-              >
-                Copy Values
-              </Button>
-              <Button
-                variant="text"
-                size="small"
-                onClick={() =>
-                  onSettingsChange({
-                    ...settings,
-                    offsetX: 0,
-                    offsetY: 0,
-                    scale: 1,
-                  })
-                }
-                sx={{ textTransform: "none" }}
-              >
-                Reset
-              </Button>
-            </Stack>
-          </Box>
-
-          <Button
-            variant="text"
-            color="inherit"
-            onClick={() => clearAppliedArtwork("Removed headrest patch artwork")}
-            sx={{ alignSelf: "flex-start", textTransform: "none", px: 0, fontWeight: 600 }}
-          >
-            Remove Current Patch
-          </Button>
-        </Stack>
+            <DeleteIcon fontSize="small" />
+          </IconButton>
+        </Box>
       )}
     </Box>
   )

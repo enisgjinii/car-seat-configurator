@@ -2,12 +2,9 @@ import "./globals.css"
 
 import { Analytics } from "@vercel/analytics/next"
 import type { Metadata } from "next"
-import { Inter } from "next/font/google"
 import type React from "react"
 
 import ThemeRegistry from "@/components/ThemeRegistry/ThemeRegistry"
-
-const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
   title: "SeatConfig - Car Seat Cover Customizer",
@@ -30,7 +27,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={inter.className}>
+      <body>
         <ThemeRegistry>{children}</ThemeRegistry>
         <Analytics />
       </body>

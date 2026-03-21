@@ -41,6 +41,7 @@ export function HeadrestUVDisplay({ appliedTextureUrl }: HeadrestUVDisplayProps)
   }, [modelUrl])
 
   // Generate UV map whenever gltfData loads or applied texture changes
+  /* eslint-disable react-hooks/set-state-in-effect -- this effect intentionally tracks async UV extraction status */
   useEffect(() => {
     if (!gltfData) return
 
@@ -64,6 +65,7 @@ export function HeadrestUVDisplay({ appliedTextureUrl }: HeadrestUVDisplayProps)
       })
       .finally(() => setLoading(false))
   }, [gltfData, appliedTextureUrl])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   if (loading) {
     return (

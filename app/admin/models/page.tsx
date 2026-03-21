@@ -2,8 +2,11 @@
 
 import { Delete as DeleteIcon, Edit as EditIcon } from "@mui/icons-material"
 import {
+  Alert,
   Box,
   Button,
+  Card,
+  CardContent,
   Dialog,
   DialogActions,
   DialogContent,
@@ -15,11 +18,21 @@ import {
   Select,
   TextField,
   Tooltip,
+  Typography,
 } from "@mui/material"
-import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useSession } from "next-auth/react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import EnhancedTable from "@/components/ui/EnhancedTable"
+import { ADMIN_ROLE_LABELS, canManageCatalog, normalizeAdminRole } from "@/lib/admin-rbac"
+import {
+  adminFetchJson,
+  AdminRequestError,
+  getErrorMessage,
+  slugifyIdentifier,
+} from "@/lib/admin-utils"
 
 interface Model {
   id: string
@@ -45,6 +58,8 @@ const SEAT_CAPACITY_OPTIONS = [
 ]
 
 export default function ModelsPage() {
+  const router = useRouter()
+  const { data: session, status } = useSession()
   const [models, setModels] = useState<Model[]>([])
   const [brands, setBrands] = useState<Brand[]>([])
   const [loading, setLoading] = useState(true)
@@ -52,37 +67,44 @@ export default function ModelsPage() {
   const [currentModel, setCurrentModel] = useState<Partial<Model>>({})
   const [isEditing, setIsEditing] = useState(false)
   const [formLoading, setFormLoading] = useState(false)
+  const initialFetchDoneRef = useRef(false)
 
-  useEffect(() => {
-    fetchModels()
-    fetchBrands()
-  }, [])
-
-  const fetchModels = async () => {
+  const fetchModels = useCallback(async () => {
+    setLoading(true)
     try {
-      const res = await fetch("/api/models")
-      const data = await res.json()
-      if (res.ok) {
-        setModels(data)
+      const data = await adminFetchJson<Model[]>("/api/models")
+      setModels(data)
+    } catch (error) {
+      if (error instanceof AdminRequestError && error.status === 401) {
+        router.push("/admin/login")
+        return
       }
-    } catch {
-      toast.error("Failed to load models")
+      toast.error(getErrorMessage(error, "Failed to load models"))
     } finally {
       setLoading(false)
     }
-  }
+  }, [router])
 
-  const fetchBrands = async () => {
+  const fetchBrands = useCallback(async () => {
     try {
-      const res = await fetch("/api/brands")
-      const data = await res.json()
-      if (res.ok) {
-        setBrands(data)
+      const data = await adminFetchJson<Brand[]>("/api/brands")
+      setBrands(data)
+    } catch (error) {
+      if (error instanceof AdminRequestError && error.status === 401) {
+        router.push("/admin/login")
+        return
       }
-    } catch {
-      toast.error("Failed to load brands")
+      toast.error(getErrorMessage(error, "Failed to load brands"))
     }
-  }
+  }, [router])
+
+  useEffect(() => {
+    if (status !== "authenticated" || initialFetchDoneRef.current) return
+    initialFetchDoneRef.current = true
+    Promise.all([fetchModels(), fetchBrands()]).catch(() => {
+      // Individual loaders already show page-specific errors.
+    })
+  }, [fetchBrands, fetchModels, status])
 
   const handleOpenDialog = (model?: Model) => {
     if (model) {
@@ -107,20 +129,25 @@ export default function ModelsPage() {
     try {
       const url = isEditing ? `/api/models/${currentModel.id}` : "/api/models"
       const method = isEditing ? "PUT" : "POST"
+      const payload = {
+        ...currentModel,
+        slug: slugifyIdentifier(currentModel.slug || currentModel.name || ""),
+      }
 
-      const res = await fetch(url, {
+      await adminFetchJson(url, {
         method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(currentModel),
+        body: JSON.stringify(payload),
       })
-
-      if (!res.ok) throw new Error("Failed to save model")
 
       toast.success(`Model ${isEditing ? "updated" : "created"} successfully`)
       fetchModels()
       handleCloseDialog()
-    } catch {
-      toast.error("Error saving model")
+    } catch (error) {
+      if (error instanceof AdminRequestError && error.status === 401) {
+        router.push("/admin/login")
+        return
+      }
+      toast.error(getErrorMessage(error, "Failed to save model"))
     } finally {
       setFormLoading(false)
     }
@@ -130,15 +157,21 @@ export default function ModelsPage() {
     if (!confirm("Are you sure you want to delete this model?")) return
 
     try {
-      const res = await fetch(`/api/models/${id}`, { method: "DELETE" })
-      if (!res.ok) throw new Error("Failed to delete")
+      await adminFetchJson(`/api/models/${id}`, { method: "DELETE" })
 
       toast.success("Model deleted")
       fetchModels()
-    } catch {
-      toast.error("Error deleting model")
+    } catch (error) {
+      if (error instanceof AdminRequestError && error.status === 401) {
+        router.push("/admin/login")
+        return
+      }
+      toast.error(getErrorMessage(error, "Failed to delete model"))
     }
   }
+
+  const currentRole = normalizeAdminRole(session?.user?.role)
+  const canEdit = canManageCatalog(currentRole)
 
   const columns = [
     { id: "name", label: "Name", align: "left" as const },
@@ -171,103 +204,296 @@ export default function ModelsPage() {
         </Box>
       ),
     },
-    {
-      id: "actions",
-      label: "Actions",
-      align: "right" as const,
-      render: (row: Model) => (
-        <>
-          <Tooltip title="Edit">
-            <IconButton onClick={() => handleOpenDialog(row)} color="primary">
-              <EditIcon />
-            </IconButton>
-          </Tooltip>
-          <Tooltip title="Delete">
-            <IconButton onClick={() => handleDelete(row.id)} color="error">
-              <DeleteIcon />
-            </IconButton>
-          </Tooltip>
-        </>
-      ),
-    },
+    ...(canEdit
+      ? [
+          {
+            id: "actions",
+            label: "Actions",
+            align: "right" as const,
+            render: (row: Model) => (
+              <>
+                <Tooltip title="Edit">
+                  <IconButton onClick={() => handleOpenDialog(row)} color="primary">
+                    <EditIcon />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Delete">
+                  <IconButton onClick={() => handleDelete(row.id)} color="error">
+                    <DeleteIcon />
+                  </IconButton>
+                </Tooltip>
+              </>
+            ),
+          },
+        ]
+      : []),
   ]
+
+  const modelStats = useMemo(() => {
+    const brandsCovered = new Set(models.map((model) => model.brand_id).filter(Boolean)).size
+    const totalSeatCapacity = models.reduce((sum, model) => sum + (model.seat_capacity || 5), 0)
+
+    return {
+      total: models.length,
+      brandsCovered,
+      sevenSeat: models.filter((model) => (model.seat_capacity || 5) >= 7).length,
+      averageSeats:
+        models.length === 0 ? 0 : Math.round((totalSeatCapacity / models.length) * 10) / 10,
+    }
+  }, [models])
+
+  if (status === "loading") {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
+        <Typography color="text.secondary">Loading models...</Typography>
+      </Box>
+    )
+  }
+
+  if (status !== "authenticated") {
+    return null
+  }
 
   return (
     <Box>
+      <Box sx={{ mb: 2.5 }}>
+        <Typography variant="h4" fontWeight={800}>
+          Models
+        </Typography>
+        <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+          Manage model names, brand relationships, and seat capacity so storefront packages stay
+          accurate.
+        </Typography>
+      </Box>
+
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr 1fr", lg: "repeat(4, minmax(0, 1fr))" },
+          gap: 1.5,
+          mb: 2,
+        }}
+      >
+        {[
+          { label: "Total Models", value: modelStats.total, detail: "Available across all brands" },
+          {
+            label: "Brands Covered",
+            value: modelStats.brandsCovered,
+            detail: "Brands with at least one model",
+          },
+          {
+            label: "7+ Seat Models",
+            value: modelStats.sevenSeat,
+            detail: "Useful for SUV and van setups",
+          },
+          {
+            label: "Average Seats",
+            value: modelStats.averageSeats,
+            detail: "Average seat capacity per model",
+          },
+        ].map((item) => (
+          <Card
+            key={item.label}
+            sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}
+          >
+            <CardContent sx={{ p: 2.25, "&:last-child": { pb: 2.25 } }}>
+              <Typography variant="body2" color="text.secondary">
+                {item.label}
+              </Typography>
+              <Typography variant="h5" fontWeight={800} sx={{ mt: 0.75 }}>
+                {item.value}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                {item.detail}
+              </Typography>
+            </CardContent>
+          </Card>
+        ))}
+      </Box>
+
+      <Alert severity="info" sx={{ mb: 2 }}>
+        Seat capacity affects storefront package logic, so it is worth double-checking before you
+        save a new model.
+      </Alert>
+
+      {canEdit ? null : (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          You are signed in as a <strong>{ADMIN_ROLE_LABELS[currentRole]}</strong>. This page is
+          read-only for your role.
+        </Alert>
+      )}
+
       <EnhancedTable
         title="Car Models"
         data={models}
         columns={columns}
-        onAdd={() => handleOpenDialog()}
+        onAdd={canEdit ? () => handleOpenDialog() : undefined}
         searchKeys={["name", "slug", "brand_name" as keyof Model]}
         isLoading={loading}
       />
 
-      <Dialog open={isDialogOpen} onClose={handleCloseDialog} fullWidth maxWidth="sm">
-        <DialogTitle>{isEditing ? "Edit Model" : "Add New Model"}</DialogTitle>
+      <Dialog
+        open={isDialogOpen}
+        onClose={handleCloseDialog}
+        fullWidth
+        maxWidth="sm"
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            overflow: "hidden",
+          },
+        }}
+      >
+        <DialogTitle sx={{ px: 3, pt: 3, pb: 1.5 }}>
+          <Typography component="span" variant="h5" fontWeight={700} sx={{ display: "block" }}>
+            {isEditing ? "Edit Model" : "Add New Model"}
+          </Typography>
+          <Typography component="p" variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
+            Connect the model to the right brand, keep the slug tidy, and choose the seat count used
+            by the configurator flow.
+          </Typography>
+        </DialogTitle>
         <form onSubmit={handleSubmit}>
-          <DialogContent>
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
-              <FormControl fullWidth required>
-                <InputLabel id="brand-select-label">Brand</InputLabel>
-                <Select
-                  labelId="brand-select-label"
-                  id="brand-select"
-                  value={currentModel.brand_id || ""}
-                  label="Brand"
-                  onChange={(e) => setCurrentModel({ ...currentModel, brand_id: e.target.value })}
-                >
-                  {brands.map((brand) => (
-                    <MenuItem key={brand.id} value={brand.id}>
-                      {brand.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <TextField
-                label="Name"
-                type="text"
-                fullWidth
-                required
-                value={currentModel.name || ""}
-                onChange={(e) => setCurrentModel({ ...currentModel, name: e.target.value })}
-              />
-              <TextField
-                label="Slug"
-                type="text"
-                fullWidth
-                required
-                value={currentModel.slug || ""}
-                onChange={(e) => setCurrentModel({ ...currentModel, slug: e.target.value })}
-                helperText="Unique identifier (e.g. 3-series, c-class)"
-              />
-              <FormControl fullWidth required>
-                <InputLabel id="seat-capacity-label">Seat Capacity</InputLabel>
-                <Select
-                  labelId="seat-capacity-label"
-                  id="seat-capacity-select"
-                  value={currentModel.seat_capacity || 5}
-                  label="Seat Capacity"
-                  onChange={(e) =>
-                    setCurrentModel({ ...currentModel, seat_capacity: Number(e.target.value) })
-                  }
-                >
-                  {SEAT_CAPACITY_OPTIONS.map((option) => (
-                    <MenuItem key={option.value} value={option.value}>
-                      {option.label}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+          <DialogContent sx={{ px: 3, pb: 2 }}>
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, pt: 1 }}>
+              <Box
+                sx={{
+                  border: "1px solid",
+                  borderColor: "divider",
+                  borderRadius: 3,
+                  p: 2.5,
+                  bgcolor: "background.paper",
+                }}
+              >
+                <Typography variant="subtitle1" fontWeight={700}>
+                  Model Details
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+                  Choose the brand first, then add the public model name and URL slug.
+                </Typography>
+
+                <FormControl fullWidth required>
+                  <InputLabel id="brand-select-label">Brand</InputLabel>
+                  <Select
+                    labelId="brand-select-label"
+                    id="brand-select"
+                    value={currentModel.brand_id || ""}
+                    label="Brand"
+                    onChange={(e) => setCurrentModel({ ...currentModel, brand_id: e.target.value })}
+                  >
+                    {brands.map((brand) => (
+                      <MenuItem key={brand.id} value={brand.id}>
+                        {brand.name}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <TextField
+                  label="Name"
+                  type="text"
+                  fullWidth
+                  required
+                  placeholder="3 Series"
+                  value={currentModel.name || ""}
+                  onChange={(e) => setCurrentModel({ ...currentModel, name: e.target.value })}
+                  sx={{ mt: 2 }}
+                />
+                <TextField
+                  label="Slug"
+                  type="text"
+                  fullWidth
+                  required
+                  placeholder="3-series"
+                  value={currentModel.slug || ""}
+                  onChange={(e) => setCurrentModel({ ...currentModel, slug: e.target.value })}
+                  helperText="Use a simple identifier like 3-series or c-class."
+                  sx={{ mt: 2 }}
+                />
+              </Box>
+
+              <Box
+                sx={{
+                  border: "1px solid",
+                  borderColor: "divider",
+                  borderRadius: 3,
+                  p: 2.5,
+                  bgcolor: "background.paper",
+                }}
+              >
+                <Typography variant="subtitle1" fontWeight={700}>
+                  Seat Layout
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+                  This controls which package structure the configurator should expect.
+                </Typography>
+
+                <FormControl fullWidth required>
+                  <InputLabel id="seat-capacity-label">Seat Capacity</InputLabel>
+                  <Select
+                    labelId="seat-capacity-label"
+                    id="seat-capacity-select"
+                    value={currentModel.seat_capacity || 5}
+                    label="Seat Capacity"
+                    onChange={(e) =>
+                      setCurrentModel({ ...currentModel, seat_capacity: Number(e.target.value) })
+                    }
+                  >
+                    {SEAT_CAPACITY_OPTIONS.map((option) => (
+                      <MenuItem key={option.value} value={option.value}>
+                        {option.label}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Box>
+
+              <Box
+                sx={{
+                  px: 2,
+                  py: 1.5,
+                  borderRadius: 2.5,
+                  bgcolor: "grey.100",
+                  border: "1px dashed",
+                  borderColor: "divider",
+                }}
+              >
+                <Typography variant="body2" fontWeight={600}>
+                  Quick tip
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  If a model belongs to a large SUV or van family, double-check the seat count so
+                  the seat preview stays accurate.
+                </Typography>
+              </Box>
             </Box>
           </DialogContent>
-          <DialogActions sx={{ px: 3, pb: 2 }}>
-            <Button onClick={handleCloseDialog} color="inherit">
-              Cancel
-            </Button>
-            <Button type="submit" variant="contained" disabled={formLoading}>
-              {formLoading ? "Saving..." : "Save"}
-            </Button>
+          <DialogActions
+            sx={{
+              px: 3,
+              py: 2,
+              borderTop: "1px solid",
+              borderColor: "divider",
+              justifyContent: "space-between",
+              gap: 2,
+            }}
+          >
+            <Typography variant="body2" color="text.secondary">
+              Brand, name, slug, and seat capacity are required.
+            </Typography>
+            <Box sx={{ display: "flex", gap: 1.5, ml: "auto" }}>
+              <Button onClick={handleCloseDialog} color="inherit">
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={formLoading}
+                sx={{ minWidth: 120 }}
+              >
+                {formLoading ? "Saving..." : "Save"}
+              </Button>
+            </Box>
           </DialogActions>
         </form>
       </Dialog>

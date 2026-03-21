@@ -3,12 +3,7 @@ import type { CheckoutData, CheckoutVehicleInfo } from "@/lib/checkout-data"
 export type VehicleInfo = CheckoutVehicleInfo
 export type ItemDetails = CheckoutData
 
-export const seatSelectionLabels: Record<string, string> = {
-  driver_only: "Driver Only",
-  driver_passenger: "Driver + Passenger",
-  full_5: "Full Set (5 Seats)",
-  full_7: "Full Set (7 Seats)",
-}
+export { SEAT_SELECTION_LABELS as seatSelectionLabels } from "@/lib/seat-selection"
 
 export const formatMaterialName = (id: string) => {
   return id

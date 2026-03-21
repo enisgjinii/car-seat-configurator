@@ -1,11 +1,24 @@
 import { sql } from "@vercel/postgres"
-import { NextResponse } from "next/server"
-import { getServerSession } from "next-auth"
+import { NextRequest, NextResponse } from "next/server"
 
-import { authOptions } from "@/lib/auth"
+import {
+  formatDatabaseError,
+  readOptionalString,
+  readRequiredString,
+  slugifyIdentifier,
+} from "@/lib/admin-utils"
+import { ensureDatabaseSchema } from "@/lib/db-schema"
+import { requireRouteAuth } from "@/lib/route-auth"
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const unauthorizedResponse = await requireRouteAuth(req, "viewer")
+  if (unauthorizedResponse) {
+    return unauthorizedResponse
+  }
+
   try {
+    await ensureDatabaseSchema()
+
     const { rows } = await sql`SELECT * FROM brands ORDER BY name ASC`
     return NextResponse.json(rows)
   } catch (error) {
@@ -13,27 +26,33 @@ export async function GET() {
   }
 }
 
-export async function POST(req: Request) {
-  const session = await getServerSession(authOptions)
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+export async function POST(req: NextRequest) {
+  const unauthorizedResponse = await requireRouteAuth(req, "editor")
+  if (unauthorizedResponse) {
+    return unauthorizedResponse
   }
 
   try {
-    const { name, slug, image_url } = await req.json()
+    await ensureDatabaseSchema()
 
-    // Simple validation
-    if (!name || !slug) {
-      return NextResponse.json({ error: "Name and Slug are required" }, { status: 400 })
+    const payload = await req.json()
+    const name = readRequiredString(payload.name, "Brand name")
+    const requestedSlug = readOptionalString(payload.slug)
+    const slug = requestedSlug ? slugifyIdentifier(requestedSlug) : slugifyIdentifier(name)
+    const imageUrl = readOptionalString(payload.image_url)
+
+    if (!slug) {
+      return NextResponse.json({ error: "Brand slug is required" }, { status: 400 })
     }
 
     const { rows } = await sql`
       INSERT INTO brands (name, slug, image_url)
-      VALUES (${name}, ${slug}, ${image_url})
+      VALUES (${name}, ${slug}, ${imageUrl})
       RETURNING *;
     `
     return NextResponse.json(rows[0])
   } catch (error) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 500 })
+    const formattedError = formatDatabaseError(error, "Failed to create brand")
+    return NextResponse.json({ error: formattedError.message }, { status: formattedError.status })
   }
 }

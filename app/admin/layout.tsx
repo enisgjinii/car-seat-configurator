@@ -9,12 +9,12 @@ import {
   DirectionsCar as ModelIcon,
   Logout as LogoutIcon,
   Settings as SettingsIcon,
+  Texture as TextureIcon,
 } from "@mui/icons-material"
 // MUI Imports
 import {
   Box,
   Button,
-  CircularProgress,
   CssBaseline,
   Divider,
   Drawer,
@@ -28,47 +28,61 @@ import {
   useTheme,
 } from "@mui/material"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { useSession } from "next-auth/react"
-import { SessionProvider } from "next-auth/react"
+import { usePathname } from "next/navigation"
+import { SessionProvider, signOut, useSession } from "next-auth/react"
 import * as React from "react"
+import { Toaster } from "sonner"
 
 import ThemeRegistry, { ColorModeContext } from "@/components/ThemeRegistry/ThemeRegistry"
+import {
+  ADMIN_NAV_ITEMS,
+  ADMIN_ROLE_LABELS,
+  hasRequiredRole,
+  normalizeAdminRole,
+} from "@/lib/admin-rbac"
 
 const drawerWidth = 260
 
+function getNavIcon(href: string) {
+  switch (href) {
+    case "/admin/dashboard": {
+      return <DashboardIcon />
+    }
+    case "/admin/brands": {
+      return <CategoryIcon />
+    }
+    case "/admin/models": {
+      return <ModelIcon />
+    }
+    case "/admin/materials": {
+      return <TextureIcon />
+    }
+    case "/admin/years": {
+      return <YearIcon />
+    }
+    default: {
+      return <SettingsIcon />
+    }
+  }
+}
+
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
-  const { status } = useSession()
-  const router = useRouter()
   const pathname = usePathname()
   const theme = useTheme()
   const colorMode = React.useContext(ColorModeContext)
+  const { data: session } = useSession()
+  const currentRole = normalizeAdminRole(session?.user?.role)
 
-  React.useEffect(() => {
-    if (
-      status === "unauthenticated" &&
-      pathname !== "/admin/login" &&
-      pathname !== "/admin/signup"
-    ) {
-      router.push("/admin/login")
-    }
-  }, [status, pathname, router])
-
-  // Loading State
-  if (status === "loading") {
-    return (
-      <Box
-        sx={{ display: "flex", height: "100vh", alignItems: "center", justifyContent: "center" }}
-      >
-        <CircularProgress />
-      </Box>
-    )
-  }
-
-  // Allow rendering if on login/signup page, otherwise ensure authenticated
-  if (status === "unauthenticated" && pathname !== "/admin/login" && pathname !== "/admin/signup") {
-    return null
-  }
+  const navItems = React.useMemo(
+    () =>
+      ADMIN_NAV_ITEMS.filter((item) => hasRequiredRole(currentRole, item.minimumRole)).map(
+        (item) => ({
+          ...item,
+          icon: getNavIcon(item.href),
+        })
+      ),
+    [currentRole]
+  )
 
   // Login/Signup Layout (Centered)
   if (pathname === "/admin/login" || pathname === "/admin/signup") {
@@ -106,8 +120,11 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
           <Typography variant="h6" fontWeight="bold" sx={{ lineHeight: 1 }}>
             Admin Panel
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
             Configurator
+          </Typography>
+          <Typography variant="caption" color="primary.main" fontWeight={700}>
+            {ADMIN_ROLE_LABELS[currentRole]}
           </Typography>
         </Box>
       </Box>
@@ -116,13 +133,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 
       {/* Navigation Links */}
       <List sx={{ px: 2 }}>
-        {[
-          { text: "Dashboard", icon: <DashboardIcon />, href: "/admin/dashboard" },
-          { text: "Brands", icon: <CategoryIcon />, href: "/admin/brands" },
-          { text: "Models", icon: <ModelIcon />, href: "/admin/models" },
-          { text: "Years", icon: <YearIcon />, href: "/admin/years" },
-          { text: "Settings", icon: <SettingsIcon />, href: "/admin/settings" },
-        ].map((item) => (
+        {navItems.map((item) => (
           <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
             <ListItemButton
               component={Link}
@@ -179,8 +190,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
           variant="outlined"
           color="error"
           startIcon={<LogoutIcon />}
-          component={Link}
-          href="/api/auth/signout"
+          onClick={() => signOut({ callbackUrl: "/admin/login" })}
           sx={{ borderRadius: 2 }}
         >
           Sign Out
@@ -233,6 +243,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <SessionProvider>
       <ThemeRegistry>
         <AdminLayoutContent>{children}</AdminLayoutContent>
+        <Toaster richColors position="top-right" closeButton />
       </ThemeRegistry>
     </SessionProvider>
   )

@@ -246,16 +246,18 @@ export function PreviewSection({ partColors, headrestDecalSettings }: PreviewSec
     <Box
       sx={{
         width: "100%",
-        aspectRatio: "1",
+        height: { xs: 320, sm: 400, lg: "clamp(420px, 58vh, 620px)" },
         display: "flex",
         flexDirection: "column",
-        bgcolor: "#f0eeeb",
+        bgcolor: "transparent",
         position: "relative",
-        borderRadius: 1,
+        borderRadius: 4,
         overflow: "hidden",
+        background:
+          "radial-gradient(circle at top, rgba(255,255,255,0.95) 0%, rgba(244,239,232,0.92) 55%, rgba(231,223,212,0.96) 100%)",
+        border: "1px solid rgba(33, 28, 20, 0.08)",
       }}
     >
-      {/* Canvas */}
       <Box sx={{ width: "100%", height: "100%" }}>
         <Canvas
           shadows
@@ -269,7 +271,7 @@ export function PreviewSection({ partColors, headrestDecalSettings }: PreviewSec
             gl.outputColorSpace = THREE.SRGBColorSpace
           }}
         >
-          <color attach="background" args={["#f0eeeb"]} />
+          <color attach="background" args={["#f4efe8"]} />
           <Suspense fallback={<Loader />}>
             {modelUrl && (
               <Stage
@@ -298,6 +300,15 @@ export function PreviewSection({ partColors, headrestDecalSettings }: PreviewSec
           />
         </Canvas>
       </Box>
+      <Box
+        sx={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background:
+            "linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 26%, rgba(84,62,31,0.06) 100%)",
+        }}
+      />
     </Box>
   )
 }

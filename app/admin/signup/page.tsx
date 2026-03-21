@@ -7,11 +7,9 @@ import {
   Card,
   CardContent,
   CircularProgress,
-  Link as MuiLink,
   TextField,
   Typography,
 } from "@mui/material"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
@@ -20,11 +18,13 @@ export default function AdminSignup() {
   const [formData, setFormData] = useState({ name: "", email: "", password: "" })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [successMessage, setSuccessMessage] = useState("")
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     setError("")
+    setSuccessMessage("")
 
     try {
       const res = await fetch("/api/auth/signup", {
@@ -39,6 +39,7 @@ export default function AdminSignup() {
         throw new Error(data.error || "Something went wrong")
       }
 
+      setSuccessMessage("Bootstrap account created. You can sign in now.")
       router.push("/admin/login")
     } catch (error_) {
       setError((error_ as Error).message)
@@ -78,13 +79,22 @@ export default function AdminSignup() {
           </Alert>
         )}
 
+        {successMessage && (
+          <Alert severity="success" sx={{ width: "100%" }}>
+            {successMessage}
+          </Alert>
+        )}
+
         <Box
           component="form"
           onSubmit={handleSubmit}
           sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 2.5 }}
         >
           <TextField
+            id="admin-signup-name"
+            name="name"
             label="Full Name"
+            autoComplete="name"
             required
             fullWidth
             value={formData.name}
@@ -92,8 +102,11 @@ export default function AdminSignup() {
           />
 
           <TextField
+            id="admin-signup-email"
+            name="email"
             label="Email"
             type="email"
+            autoComplete="email"
             required
             fullWidth
             value={formData.email}
@@ -101,8 +114,11 @@ export default function AdminSignup() {
           />
 
           <TextField
+            id="admin-signup-password"
+            name="password"
             label="Password"
             type="password"
+            autoComplete="new-password"
             required
             fullWidth
             value={formData.password}
@@ -121,10 +137,8 @@ export default function AdminSignup() {
           </Button>
 
           <Typography variant="body2" align="center" color="text.secondary">
-            Already have an account?{" "}
-            <MuiLink component={Link} href="/admin/login" underline="hover" fontWeight="medium">
-              Login
-            </MuiLink>
+            Public signup is only available during initial setup. After that, an owner must create
+            new admin users.
           </Typography>
         </Box>
       </CardContent>

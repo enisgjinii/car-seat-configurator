@@ -19,7 +19,7 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,md,css}": [
-      "cspell --no-must-find-files"
+      "cspell --config ./cspell.json --no-must-find-files"
     ],
     "*.{js,jsx,ts,tsx}": [
       "prettier --write",

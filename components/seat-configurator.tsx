@@ -33,6 +33,7 @@ export default function SeatConfigurator() {
     selectedBrand,
     selectedModel,
     selectedYear,
+    selectedConfig,
     activeStep,
     activePart,
     seatSelection,
@@ -137,6 +138,7 @@ export default function SeatConfigurator() {
             selectedBrand={selectedBrand}
             selectedModel={selectedModel}
             selectedYear={selectedYear}
+            selectedConfig={selectedConfig}
             onBrandSelect={handleBrandSelect}
             onModelSelect={handleModelSelect}
             onYearSelect={handleYearSelect}

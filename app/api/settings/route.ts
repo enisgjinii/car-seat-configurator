@@ -1,24 +1,27 @@
 import { sql } from "@vercel/postgres"
-import { NextResponse } from "next/server"
-import { getServerSession } from "next-auth"
+import { NextRequest, NextResponse } from "next/server"
 
-import { authOptions } from "@/lib/auth"
+import { hasNextAuthSecret, hasNextAuthUrl } from "@/lib/auth-secret"
+import { ensureDatabaseSchema } from "@/lib/db-schema"
+import { requireRouteAuth } from "@/lib/route-auth"
 
-export async function GET() {
-  const session = await getServerSession(authOptions)
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+export async function GET(request: NextRequest) {
+  const unauthorizedResponse = await requireRouteAuth(request, "admin")
+  if (unauthorizedResponse) {
+    return unauthorizedResponse
   }
 
   try {
+    await ensureDatabaseSchema()
+
     const { rows } = await sql`SELECT * FROM settings`
 
     // Check environment variables status
     const envStatus = {
       POSTGRES_URL: !!process.env.POSTGRES_URL,
       GEMINI_API_KEY: !!process.env.GEMINI_API_KEY,
-      NEXTAUTH_SECRET: !!process.env.NEXTAUTH_SECRET,
-      NEXTAUTH_URL: !!process.env.NEXTAUTH_URL,
+      NEXTAUTH_SECRET: hasNextAuthSecret(),
+      NEXTAUTH_URL: hasNextAuthUrl(),
     }
 
     return NextResponse.json({
@@ -30,13 +33,15 @@ export async function GET() {
   }
 }
 
-export async function POST(req: Request) {
-  const session = await getServerSession(authOptions)
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+export async function POST(req: NextRequest) {
+  const unauthorizedResponse = await requireRouteAuth(req, "admin")
+  if (unauthorizedResponse) {
+    return unauthorizedResponse
   }
 
   try {
+    await ensureDatabaseSchema()
+
     const { key, value } = await req.json()
 
     if (!key) {

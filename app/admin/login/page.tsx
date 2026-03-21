@@ -8,21 +8,26 @@ import {
   Card,
   CardContent,
   CircularProgress,
-  Link as MuiLink,
   TextField,
   Typography,
 } from "@mui/material"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { signIn } from "next-auth/react"
-import { useState } from "react"
+import { signIn, useSession } from "next-auth/react"
+import { useEffect, useState } from "react"
 
 export default function AdminLogin() {
   const router = useRouter()
+  const { status } = useSession()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace("/admin/dashboard")
+    }
+  }, [router, status])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -34,13 +39,13 @@ export default function AdminLogin() {
         redirect: false,
         email,
         password,
+        callbackUrl: "/admin/dashboard",
       })
 
       if (result?.error) {
         setError("Invalid credentials")
       } else {
-        router.push("/admin/dashboard")
-        router.refresh()
+        globalThis.location.assign(result?.url || "/admin/dashboard")
       }
     } catch {
       setError("An error occurred. Please try again.")
@@ -86,8 +91,11 @@ export default function AdminLogin() {
           sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 2.5 }}
         >
           <TextField
+            id="admin-login-email"
+            name="email"
             label="Email"
             type="email"
+            autoComplete="email"
             fullWidth
             required
             autoFocus
@@ -96,8 +104,11 @@ export default function AdminLogin() {
           />
 
           <TextField
+            id="admin-login-password"
+            name="password"
             label="Password"
             type="password"
+            autoComplete="current-password"
             fullWidth
             required
             value={password}
@@ -116,10 +127,8 @@ export default function AdminLogin() {
           </Button>
 
           <Typography variant="body2" align="center" color="text.secondary">
-            Don&apos;t have an account?{" "}
-            <MuiLink component={Link} href="/admin/signup" underline="hover" fontWeight="medium">
-              Create Account
-            </MuiLink>
+            Access is role-based. If you need an account, ask an owner or admin to create one for
+            you.
           </Typography>
         </Box>
       </CardContent>

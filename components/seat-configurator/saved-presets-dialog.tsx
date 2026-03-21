@@ -19,6 +19,7 @@ import {
 import { format } from "date-fns"
 
 import type { SavedCheckoutDesign } from "@/lib/checkout-data"
+import { SEAT_SELECTION_LABELS } from "@/lib/seat-selection"
 
 interface SavedPresetsDialogProps {
   open: boolean
@@ -34,13 +35,6 @@ const PART_LABELS: Record<keyof SavedCheckoutDesign["data"]["partColors"], strin
   side: "Side",
   thread: "Thread",
   head: "Headrest",
-}
-
-const SEAT_SELECTION_LABELS: Record<SavedCheckoutDesign["data"]["seatSelection"], string> = {
-  driver_only: "Driver only",
-  driver_passenger: "Driver + passenger",
-  full_5: "Full set (5 seats)",
-  full_7: "Full set (7 seats)",
 }
 
 function getSwatchBackground(value: string) {

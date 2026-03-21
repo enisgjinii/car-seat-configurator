@@ -1,13 +1,6 @@
 "use client"
 
 import { createTheme } from "@mui/material/styles"
-import { Roboto } from "next/font/google"
-
-const roboto = Roboto({
-  weight: ["300", "400", "500", "700"],
-  subsets: ["latin"],
-  display: "swap",
-})
 
 export const getTheme = (mode: "light" | "dark") =>
   createTheme({
@@ -42,7 +35,7 @@ export const getTheme = (mode: "light" | "dark") =>
           }),
     },
     typography: {
-      fontFamily: roboto.style.fontFamily,
+      fontFamily: '"Segoe UI", "Helvetica Neue", Helvetica, Arial, "Noto Sans", sans-serif',
     },
     components: {
       MuiButton: {

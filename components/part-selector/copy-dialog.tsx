@@ -18,15 +18,14 @@ interface CopyDialogProps {
   designTab?: string
 }
 
-export function CopyDialog({ open, onClose, designTab = "current" }: CopyDialogProps) {
-  // Format seat label
-  const getSeatLabel = (seat: string) => {
-    if (seat === "driver") return "driver"
-    if (seat === "passenger") return "passenger"
-    if (seat === "rear") return "rear"
-    return seat
-  }
+function getSeatLabel(seat: string) {
+  if (seat === "driver") return "driver"
+  if (seat === "passenger") return "passenger"
+  if (seat === "rear") return "rear"
+  return seat
+}
 
+export function CopyDialog({ open, onClose, designTab = "current" }: CopyDialogProps) {
   const seatLabel = getSeatLabel(designTab)
   const pluralSuffix = designTab === "rear" ? "seats" : "seat"
 

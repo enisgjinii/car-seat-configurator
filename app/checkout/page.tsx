@@ -1,8 +1,12 @@
 "use client"
 
+import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder"
+import CallMadeIcon from "@mui/icons-material/CallMade"
+import IosShareIcon from "@mui/icons-material/IosShare"
+import RestartAltIcon from "@mui/icons-material/RestartAlt"
 import { Alert, Box, Button, CircularProgress, Snackbar, Typography } from "@mui/material"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Suspense, useCallback, useEffect, useState } from "react"
+import { type ReactNode, Suspense, useCallback, useEffect, useState } from "react"
 
 import {
   CHECKOUT_SHARE_QUERY_PARAM,
@@ -23,13 +27,43 @@ import type { ItemDetails } from "./_components/types"
 import { VehicleInfoTable } from "./_components/VehicleInfoTable"
 
 const BG = "#f9f8f6"
+const SHELL_BG =
+  "radial-gradient(circle at top, rgba(250,245,235,0.96) 0%, rgba(246,243,237,1) 34%, rgba(241,238,232,1) 100%)"
+
+function SectionFrame({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Box
+      sx={{
+        p: { xs: 1.2, md: 1.35 },
+        borderRadius: 4,
+        border: "1px solid rgba(33, 28, 20, 0.08)",
+        bgcolor: "rgba(255,255,255,0.82)",
+        boxShadow: "0 14px 32px rgba(44, 34, 18, 0.06)",
+      }}
+    >
+      <Typography
+        sx={{
+          fontSize: "0.68rem",
+          letterSpacing: "0.18em",
+          color: "#8e7b5e",
+          fontWeight: 800,
+          textTransform: "uppercase",
+          mb: 1,
+        }}
+      >
+        {title}
+      </Typography>
+      {children}
+    </Box>
+  )
+}
 
 function CheckoutPageFallback() {
   return (
     <Box
       sx={{
         minHeight: "100vh",
-        bgcolor: BG,
+        background: SHELL_BG,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -184,7 +218,7 @@ function CheckoutPageContent() {
       <Box
         sx={{
           minHeight: "100vh",
-          bgcolor: BG,
+          background: SHELL_BG,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -209,49 +243,23 @@ function CheckoutPageContent() {
           px: 3,
         }}
       >
-        <Box
-          sx={{
-            width: 56,
-            height: 56,
-            borderRadius: "50%",
-            border: "2px solid #e0e0e0",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Typography sx={{ fontSize: 24 }}>⚠</Typography>
-        </Box>
-        <Typography
-          variant="h5"
-          fontWeight={700}
-          sx={{ color: "#1a1a1a", textAlign: "center", letterSpacing: "0.02em" }}
-        >
+        <Typography variant="h5" fontWeight={700} sx={{ color: "#1a1a1a", textAlign: "center" }}>
           {error || "Something went wrong."}
-        </Typography>
-        <Typography
-          variant="body2"
-          sx={{ color: "#888", textAlign: "center", maxWidth: 360, lineHeight: 1.7 }}
-        >
-          Return to the configurator and create your seat setup again.
         </Typography>
         <Button
           onClick={handleStartNewDesign}
           sx={{
-            mt: 1,
             px: 4,
             py: 1.25,
             bgcolor: "#1a1a1a",
             color: "#fff",
             fontWeight: 700,
-            borderRadius: "2px",
+            borderRadius: 2.5,
             textTransform: "none",
-            letterSpacing: "0.08em",
-            fontSize: "0.85rem",
             "&:hover": { bgcolor: "#333" },
           }}
         >
-          RETURN TO CONFIGURATOR
+          Return to Configurator
         </Button>
       </Box>
     )
@@ -267,310 +275,227 @@ function CheckoutPageContent() {
     headrestDecalSettings,
   } = data
 
+  const validShots = (seatPreviewImages ?? []).filter((img) => img && img.length > 10)
+
   return (
-    <Box sx={{ minHeight: "100vh", bgcolor: BG, display: "flex", flexDirection: "column" }}>
-      {/* ── Header ── */}
+    <Box
+      sx={{
+        minHeight: "100vh",
+        background: SHELL_BG,
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
       <CheckoutHeader onBack={handleBackToConfigurator} />
 
-      {/* ── Kanban Layout (4 Columns) ── */}
       <Box
         sx={{
-          flex: 1,
+          px: { xs: 1, sm: 1.25, md: 1.5 },
+          py: { xs: 1, md: 1.2 },
           display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr",
-            md: "repeat(2, 1fr)",
-            xl: "repeat(4, 1fr)",
-          },
-          gap: { xs: 1.25, md: 1.75, xl: 2 },
-          p: { xs: 1.25, sm: 1.5, md: 2 },
-          overflow: "auto",
+          gridTemplateColumns: { xs: "1fr", lg: "320px minmax(0, 1fr)" },
+          gap: 1,
+          alignItems: "start",
         }}
       >
-        {/* Column 1: Vehicle Information */}
-        <Box
-          sx={{
-            bgcolor: "white",
-            borderRadius: 2,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-            p: { xs: 1.5, sm: 2, md: 2.25 },
-            display: "flex",
-            flexDirection: "column",
-            gap: 1.2,
-          }}
-        >
-          <Typography
-            sx={{
-              fontSize: "0.75rem",
-              letterSpacing: "0.15em",
-              color: "#1a1a1a",
-              fontWeight: 700,
-              textTransform: "uppercase",
-              mb: 0.6,
-            }}
-          >
-            Your Vehicle Information
-          </Typography>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1, order: { xs: 2, lg: 1 } }}>
+          <SectionFrame title="Build">
+            <VehicleInfoTable vehicleInfo={vehicleInfo} seatSelection={seatSelection} />
+          </SectionFrame>
 
-          <VehicleInfoTable vehicleInfo={vehicleInfo} seatSelection={seatSelection} />
-        </Box>
-
-        {/* Column 2: Material Choices */}
-        <Box
-          sx={{
-            bgcolor: "white",
-            borderRadius: 2,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-            p: { xs: 1.5, sm: 2, md: 2.25 },
-            display: "flex",
-            flexDirection: "column",
-            gap: 1.2,
-          }}
-        >
-          <Typography
-            sx={{
-              fontSize: "0.75rem",
-              letterSpacing: "0.15em",
-              color: "#1a1a1a",
-              fontWeight: 700,
-              textTransform: "uppercase",
-              mb: 0.6,
-            }}
-          >
-            Your Material Choices
-          </Typography>
-
-          <MaterialSelections
-            partColors={partColors}
-            appliedMaterials={appliedMaterials}
-            seatPreviewImages={seatPreviewImages}
-          />
-        </Box>
-
-        {/* Column 3: 3D Preview & Screenshots */}
-        <Box
-          sx={{
-            bgcolor: "white",
-            borderRadius: 2,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-            p: { xs: 1.5, sm: 2, md: 2.25 },
-            display: "flex",
-            flexDirection: "column",
-            gap: 1.2,
-          }}
-        >
-          <Typography
-            sx={{
-              fontSize: "0.75rem",
-              letterSpacing: "0.15em",
-              color: "#1a1a1a",
-              fontWeight: 700,
-              textTransform: "uppercase",
-              mb: 0.6,
-            }}
-          >
-            3D Preview & Shots
-          </Typography>
-
-          <PreviewSection partColors={partColors} headrestDecalSettings={headrestDecalSettings} />
-
-          {/* Screenshots Grid */}
-          {(() => {
-            const validShots = (seatPreviewImages ?? []).filter((img) => img && img.length > 10)
-            return validShots.length > 0 ? (
-              <Box sx={{ mt: 2 }}>
-                <Typography
-                  sx={{
-                    fontSize: "0.65rem",
-                    letterSpacing: "0.12em",
-                    color: "#aaa",
-                    textTransform: "uppercase",
-                    mb: 1,
-                    fontWeight: 600,
-                  }}
-                >
-                  Canvas Shots
-                </Typography>
-                <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(2, 1fr)",
-                    gap: 0.75,
-                  }}
-                >
-                  {validShots.slice(0, 4).map((img, i) => (
-                    <Box
-                      key={i}
-                      component="img"
-                      src={img}
-                      alt={`Shot ${i + 1}`}
-                      sx={{
-                        width: "100%",
-                        aspectRatio: "16/9",
-                        objectFit: "cover",
-                        borderRadius: 1,
-                        border: "1px solid #e8e7e3",
-                      }}
-                    />
-                  ))}
-                </Box>
-              </Box>
-            ) : null
-          })()}
-        </Box>
-
-        {/* Column 4: Actions */}
-        <Box
-          sx={{
-            bgcolor: "white",
-            borderRadius: 2,
-            boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-            p: { xs: 1.5, sm: 2, md: 2.25 },
-            display: "flex",
-            flexDirection: "column",
-            gap: 1.75,
-          }}
-        >
-          {/* Logo */}
-          <Box sx={{ display: "flex", justifyContent: "center", mb: 1 }}>
-            <Box
-              component="img"
-              src="/logo.jpg"
-              alt="MySeat"
-              sx={{ height: { xs: 38, md: 46 }, objectFit: "contain" }}
+          <SectionFrame title="Materials">
+            <MaterialSelections
+              partColors={partColors}
+              appliedMaterials={appliedMaterials}
+              seatPreviewImages={seatPreviewImages}
             />
-          </Box>
+          </SectionFrame>
+        </Box>
 
-          {/* Action Buttons */}
-          <Button
-            fullWidth
-            onClick={handleStartNewDesign}
-            sx={{
-              bgcolor: "white",
-              color: "#1a1a1a",
-              border: "1px solid #e8e7e3",
-              fontWeight: 600,
-              fontSize: { xs: "0.76rem", md: "0.8rem" },
-              letterSpacing: "0.08em",
-              textTransform: "none",
-              borderRadius: 2,
-              py: { xs: 1.2, md: 1.5 },
-              "&:hover": { bgcolor: "#f5f5f5", borderColor: "#ccc" },
-            }}
-          >
-            Start a New Design
-          </Button>
-
-          <Button
-            fullWidth
-            onClick={handleSaveDesign}
-            sx={{
-              bgcolor: "white",
-              color: "#1a1a1a",
-              border: "1px solid #e8e7e3",
-              fontWeight: 600,
-              fontSize: { xs: "0.76rem", md: "0.8rem" },
-              letterSpacing: "0.08em",
-              textTransform: "none",
-              borderRadius: 2,
-              py: { xs: 1.2, md: 1.5 },
-              "&:hover": { bgcolor: "#f5f5f5", borderColor: "#ccc" },
-            }}
-          >
-            Save Design
-          </Button>
-
-          <Button
-            fullWidth
-            onClick={handleSaveAndShare}
-            sx={{
-              bgcolor: "white",
-              color: "#1a1a1a",
-              border: "1px solid #e8e7e3",
-              fontWeight: 600,
-              fontSize: { xs: "0.76rem", md: "0.8rem" },
-              letterSpacing: "0.08em",
-              textTransform: "none",
-              borderRadius: 2,
-              py: { xs: 1.2, md: 1.5 },
-              "&:hover": { bgcolor: "#f5f5f5", borderColor: "#ccc" },
-            }}
-          >
-            Share Design
-          </Button>
-
-          {/* Price & Buy Now */}
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1, order: { xs: 1, lg: 2 } }}>
           <Box
             sx={{
-              mt: 2,
-              pt: 2.5,
-              borderTop: "1px solid #e8e7e3",
+              p: { xs: 1.2, md: 1.35 },
+              borderRadius: 4,
+              border: "1px solid rgba(33, 28, 20, 0.08)",
+              bgcolor: "rgba(255,255,255,0.82)",
+              boxShadow: "0 14px 32px rgba(44, 34, 18, 0.06)",
             }}
           >
-            <Typography
+            <Box
               sx={{
-                fontSize: "0.65rem",
-                letterSpacing: "0.12em",
-                color: "#aaa",
-                textTransform: "uppercase",
-                mb: 0.75,
+                display: "flex",
+                alignItems: { xs: "flex-start", md: "center" },
+                justifyContent: "space-between",
+                gap: 1,
+                flexWrap: "wrap",
+                mb: 1,
               }}
             >
-              Total Price
-            </Typography>
-            <Typography
+              <Box>
+                <Typography
+                  sx={{
+                    fontSize: "0.68rem",
+                    letterSpacing: "0.18em",
+                    color: "#8e7b5e",
+                    fontWeight: 800,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Preview
+                </Typography>
+                <Typography
+                  sx={{
+                    mt: 0.25,
+                    fontSize: { xs: "1rem", md: "1.1rem" },
+                    fontWeight: 800,
+                    color: "#191511",
+                  }}
+                >
+                  {vehicleInfo.brand} {vehicleInfo.model}
+                </Typography>
+              </Box>
+
+              <Box
+                sx={{
+                  px: 1.1,
+                  py: 0.8,
+                  borderRadius: 3,
+                  bgcolor: "#171411",
+                  color: "#fff9f1",
+                  minWidth: { xs: "100%", sm: 180 },
+                }}
+              >
+                <Typography
+                  sx={{
+                    fontSize: "0.62rem",
+                    letterSpacing: "0.16em",
+                    opacity: 0.66,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Total
+                </Typography>
+                <Typography
+                  sx={{
+                    mt: 0.2,
+                    fontSize: { xs: "1.35rem", md: "1.5rem" },
+                    fontWeight: 900,
+                    letterSpacing: "-0.03em",
+                  }}
+                >
+                  ${totalPrice.toLocaleString()}
+                </Typography>
+              </Box>
+            </Box>
+
+            <PreviewSection partColors={partColors} headrestDecalSettings={headrestDecalSettings} />
+
+            {validShots.length > 0 ? (
+              <Box
+                sx={{
+                  mt: 0.9,
+                  display: "grid",
+                  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                  gap: 0.7,
+                }}
+              >
+                {validShots.slice(0, 4).map((img, i) => (
+                  <Box
+                    key={i}
+                    component="img"
+                    src={img}
+                    alt={`Shot ${i + 1}`}
+                    sx={{
+                      width: "100%",
+                      height: { xs: 68, sm: 84, lg: 92 },
+                      objectFit: "cover",
+                      borderRadius: 2.5,
+                      border: "1px solid rgba(33, 28, 20, 0.08)",
+                      bgcolor: "#fcfaf7",
+                    }}
+                  />
+                ))}
+              </Box>
+            ) : null}
+          </Box>
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "repeat(4, minmax(0, 1fr))" },
+              gap: 0.8,
+            }}
+          >
+            <Button
+              onClick={handleStartNewDesign}
+              startIcon={<RestartAltIcon />}
               sx={{
-                fontSize: { xs: "1.7rem", md: "2rem" },
+                justifyContent: "flex-start",
+                bgcolor: "rgba(255,255,255,0.82)",
+                color: "#211d18",
+                border: "1px solid rgba(33,28,20,0.08)",
                 fontWeight: 700,
-                color: "#1a1a1a",
-                lineHeight: 1,
-                letterSpacing: "-0.02em",
-                mb: 2,
+                textTransform: "none",
+                borderRadius: 3,
+                py: 1,
+                "&:hover": { bgcolor: "#f3ede3" },
               }}
             >
-              ${totalPrice.toLocaleString()}
-            </Typography>
+              New
+            </Button>
 
             <Button
-              fullWidth
-              onClick={handleBuyNow}
+              onClick={handleSaveDesign}
+              startIcon={<BookmarkBorderIcon />}
               sx={{
-                bgcolor: "#1a1a1a",
-                color: "#fff",
+                justifyContent: "flex-start",
+                bgcolor: "rgba(255,255,255,0.82)",
+                color: "#211d18",
+                border: "1px solid rgba(33,28,20,0.08)",
                 fontWeight: 700,
-                fontSize: { xs: "0.8rem", md: "0.85rem" },
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                borderRadius: 2,
-                py: { xs: 1.35, md: 1.75 },
-                "&:hover": { bgcolor: "#333" },
+                textTransform: "none",
+                borderRadius: 3,
+                py: 1,
+                "&:hover": { bgcolor: "#f3ede3" },
+              }}
+            >
+              Save
+            </Button>
+
+            <Button
+              onClick={handleSaveAndShare}
+              startIcon={<IosShareIcon />}
+              sx={{
+                justifyContent: "flex-start",
+                bgcolor: "rgba(255,255,255,0.82)",
+                color: "#211d18",
+                border: "1px solid rgba(33,28,20,0.08)",
+                fontWeight: 700,
+                textTransform: "none",
+                borderRadius: 3,
+                py: 1,
+                "&:hover": { bgcolor: "#f3ede3" },
+              }}
+            >
+              Share
+            </Button>
+
+            <Button
+              onClick={handleBuyNow}
+              endIcon={<CallMadeIcon />}
+              sx={{
+                bgcolor: "#171411",
+                color: "#fff9f1",
+                fontWeight: 800,
+                textTransform: "none",
+                borderRadius: 3,
+                py: 1,
+                "&:hover": { bgcolor: "#2d271f" },
               }}
             >
               Buy Now
             </Button>
-          </Box>
-
-          {/* Disclaimer */}
-          <Box
-            sx={{
-              mt: 1,
-              p: 2,
-              bgcolor: "#f9f8f6",
-              borderRadius: 1,
-              border: "1px solid #e8e7e3",
-            }}
-          >
-            <Typography
-              sx={{
-                fontSize: "0.7rem",
-                color: "#888",
-                lineHeight: 1.6,
-                fontStyle: "italic",
-              }}
-            >
-              <strong>Note:</strong> Final product colours and design details may vary slightly
-              depending on vehicle make and seat style.
-            </Typography>
           </Box>
         </Box>
       </Box>

@@ -9,11 +9,16 @@ import {
   consumeConfiguratorResumeFromCheckout,
   readCheckoutDataFromSessionStorage,
 } from "../lib/checkout-data"
+import {
+  getSeatCountForSelection,
+  isSeatSelection,
+  type SeatSelection,
+} from "../lib/seat-selection"
 
 export type SeatPart = "center" | "side" | "thread" | "head"
 export type Step = "brand" | "model" | "year" | "config"
-export type SeatSelection = "driver_only" | "driver_passenger" | "full_5" | "full_7"
 export type IndividualSeat = "all" | "driver" | "passenger" | "rear"
+export type { SeatSelection } from "../lib/seat-selection"
 
 export interface PartColors {
   center: string
@@ -45,7 +50,7 @@ export function useSeatConfigurator() {
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null)
   const [selectedModel, setSelectedModel] = useState<string | null>(null)
   const [selectedYear, setSelectedYear] = useState<string | null>(null)
-  const [selectedConfig, setSelectedConfig] = useState<string | null>(null)
+  const [selectedConfig, setSelectedConfig] = useState<SeatSelection | null>(null)
   const [activeStep, setActiveStep] = useState<Step>("brand")
 
   // Customization State
@@ -143,8 +148,10 @@ export function useSeatConfigurator() {
   }
 
   const handleConfigSelect = (config: string, price: number) => {
+    if (!isSeatSelection(config)) return
+
     setSelectedConfig(config)
-    setSeatSelection(config as SeatSelection)
+    setSeatSelection(config)
     setBasePrice(price)
     setShowBrandSidebar(false)
     setShowPartSelector(true) // Auto-open right sidebar
@@ -172,13 +179,7 @@ export function useSeatConfigurator() {
   }
 
   // Seat count multiplier for material pricing
-  const seatCountMap: Record<SeatSelection, number> = {
-    driver_only: 1,
-    driver_passenger: 2,
-    full_5: 5,
-    full_7: 7,
-  }
-  const seatCount = seatCountMap[seatSelection] ?? 1
+  const seatCount = getSeatCountForSelection(seatSelection)
 
   // Effect-like computed values
   const totalPrice = basePrice + materialPrice * seatCount

@@ -29,55 +29,58 @@ export function CheckoutHeader({ onBack }: CheckoutHeaderProps) {
   return (
     <Box
       sx={{
-        height: 64,
-        px: { xs: 2, md: 4 },
+        position: "sticky",
+        top: 0,
+        zIndex: 20,
+        px: { xs: 1.5, sm: 2.5, md: 4 },
+        py: 1.25,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        borderBottom: "1px solid #e8e7e3",
-        bgcolor: "#ffffff",
+        borderBottom: "1px solid rgba(33, 28, 20, 0.08)",
+        bgcolor: "rgba(248, 245, 239, 0.88)",
+        backdropFilter: "blur(14px)",
         flexShrink: 0,
       }}
     >
-      {/* Back */}
       <Button
         startIcon={<ArrowBackIosNewIcon sx={{ fontSize: "14px !important" }} />}
         onClick={handleBack}
         sx={{
-          color: "#aaa",
+          color: "#776f63",
           textTransform: "none",
-          fontSize: "0.8rem",
-          letterSpacing: "0.06em",
-          p: 0,
-          "&:hover": { color: "#1a1a1a", bgcolor: "transparent" },
+          fontSize: "0.78rem",
+          letterSpacing: "0.08em",
+          px: 1.2,
+          py: 0.85,
+          borderRadius: 999,
+          minWidth: 0,
+          "&:hover": { color: "#171411", bgcolor: "rgba(23,20,17,0.05)" },
         }}
       >
         BACK
       </Button>
 
-      {/* Title */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-        <Typography
-          sx={{
-            color: "#1a1a1a",
-            fontWeight: 600,
-            fontSize: "0.82rem",
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-          }}
-        >
-          Configuration Summary
-        </Typography>
-      </Box>
-
-      {/* Brand mark */}
       <Typography
         sx={{
-          color: "#bbb",
-          fontSize: "0.72rem",
-          letterSpacing: "0.12em",
+          color: "#171411",
+          fontWeight: 800,
+          fontSize: { xs: "0.76rem", sm: "0.82rem" },
+          letterSpacing: "0.16em",
           textTransform: "uppercase",
-          fontWeight: 700,
+          textAlign: "center",
+        }}
+      >
+        Configuration Summary
+      </Typography>
+
+      <Typography
+        sx={{
+          color: "#8c8273",
+          fontSize: "0.68rem",
+          letterSpacing: "0.2em",
+          textTransform: "uppercase",
+          fontWeight: 800,
           display: { xs: "none", sm: "block" },
         }}
       >

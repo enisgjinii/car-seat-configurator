@@ -1,10 +1,15 @@
+import {
+  isSeatSelection,
+  SEAT_SELECTION_COUNTS,
+  type SeatSelection as CheckoutSeatSelection,
+} from "@/lib/seat-selection"
+
 export const CHECKOUT_STORAGE_KEY = "checkoutData"
 export const SAVED_DESIGNS_STORAGE_KEY = "savedCheckoutDesigns"
 export const CHECKOUT_SHARE_QUERY_PARAM = "config"
 export const CONFIGURATOR_RESUME_FLAG_KEY = "resumeConfiguratorFromCheckout"
 
 export type CheckoutPart = "center" | "side" | "thread" | "head"
-export type CheckoutSeatSelection = "driver_only" | "driver_passenger" | "full_5" | "full_7"
 
 export interface CheckoutVehicleInfo {
   brand: string
@@ -40,12 +45,9 @@ export interface SavedCheckoutDesign {
 }
 
 const CHECKOUT_PARTS: CheckoutPart[] = ["center", "side", "thread", "head"]
-const VALID_SEAT_SELECTIONS: Set<CheckoutSeatSelection> = new Set([
-  "driver_only",
-  "driver_passenger",
-  "full_5",
-  "full_7",
-])
+const VALID_SEAT_SELECTIONS = new Set<CheckoutSeatSelection>(
+  Object.keys(SEAT_SELECTION_COUNTS) as CheckoutSeatSelection[]
+)
 
 const DEFAULT_PART_COLORS: CheckoutPartColors = {
   center: "#f5f5f5",
@@ -94,8 +96,8 @@ function sanitizeVehicleInfo(value: unknown): CheckoutVehicleInfo {
 }
 
 function sanitizeSeatSelection(value: unknown): CheckoutSeatSelection {
-  if (typeof value === "string" && VALID_SEAT_SELECTIONS.has(value as CheckoutSeatSelection)) {
-    return value as CheckoutSeatSelection
+  if (isSeatSelection(value) && VALID_SEAT_SELECTIONS.has(value)) {
+    return value
   }
   return "full_5"
 }
