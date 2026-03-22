@@ -7,7 +7,7 @@ import {
   readRequiredString,
   slugifyIdentifier,
 } from "@/lib/admin-utils"
-import { ensureDatabaseSchema } from "@/lib/db-schema"
+import { ensureDatabaseSchema, ensureSoftDeleteColumns } from "@/lib/db-schema"
 import { requireRouteAuth } from "@/lib/route-auth"
 import { normalizeSeatCapacity } from "@/lib/seat-selection"
 
@@ -22,6 +22,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
   try {
     await ensureDatabaseSchema()
+    await ensureSoftDeleteColumns()
 
     const payload = await req.json()
     const brandId = readRequiredString(payload.brand_id, "Brand")
@@ -33,7 +34,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const { rows } = await sql`
       UPDATE models 
       SET brand_id=${brandId}, name=${name}, slug=${slug}, seat_capacity=${normalizedSeatCapacity}
-      WHERE id=${id}
+      WHERE id=${id} AND deleted_at IS NULL
       RETURNING *;
     `
 
@@ -59,14 +60,19 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
   try {
     await ensureDatabaseSchema()
+    await ensureSoftDeleteColumns()
 
-    const { rowCount } = await sql`DELETE FROM models WHERE id=${id}`
+    const { rowCount } = await sql`
+      UPDATE models
+      SET deleted_at = CURRENT_TIMESTAMP
+      WHERE id = ${id} AND deleted_at IS NULL
+    `
 
     if (rowCount === 0) {
       return NextResponse.json({ error: "Model not found" }, { status: 404 })
     }
 
-    return NextResponse.json({ message: "Deleted successfully" })
+    return NextResponse.json({ message: "Moved to trash successfully" })
   } catch (error) {
     const formattedError = formatDatabaseError(error, "Failed to delete model")
     return NextResponse.json({ error: formattedError.message }, { status: formattedError.status })

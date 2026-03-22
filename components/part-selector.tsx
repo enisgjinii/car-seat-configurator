@@ -353,8 +353,8 @@ export function PartSelector({
       {/* FOOTER: Custom Back/Next Icons */}
       <Box
         sx={{
-          p: 2,
-          pb: { xs: 4, sm: 2 }, // Extra padding on mobile
+          p: { xs: 1.5, sm: 2 },
+          pb: { xs: "max(16px, env(safe-area-inset-bottom))", sm: 2 },
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -370,7 +370,7 @@ export function PartSelector({
             "&:hover": { bgcolor: "grey.200" },
           }}
         >
-          <ReplyIcon sx={{ fontSize: 40 }} />
+          <ReplyIcon sx={{ fontSize: { xs: 34, sm: 40 } }} />
         </IconButton>
 
         <IconButton
@@ -380,7 +380,7 @@ export function PartSelector({
             "&:hover": { bgcolor: "grey.200" },
           }}
         >
-          <DoneIcon sx={{ fontSize: 40 }} />
+          <DoneIcon sx={{ fontSize: { xs: 34, sm: 40 } }} />
         </IconButton>
       </Box>
 

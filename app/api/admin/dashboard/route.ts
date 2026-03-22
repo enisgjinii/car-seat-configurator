@@ -2,7 +2,11 @@ import { sql } from "@vercel/postgres"
 import { NextRequest, NextResponse } from "next/server"
 
 import { hasNextAuthSecret, hasNextAuthUrl } from "@/lib/auth-secret"
-import { ensureDatabaseSchema } from "@/lib/db-schema"
+import {
+  ensureDatabaseSchema,
+  ensureSoftDeleteColumns,
+  withSoftDeleteColumnsRetry,
+} from "@/lib/db-schema"
 import { requireRouteAuth } from "@/lib/route-auth"
 
 export async function GET(request: NextRequest) {
@@ -13,15 +17,23 @@ export async function GET(request: NextRequest) {
 
   try {
     await ensureDatabaseSchema()
+    await ensureSoftDeleteColumns()
 
-    const { rows } = await sql`
-      WITH counts AS (
+    const { rows } = await withSoftDeleteColumnsRetry(async () => {
+      // eslint-disable-next-line unicorn/template-indent
+      return await sql`
+        WITH counts AS (
         SELECT
-          (SELECT COUNT(*)::int FROM brands) AS brands,
-          (SELECT COUNT(*)::int FROM models) AS models,
-          (SELECT COUNT(*)::int FROM years) AS years,
+          (SELECT COUNT(*)::int FROM brands WHERE deleted_at IS NULL) AS brands,
+          (
+            SELECT COUNT(*)::int
+            FROM models
+            INNER JOIN brands ON models.brand_id = brands.id
+            WHERE models.deleted_at IS NULL AND brands.deleted_at IS NULL
+          ) AS models,
+          (SELECT COUNT(*)::int FROM years WHERE deleted_at IS NULL) AS years,
           (SELECT COUNT(*)::int FROM settings) AS settings,
-          (SELECT COUNT(*)::int FROM material_catalog) AS materials
+          (SELECT COUNT(*)::int FROM material_catalog WHERE deleted_at IS NULL) AS materials
       ),
       material_categories AS (
         SELECT COALESCE(
@@ -42,6 +54,7 @@ export async function GET(request: NextRequest) {
             COUNT(*)::int AS count,
             CASE WHEN category = 'thread' THEN 2 ELSE 1 END AS sort_key
           FROM material_catalog
+          WHERE deleted_at IS NULL
           GROUP BY category
         ) AS item
       ),
@@ -64,6 +77,7 @@ export async function GET(request: NextRequest) {
             COUNT(*)::int AS count,
             CASE WHEN is_active THEN 1 ELSE 2 END AS sort_key
           FROM material_catalog
+          WHERE deleted_at IS NULL
           GROUP BY is_active
         ) AS item
       ),
@@ -77,21 +91,26 @@ export async function GET(request: NextRequest) {
       brands_by_month AS (
         SELECT date_trunc('month', created_at)::date AS month_start, COUNT(*)::int AS count
         FROM brands
+        WHERE deleted_at IS NULL
         GROUP BY 1
       ),
       models_by_month AS (
-        SELECT date_trunc('month', created_at)::date AS month_start, COUNT(*)::int AS count
+        SELECT date_trunc('month', models.created_at)::date AS month_start, COUNT(*)::int AS count
         FROM models
+        INNER JOIN brands ON models.brand_id = brands.id
+        WHERE models.deleted_at IS NULL AND brands.deleted_at IS NULL
         GROUP BY 1
       ),
       years_by_month AS (
         SELECT date_trunc('month', created_at)::date AS month_start, COUNT(*)::int AS count
         FROM years
+        WHERE deleted_at IS NULL
         GROUP BY 1
       ),
       materials_by_month AS (
         SELECT date_trunc('month', created_at)::date AS month_start, COUNT(*)::int AS count
         FROM material_catalog
+        WHERE deleted_at IS NULL
         GROUP BY 1
       ),
       monthly_growth AS (
@@ -124,6 +143,7 @@ export async function GET(request: NextRequest) {
         FROM (
           SELECT *
           FROM brands
+          WHERE deleted_at IS NULL
           ORDER BY created_at DESC
           LIMIT 5
         ) AS item
@@ -134,6 +154,7 @@ export async function GET(request: NextRequest) {
           SELECT models.*, brands.name AS brand_name
           FROM models
           LEFT JOIN brands ON models.brand_id = brands.id
+          WHERE models.deleted_at IS NULL AND brands.deleted_at IS NULL
           ORDER BY models.created_at DESC
           LIMIT 5
         ) AS item
@@ -143,6 +164,7 @@ export async function GET(request: NextRequest) {
         FROM (
           SELECT *
           FROM years
+          WHERE deleted_at IS NULL
           ORDER BY created_at DESC
           LIMIT 5
         ) AS item
@@ -152,6 +174,7 @@ export async function GET(request: NextRequest) {
         FROM (
           SELECT *
           FROM material_catalog
+          WHERE deleted_at IS NULL
           ORDER BY updated_at DESC, created_at DESC
           LIMIT 5
         ) AS item
@@ -178,7 +201,8 @@ export async function GET(request: NextRequest) {
         recent_models,
         recent_years,
         recent_materials
-    `
+      `
+    })
 
     const row = rows[0]
 

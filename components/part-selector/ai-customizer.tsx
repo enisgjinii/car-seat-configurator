@@ -38,6 +38,59 @@ interface AICustomizerProps {
 
 type UploadMode = "upload" | "gallery" | "ai"
 
+const HEADREST_ARTWORK_MAX_DIMENSION = 1600
+const DESIGN_HISTORY_LIMIT = 5
+
+function loadImage(source: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image()
+    image.crossOrigin = "anonymous"
+    image.decoding = "async"
+    image.addEventListener("load", () => resolve(image), { once: true })
+    image.addEventListener("error", () => reject(new Error("Could not read the selected image.")), {
+      once: true,
+    })
+    image.src = source
+  })
+}
+
+async function optimizeImageSource(source: string) {
+  const image = await loadImage(source)
+  const largestSide = Math.max(
+    image.naturalWidth || image.width,
+    image.naturalHeight || image.height
+  )
+  const scale = Math.min(1, HEADREST_ARTWORK_MAX_DIMENSION / Math.max(largestSide, 1))
+  const width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale))
+  const height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale))
+
+  const canvas = document.createElement("canvas")
+  canvas.width = width
+  canvas.height = height
+
+  const ctx = canvas.getContext("2d")
+  if (!ctx) {
+    throw new Error("Could not optimize the selected image.")
+  }
+
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = "high"
+  ctx.drawImage(image, 0, 0, width, height)
+
+  const webpDataUrl = canvas.toDataURL("image/webp", 0.92)
+  return webpDataUrl.startsWith("data:image/webp") ? webpDataUrl : canvas.toDataURL("image/png")
+}
+
+async function readFileAsOptimizedDataUrl(file: File) {
+  const objectUrl = URL.createObjectURL(file)
+
+  try {
+    return await optimizeImageSource(objectUrl)
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
+
 const MODE_COPY: Record<UploadMode, { title: string; description: string; icon: React.ReactNode }> =
   {
     upload: {
@@ -153,18 +206,28 @@ export function AICustomizer({
   const [uploadMode, setUploadMode] = useState<UploadMode>("gallery")
   const [prompt, setPrompt] = useState("")
   const [isGenerating, setIsGenerating] = useState(false)
+  const [isApplyingGallery, setIsApplyingGallery] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const [uploadedPhotos, setUploadedPhotos] = useState<File[]>([])
+  const [uploadedPhotoName, setUploadedPhotoName] = useState<string | null>(null)
   const [uploadedPhotoPreview, setUploadedPhotoPreview] = useState<string | null>(null)
   const [generatedResults, setGeneratedResults] = useState<string[]>([])
   const [selectedResult, setSelectedResult] = useState<string | null>(null)
   const [designHistory, setDesignHistory] = useState<string[]>([])
   const [galleryOpen, setGalleryOpen] = useState(false)
 
-  const applyImageToHeadrest = (sourceUrl: string, successMessage: string) => {
+  const applyImageToHeadrest = (
+    sourceUrl: string,
+    successMessage: string,
+    options?: { trackHistory?: boolean }
+  ) => {
     setError(null)
-    setDesignHistory((prev) => [...prev, sourceUrl])
+    if (options?.trackHistory !== false) {
+      setDesignHistory((previous) => {
+        const next = previous.at(-1) === sourceUrl ? previous : [...previous, sourceUrl]
+        return next.slice(-DESIGN_HISTORY_LIMIT)
+      })
+    }
     onApply(sourceUrl)
     showMessage(successMessage, "success")
   }
@@ -174,24 +237,6 @@ export function AICustomizer({
     onApply(null)
     showMessage(message, "info")
   }
-
-  const readFileAsDataUrl = (file: File) =>
-    new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      const handleLoad = () => {
-        if (typeof reader.result === "string") {
-          resolve(reader.result)
-          return
-        }
-
-        reject(new Error("Could not read the selected image."))
-      }
-      const handleError = () => reject(new Error("Could not read the selected image."))
-
-      reader.addEventListener("load", handleLoad, { once: true })
-      reader.addEventListener("error", handleError, { once: true })
-      reader.readAsDataURL(file)
-    })
 
   const handleGenerate = async () => {
     if (!prompt) return
@@ -210,14 +255,9 @@ export function AICustomizer({
         throw new Error(data.error || "Failed to generate image")
       }
 
-      // Mock multi-result: duplicate the image 4 times with different seeds
-      const mockResults = [
-        data.image,
-        data.image.replace("seed=", "seed=alt1_"),
-        data.image.replace("seed=", "seed=alt2_"),
-        data.image.replace("seed=", "seed=alt3_"),
-      ]
-      setGeneratedResults(mockResults)
+      const optimizedResult = await optimizeImageSource(data.image)
+      setGeneratedResults([optimizedResult])
+      setSelectedResult(optimizedResult)
 
       // Apply fixed pricing on FIRST generation only
       if (!hasGenerated && onPriceUpdate) {
@@ -319,10 +359,12 @@ export function AICustomizer({
                 if (e.target.files && e.target.files[0]) {
                   const file = e.target.files[0]
                   try {
-                    const dataUrl = await readFileAsDataUrl(file)
-                    setUploadedPhotos([file])
+                    const dataUrl = await readFileAsOptimizedDataUrl(file)
+                    setUploadedPhotoName(file.name)
                     setUploadedPhotoPreview(dataUrl)
-                    applyImageToHeadrest(dataUrl, "Logo applied to headrest patch!")
+                    applyImageToHeadrest(dataUrl, "Logo applied to headrest patch!", {
+                      trackHistory: false,
+                    })
                   } catch (error_: unknown) {
                     setError(
                       error_ instanceof Error
@@ -334,7 +376,7 @@ export function AICustomizer({
               }}
             />
           </Button>
-          {uploadedPhotos.length > 0 && uploadedPhotoPreview && (
+          {uploadedPhotoName && uploadedPhotoPreview && (
             <Box
               sx={{
                 display: "flex",
@@ -364,7 +406,7 @@ export function AICustomizer({
               </Box>
               <Box sx={{ flex: 1 }}>
                 <Typography variant="body2" fontWeight={500}>
-                  {uploadedPhotos[0].name}
+                  {uploadedPhotoName}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
                   Applied to headrest patch
@@ -373,7 +415,7 @@ export function AICustomizer({
               <IconButton
                 size="small"
                 onClick={() => {
-                  setUploadedPhotos([])
+                  setUploadedPhotoName(null)
                   setUploadedPhotoPreview(null)
                   clearAppliedArtwork("Removed headrest patch artwork")
                 }}
@@ -424,7 +466,7 @@ export function AICustomizer({
             variant="contained"
             size="medium"
             onClick={() => setGalleryOpen(true)}
-            disabled={disabled}
+            disabled={disabled || isApplyingGallery}
             sx={{
               textTransform: "none",
               borderRadius: 2,
@@ -434,7 +476,7 @@ export function AICustomizer({
               "&:hover": { bgcolor: "#222222" },
             }}
           >
-            Open Gallery
+            {isApplyingGallery ? "Applying..." : "Open Gallery"}
           </Button>
         </Box>
       )}
@@ -606,11 +648,25 @@ export function AICustomizer({
       <GalleryModal
         open={galleryOpen}
         onClose={() => setGalleryOpen(false)}
-        onSelect={(designUrl) => {
-          setGeneratedResults([designUrl])
-          setSelectedResult(designUrl)
-          applyImageToHeadrest(designUrl, "Design applied from gallery!")
-          setGalleryOpen(false)
+        onSelect={async (designUrl) => {
+          setIsApplyingGallery(true)
+          setError(null)
+
+          try {
+            const optimizedDesign = await optimizeImageSource(designUrl)
+            setGeneratedResults([optimizedDesign])
+            setSelectedResult(optimizedDesign)
+            applyImageToHeadrest(optimizedDesign, "Design applied from gallery!")
+            setGalleryOpen(false)
+          } catch (error_: unknown) {
+            setError(
+              error_ instanceof Error
+                ? error_.message
+                : "Could not prepare the selected gallery design."
+            )
+          } finally {
+            setIsApplyingGallery(false)
+          }
         }}
       />
 

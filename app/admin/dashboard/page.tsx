@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  Api as ApiIcon,
   AutoAwesome as AutoAwesomeIcon,
   CalendarMonth as CalendarMonthIcon,
   Category as CategoryIcon,
@@ -17,7 +18,6 @@ import {
   CardContent,
   CardHeader,
   Chip,
-  CircularProgress,
   Divider,
   Grid,
   Stack,
@@ -44,7 +44,13 @@ import {
 } from "recharts"
 import { toast } from "sonner"
 
-import { hasRequiredRole, normalizeAdminRole } from "@/lib/admin-rbac"
+import { AdminPageSkeleton } from "@/components/admin/admin-page-skeleton"
+import {
+  canAccessSettings,
+  canManageUsers,
+  hasRequiredRole,
+  normalizeAdminRole,
+} from "@/lib/admin-rbac"
 import { adminFetchJson, getErrorMessage, handleAdminRequestError } from "@/lib/admin-utils"
 
 interface DashboardChartPoint {
@@ -97,6 +103,12 @@ interface DashboardData {
 
 const quickActions = [
   {
+    title: "REST API",
+    description: "Browse live endpoint docs",
+    href: "/admin/rest-api",
+    icon: <ApiIcon color="info" />,
+  },
+  {
     title: "Brands",
     description: "Edit names and logos",
     href: "/admin/brands",
@@ -125,6 +137,12 @@ const quickActions = [
     description: "Review app configuration",
     href: "/admin/settings",
     icon: <SettingsIcon color="action" />,
+  },
+  {
+    title: "Users",
+    description: "Manage access and roles",
+    href: "/admin/users",
+    icon: <AutoAwesomeIcon color="info" />,
   },
 ] as const
 
@@ -190,7 +208,7 @@ function EmptyChartState({ message }: { message: string }) {
     <Box
       sx={{
         height: "100%",
-        minHeight: 220,
+        minHeight: 180,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -246,11 +264,7 @@ export default function AdminDashboard() {
   }, [fetchDashboard, status])
 
   if (status === "loading" || loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
-        <CircularProgress />
-      </Box>
-    )
+    return <AdminPageSkeleton variant="dashboard" />
   }
 
   if (status !== "authenticated") {
@@ -341,9 +355,17 @@ export default function AdminDashboard() {
     Hidden: theme.palette.grey[500],
   }
   const currentRole = normalizeAdminRole(session?.user?.role)
-  const visibleQuickActions = quickActions.filter((action) =>
-    action.href === "/admin/settings" ? hasRequiredRole(currentRole, "admin") : true
-  )
+  const visibleQuickActions = quickActions.filter((action) => {
+    if (action.href === "/admin/settings") {
+      return canAccessSettings(currentRole)
+    }
+
+    if (action.href === "/admin/users") {
+      return canManageUsers(currentRole)
+    }
+
+    return hasRequiredRole(currentRole, "viewer")
+  })
 
   return (
     <Stack spacing={2.5}>
@@ -385,7 +407,11 @@ export default function AdminDashboard() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gridTemplateColumns: {
+            xs: "1fr",
+            sm: "repeat(2, minmax(0, 1fr))",
+            xl: "repeat(5, minmax(0, 1fr))",
+          },
           gap: 1.5,
         }}
       >
@@ -400,9 +426,9 @@ export default function AdminDashboard() {
         ))}
       </Box>
 
-      <Grid container spacing={2}>
+      <Grid container spacing={2} alignItems="flex-start">
         <Grid size={{ xs: 12, lg: 7 }}>
-          <Card sx={{ height: "100%" }}>
+          <Card>
             <CardHeader
               title="Catalog Snapshot"
               subheader="Current totals across the main admin data groups."
@@ -410,7 +436,7 @@ export default function AdminDashboard() {
             />
             <Divider />
             <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
-              <Box sx={{ height: 290 }}>
+              <Box sx={{ height: { xs: 240, sm: 260, lg: 280 } }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={catalogChartData} barSize={38}>
                     <CartesianGrid vertical={false} stroke={chartGridColor} strokeDasharray="3 3" />
@@ -433,8 +459,8 @@ export default function AdminDashboard() {
         </Grid>
 
         <Grid size={{ xs: 12, lg: 5 }}>
-          <Stack spacing={2} sx={{ height: "100%" }}>
-            <Card sx={{ flex: 1 }}>
+          <Stack spacing={2}>
+            <Card>
               <CardHeader
                 title="Material Mix"
                 subheader="Seat materials compared with thread options."
@@ -447,18 +473,18 @@ export default function AdminDashboard() {
                 ) : (
                   <Stack
                     direction={{ xs: "column", sm: "row", lg: "column", xl: "row" }}
-                    spacing={2}
+                    spacing={1.5}
                     alignItems="center"
                   >
-                    <Box sx={{ width: "100%", maxWidth: 260, height: 220 }}>
+                    <Box sx={{ width: "100%", maxWidth: 240, height: 190 }}>
                       <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                           <Pie
                             data={data.materialCategories}
                             dataKey="value"
                             nameKey="label"
-                            innerRadius={62}
-                            outerRadius={88}
+                            innerRadius={52}
+                            outerRadius={76}
                             paddingAngle={3}
                             stroke={theme.palette.background.paper}
                             strokeWidth={3}
@@ -508,7 +534,7 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
 
-            <Card sx={{ flex: 1 }}>
+            <Card>
               <CardHeader
                 title="Material Visibility"
                 subheader="How many materials are currently active on the storefront."
@@ -519,7 +545,7 @@ export default function AdminDashboard() {
                 {data.materialVisibility.length === 0 ? (
                   <EmptyChartState message="Visibility data will appear once materials are created." />
                 ) : (
-                  <Box sx={{ height: 210 }}>
+                  <Box sx={{ height: 170 }}>
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
                         data={data.materialVisibility}
@@ -566,9 +592,9 @@ export default function AdminDashboard() {
         </Grid>
       </Grid>
 
-      <Grid container spacing={2}>
+      <Grid container spacing={2} alignItems="flex-start">
         <Grid size={{ xs: 12, lg: 8 }}>
-          <Card sx={{ height: "100%" }}>
+          <Card>
             <CardHeader
               title="6-Month Growth"
               subheader="New records created per month across the catalog."
@@ -576,38 +602,56 @@ export default function AdminDashboard() {
             />
             <Divider />
             <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
-              <Box sx={{ height: 310 }}>
+              <Box sx={{ height: { xs: 240, sm: 260, lg: 280 } }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={data.monthlyGrowth}>
                     <CartesianGrid stroke={chartGridColor} strokeDasharray="3 3" />
                     <XAxis dataKey="label" tickLine={false} axisLine={false} />
-                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
+                    <YAxis
+                      yAxisId="left"
+                      allowDecimals={false}
+                      tickLine={false}
+                      axisLine={false}
+                      width={28}
+                    />
+                    <YAxis
+                      yAxisId="right"
+                      orientation="right"
+                      allowDecimals={false}
+                      tickLine={false}
+                      axisLine={false}
+                      width={28}
+                    />
                     <RechartsTooltip contentStyle={tooltipStyle} />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="brands"
+                      yAxisId="left"
                       stroke={theme.palette.primary.main}
                       strokeWidth={2.5}
                       dot={{ r: 3 }}
                       activeDot={{ r: 5 }}
                     />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="models"
+                      yAxisId="left"
                       stroke={theme.palette.success.main}
                       strokeWidth={2.5}
                       dot={{ r: 3 }}
                     />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="years"
+                      yAxisId="left"
                       stroke={theme.palette.warning.main}
                       strokeWidth={2.5}
                       dot={{ r: 3 }}
                     />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="materials"
+                      yAxisId="right"
                       stroke={theme.palette.secondary.main}
                       strokeWidth={2.5}
                       dot={{ r: 3 }}
@@ -642,7 +686,7 @@ export default function AdminDashboard() {
         </Grid>
 
         <Grid size={{ xs: 12, lg: 4 }}>
-          <Card sx={{ height: "100%" }}>
+          <Card>
             <CardHeader
               title="Operations"
               subheader="Quick links and environment health in one compact place."
@@ -681,7 +725,6 @@ export default function AdminDashboard() {
                         key={action.title}
                         component={Link}
                         href={action.href}
-                        variant="outlined"
                         color="inherit"
                         sx={{
                           justifyContent: "flex-start",
@@ -689,6 +732,12 @@ export default function AdminDashboard() {
                           p: 1.25,
                           borderRadius: 2.5,
                           minHeight: 72,
+                          bgcolor: alpha(theme.palette.common.black, 0.02),
+                          border: "none",
+                          boxShadow: "none",
+                          "&:hover": {
+                            bgcolor: alpha(theme.palette.primary.main, 0.06),
+                          },
                         }}
                       >
                         <Stack direction="row" spacing={1.25} alignItems="flex-start">

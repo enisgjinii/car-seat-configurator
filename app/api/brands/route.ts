@@ -7,7 +7,11 @@ import {
   readRequiredString,
   slugifyIdentifier,
 } from "@/lib/admin-utils"
-import { ensureDatabaseSchema } from "@/lib/db-schema"
+import {
+  ensureDatabaseSchema,
+  ensureSoftDeleteColumns,
+  withSoftDeleteColumnsRetry,
+} from "@/lib/db-schema"
 import { requireRouteAuth } from "@/lib/route-auth"
 
 export async function GET(req: NextRequest) {
@@ -18,8 +22,16 @@ export async function GET(req: NextRequest) {
 
   try {
     await ensureDatabaseSchema()
+    await ensureSoftDeleteColumns()
 
-    const { rows } = await sql`SELECT * FROM brands ORDER BY name ASC`
+    const { rows } = await withSoftDeleteColumnsRetry(async () => {
+      return await sql`
+        SELECT *
+        FROM brands
+        WHERE deleted_at IS NULL
+        ORDER BY name ASC
+      `
+    })
     return NextResponse.json(rows)
   } catch (error) {
     return NextResponse.json({ error: (error as Error).message }, { status: 500 })
@@ -34,6 +46,7 @@ export async function POST(req: NextRequest) {
 
   try {
     await ensureDatabaseSchema()
+    await ensureSoftDeleteColumns()
 
     const payload = await req.json()
     const name = readRequiredString(payload.name, "Brand name")
@@ -45,11 +58,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Brand slug is required" }, { status: 400 })
     }
 
-    const { rows } = await sql`
-      INSERT INTO brands (name, slug, image_url)
-      VALUES (${name}, ${slug}, ${imageUrl})
-      RETURNING *;
-    `
+    const { rows } = await withSoftDeleteColumnsRetry(async () => {
+      return await sql`
+        INSERT INTO brands (name, slug, image_url, deleted_at)
+        VALUES (${name}, ${slug}, ${imageUrl}, NULL)
+        ON CONFLICT (slug) DO UPDATE
+        SET
+          name = EXCLUDED.name,
+          image_url = EXCLUDED.image_url,
+          deleted_at = NULL
+        RETURNING *;
+      `
+    })
     return NextResponse.json(rows[0])
   } catch (error) {
     const formattedError = formatDatabaseError(error, "Failed to create brand")

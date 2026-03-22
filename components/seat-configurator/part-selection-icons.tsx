@@ -36,6 +36,7 @@ export function PartSelectionIcons({
             flexDirection: "column",
             alignItems: "center",
             gap: 0.4,
+            minWidth: { xs: 52, md: "auto" },
           }}
         >
           <Box

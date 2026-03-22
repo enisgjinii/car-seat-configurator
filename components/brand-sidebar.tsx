@@ -25,7 +25,10 @@ import {
   type SeatSelection,
 } from "@/lib/seat-selection"
 import {
+  normalizeVehicleBrand,
   normalizeVehicleCatalog,
+  normalizeVehicleModel,
+  normalizeVehicleYear,
   type VehicleBrand,
   type VehicleCatalog,
 } from "@/lib/vehicle-catalog"
@@ -59,6 +62,69 @@ const EMPTY_CATALOG: VehicleCatalog = {
   brands: [],
   models: [],
   years: [],
+}
+
+async function readJsonResponse<T>(response: Response): Promise<T> {
+  const rawText = await response.text()
+
+  if (!rawText) {
+    throw new Error("The catalog service returned an empty response.")
+  }
+
+  try {
+    return JSON.parse(rawText) as T
+  } catch {
+    if (!response.ok) {
+      throw new Error(`Vehicle catalog request failed with status ${response.status}.`)
+    }
+
+    throw new Error("The vehicle catalog returned an invalid response.")
+  }
+}
+
+async function fetchCatalogEndpoint<T>(url: string, fallbackMessage: string): Promise<T> {
+  const response = await fetch(url, { cache: "no-store" })
+  const data = await readJsonResponse<T & { error?: string }>(response)
+
+  if (!response.ok) {
+    throw new Error(
+      typeof data === "object" && data !== null && "error" in data && typeof data.error === "string"
+        ? data.error
+        : fallbackMessage
+    )
+  }
+
+  return data
+}
+
+async function fetchVehicleCatalog(): Promise<VehicleCatalog> {
+  try {
+    return normalizeVehicleCatalog(
+      await fetchCatalogEndpoint<VehicleCatalog>("/api/catalog", "Failed to load vehicle catalog.")
+    )
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ""
+    const shouldFallback =
+      message.includes("status 404") ||
+      message.includes("invalid response") ||
+      message.includes("empty response")
+
+    if (!shouldFallback) {
+      throw error
+    }
+
+    const [brands, models, years] = await Promise.all([
+      fetchCatalogEndpoint<unknown[]>("/api/brands", "Failed to load brand options."),
+      fetchCatalogEndpoint<unknown[]>("/api/models", "Failed to load model options."),
+      fetchCatalogEndpoint<unknown[]>("/api/years", "Failed to load year options."),
+    ])
+
+    return {
+      brands: brands.map((brand) => normalizeVehicleBrand(brand)),
+      models: models.map((model) => normalizeVehicleModel(model)),
+      years: years.map((year) => normalizeVehicleYear(year)),
+    }
+  }
 }
 
 function getSeatPreviewColumnCount(seatCount: number): number {
@@ -338,15 +404,10 @@ export function BrandSidebar({
       setCatalogError(null)
 
       try {
-        const response = await fetch("/api/catalog", { cache: "no-store" })
-        const data = await response.json()
-
-        if (!response.ok) {
-          throw new Error(data.error || "Failed to load vehicle catalog")
-        }
+        const data = await fetchVehicleCatalog()
 
         if (!ignore) {
-          setCatalog(normalizeVehicleCatalog(data))
+          setCatalog(data)
         }
       } catch (error) {
         if (!ignore) {

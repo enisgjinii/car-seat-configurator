@@ -5,7 +5,7 @@ import { getToken } from "next-auth/jwt"
 import { isReservedOwnerEmail, normalizeAdminRole } from "@/lib/admin-rbac"
 import { formatDatabaseError } from "@/lib/admin-utils"
 import { getNextAuthSecret } from "@/lib/auth-secret"
-import { ensureDatabaseSchema } from "@/lib/db-schema"
+import { ensureDatabaseSchema, ensureUsersRoleColumn } from "@/lib/db-schema"
 import { requireRouteAuth } from "@/lib/route-auth"
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -16,6 +16,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   try {
     await ensureDatabaseSchema()
+    await ensureUsersRoleColumn()
 
     const { id } = await params
     const payload = await request.json()

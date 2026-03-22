@@ -22,6 +22,8 @@ export function PriceDisplay({ price, onBuyNow, onViewAR }: PriceDisplayProps) {
         display: "flex",
         alignItems: "center",
         gap: 0.5,
+        justifyContent: "space-between",
+        width: { xs: "100%", sm: "auto" },
         maxWidth: "100%",
         flexShrink: 0,
       }}
@@ -53,11 +55,13 @@ export function PriceDisplay({ price, onBuyNow, onViewAR }: PriceDisplayProps) {
         sx={{
           minHeight: { xs: 36, md: 40 },
           borderRadius: 3,
-          px: { xs: 1, sm: 1.5, lg: 3 },
+          px: { xs: 0.75, sm: 1.5, lg: 3 },
           display: "flex",
           alignItems: "center",
           gap: 0.5,
           whiteSpace: "nowrap",
+          minWidth: 0,
+          flex: { xs: 1, sm: "initial" },
         }}
       >
         <Typography
@@ -97,6 +101,7 @@ export function PriceDisplay({ price, onBuyNow, onViewAR }: PriceDisplayProps) {
           bgcolor: "black",
           color: "white",
           whiteSpace: "nowrap",
+          flexShrink: 0,
           transition: "all 0.2s",
           "&:hover": {
             bgcolor: "#333",

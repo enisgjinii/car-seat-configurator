@@ -1,6 +1,6 @@
 "use client"
 
-import { Box, Drawer, Slide } from "@mui/material"
+import { Box, Drawer, Slide, useMediaQuery, useTheme } from "@mui/material"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
@@ -23,8 +23,8 @@ const ARViewer = dynamic(() => import("./ar-viewer").then((mod) => mod.ARViewer)
 export type { SeatPart, SeatSelection, Step } from "../hooks/use-seat-configurator"
 
 export default function SeatConfigurator() {
-  // const { mode } = useThemeMode() // Removed unused
-  // const theme = useTheme() // Removed unused
+  const theme = useTheme()
+  const isCompactLayout = useMediaQuery(theme.breakpoints.down("lg"))
   const router = useRouter()
   const [showARViewer, setShowARViewer] = useState(false)
 
@@ -49,6 +49,7 @@ export default function SeatConfigurator() {
     showPartSelector,
     isSelectionComplete,
     isMobile,
+    isTablet,
     sidebarWidth,
     partSelectorWidth,
 
@@ -114,22 +115,26 @@ export default function SeatConfigurator() {
   }
 
   return (
-    <Box sx={{ display: "flex", height: "100vh", overflow: "hidden", bgcolor: "grey.100" }}>
+    <Box sx={{ display: "flex", height: "100dvh", overflow: "hidden", bgcolor: "grey.100" }}>
       {/* 1. Left Sidebar: Brand/Model Selection */}
-      {/* 1. Left Sidebar: Brand/Model Selection */}
-      <Slide
-        direction="right"
-        in={showBrandSidebar || !isSelectionComplete}
-        mountOnEnter
-        unmountOnExit
-      >
-        <Box
-          sx={{
-            position: isMobile ? "fixed" : "relative",
-            zIndex: 30,
-            height: "100%",
-            width: sidebarWidth, // Ensure width is set
-            flexShrink: 0,
+      {isCompactLayout ? (
+        <Drawer
+          anchor="left"
+          open={showBrandSidebar || !isSelectionComplete}
+          onClose={() => {
+            if (isSelectionComplete) {
+              setShowBrandSidebar(false)
+            }
+          }}
+          variant="temporary"
+          ModalProps={{ keepMounted: true }}
+          PaperProps={{
+            sx: {
+              width: { xs: "100vw", sm: sidebarWidth },
+              maxWidth: "100vw",
+              borderRight: "none",
+              boxShadow: "0 24px 60px rgba(15, 23, 42, 0.16)",
+            },
           }}
         >
           <BrandSidebar
@@ -148,13 +153,53 @@ export default function SeatConfigurator() {
               if (activeStep === "year") setActiveStep("model")
               if (activeStep === "config") setActiveStep("year")
             }}
-            onClose={() => setShowBrandSidebar(false)}
+            onClose={() => {
+              if (isSelectionComplete) {
+                setShowBrandSidebar(false)
+              }
+            }}
           />
-        </Box>
-      </Slide>
+        </Drawer>
+      ) : (
+        <Slide
+          direction="right"
+          in={showBrandSidebar || !isSelectionComplete}
+          mountOnEnter
+          unmountOnExit
+        >
+          <Box
+            sx={{
+              position: "relative",
+              zIndex: 30,
+              height: "100%",
+              width: sidebarWidth,
+              flexShrink: 0,
+            }}
+          >
+            <BrandSidebar
+              activeStep={activeStep}
+              setActiveStep={setActiveStep}
+              selectedBrand={selectedBrand}
+              selectedModel={selectedModel}
+              selectedYear={selectedYear}
+              selectedConfig={selectedConfig}
+              onBrandSelect={handleBrandSelect}
+              onModelSelect={handleModelSelect}
+              onYearSelect={handleYearSelect}
+              onConfigSelect={handleConfigSelect}
+              onBack={() => {
+                if (activeStep === "model") setActiveStep("brand")
+                if (activeStep === "year") setActiveStep("model")
+                if (activeStep === "config") setActiveStep("year")
+              }}
+              onClose={() => setShowBrandSidebar(false)}
+            />
+          </Box>
+        </Slide>
+      )}
 
       {/* 2. Main Configurator Area */}
-      <Box sx={{ flex: 1, position: "relative", height: "100%" }}>
+      <Box sx={{ flex: 1, position: "relative", height: "100%", minWidth: 0 }}>
         {/* Header Overlay */}
         {isSelectionComplete && selectedBrand && selectedModel && (
           <ConfiguratorHeader
@@ -208,26 +253,30 @@ export default function SeatConfigurator() {
             <Box
               sx={{
                 position: "absolute",
-                bottom: { xs: "max(8px, env(safe-area-inset-bottom))", md: 16 },
-                left: { xs: "50%", md: "auto" },
-                right: { xs: "auto", md: showPartSelector ? partSelectorWidth + 20 : 20 },
-                transform: { xs: "translateX(-50%)", md: "none" },
+                bottom: { xs: "max(10px, env(safe-area-inset-bottom))", sm: 14, md: 16 },
+                left: { xs: 8, sm: "50%", md: "auto" },
+                right: {
+                  xs: 8,
+                  sm: "auto",
+                  md: showPartSelector && !isCompactLayout ? partSelectorWidth + 20 : 20,
+                },
+                transform: { xs: "none", sm: "translateX(-50%)", md: "none" },
                 zIndex: 10,
                 transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                width: "max-content",
-                maxWidth: "calc(100% - 16px)",
+                width: { xs: "auto", sm: "max-content" },
+                maxWidth: { xs: "calc(100% - 16px)", sm: "calc(100% - 24px)" },
                 px: 0,
                 py: 0,
               }}
             >
               <Box
                 sx={{
-                  display: "flex",
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "auto auto" },
                   alignItems: "center",
                   justifyContent: "center",
                   gap: { xs: 1, sm: 1.5, md: 2 },
-                  flexWrap: "nowrap",
-                  overflow: "hidden",
+                  width: "100%",
                 }}
               >
                 <SeatSelectionTabs selectedSeat={individualSeat} onSelect={setIndividualSeat} />
@@ -248,14 +297,26 @@ export default function SeatConfigurator() {
                 display: "flex",
                 flexDirection: { xs: "row", md: "column" },
                 gap: { xs: 1, md: 2 },
+                flexWrap: { xs: "nowrap", md: "nowrap" },
+                overflowX: { xs: "auto", md: "visible" },
                 zIndex: 10,
                 /* Mobile: centered horizontally above bottom bar */
-                bottom: { xs: 108, sm: 64, md: "auto" },
+                bottom: { xs: 112, sm: 76, md: "auto" },
                 left: { xs: "50%", md: "auto" },
                 transform: { xs: "translateX(-50%)", md: "translateY(-50%)" },
                 top: { xs: "auto", md: "30%" },
-                right: { xs: "auto", md: showPartSelector ? partSelectorWidth + 30 : 30 },
+                right: {
+                  xs: "auto",
+                  md: showPartSelector && !isCompactLayout ? partSelectorWidth + 30 : 30,
+                },
                 transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+                maxWidth: { xs: "calc(100% - 24px)", md: "none" },
+                pb: { xs: 0.5, md: 0 },
+                pr: { xs: 0.5, md: 0 },
+                scrollbarWidth: "none",
+                "&::-webkit-scrollbar": {
+                  display: "none",
+                },
               }}
             >
               <PartSelectionIcons
@@ -272,6 +333,7 @@ export default function SeatConfigurator() {
             <MobileControls
               onToggleSidebar={() => setShowBrandSidebar(true)}
               onTogglePartSelector={() => setShowPartSelector(true)}
+              showCustomizer={isSelectionComplete}
             />
           </>
         )}
@@ -285,7 +347,8 @@ export default function SeatConfigurator() {
         variant={isMobile ? "temporary" : "persistent"}
         PaperProps={{
           sx: {
-            width: partSelectorWidth,
+            width: { xs: "100vw", sm: isTablet ? 360 : partSelectorWidth, md: partSelectorWidth },
+            maxWidth: "100vw",
             borderLeft: "none",
             boxShadow: "-4px 0 20px rgba(0,0,0,0.1)",
           },

@@ -5,7 +5,9 @@ import {
   Box,
   Button,
   Card,
+  Divider,
   InputAdornment,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -16,6 +18,7 @@ import {
   TextField,
   Toolbar,
   Typography,
+  useMediaQuery,
   useTheme,
 } from "@mui/material"
 import * as React from "react"
@@ -51,6 +54,7 @@ export default function EnhancedTable<T extends { id: string | number }>({
   const [searchTerm, setSearchTerm] = React.useState("")
 
   const theme = useTheme()
+  const isCompactTable = useMediaQuery(theme.breakpoints.down("md"))
 
   const handleChangePage = (event: unknown, newPage: number) => {
     setPage(newPage)
@@ -76,6 +80,66 @@ export default function EnhancedTable<T extends { id: string | number }>({
   const paginatedData = React.useMemo(() => {
     return filteredData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
   }, [filteredData, page, rowsPerPage])
+
+  const mobileEmptyMessage =
+    data.length === 0 ? "No data available" : "No results match your search"
+  const renderCompactValue = (row: T, column: Column<T>) => {
+    const value = (row as Record<string, unknown>)[column.id]
+    const displayValue = column.format && typeof value === "number" ? column.format(value) : value
+
+    if (column.render) {
+      return column.render(row)
+    }
+
+    return <>{displayValue as React.ReactNode}</>
+  }
+  let compactTableContent: React.ReactNode
+  if (isLoading) {
+    compactTableContent = <Box sx={{ py: 4, textAlign: "center" }}>Loading...</Box>
+  } else if (paginatedData.length === 0) {
+    compactTableContent = (
+      <Box sx={{ py: 4, textAlign: "center" }}>
+        <Typography color="text.secondary">{mobileEmptyMessage}</Typography>
+      </Box>
+    )
+  } else {
+    compactTableContent = (
+      <Stack spacing={1.25}>
+        {paginatedData.map((row) => (
+          <Card
+            key={row.id}
+            variant="outlined"
+            sx={{
+              borderRadius: 3,
+              boxShadow: "none",
+            }}
+          >
+            <Stack spacing={1.1} divider={<Divider flexItem />} sx={{ p: 1.5 }}>
+              {columns.map((column) => {
+                return (
+                  <Box key={column.id}>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{
+                        display: "block",
+                        mb: 0.4,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
+                      {column.label}
+                    </Typography>
+                    <Box sx={{ fontSize: 14 }}>{renderCompactValue(row, column)}</Box>
+                  </Box>
+                )
+              })}
+            </Stack>
+          </Card>
+        ))}
+      </Stack>
+    )
+  }
 
   /* Table Content Logic */
   let tableContent
@@ -116,21 +180,28 @@ export default function EnhancedTable<T extends { id: string | number }>({
   }
 
   return (
-    <Card sx={{ width: "100%", mb: 2, boxShadow: theme.shadows[2] }}>
+    <Card
+      sx={{
+        width: "100%",
+        mb: 2,
+        boxShadow: theme.shadows[2],
+        overflow: "hidden",
+      }}
+    >
       {/* Toolbar */}
       <Toolbar
         sx={{
-          pl: { sm: 2 },
-          pr: { xs: 1, sm: 1 },
+          px: { xs: 2, sm: 2.5 },
           display: "flex",
           justifyContent: "space-between",
           flexWrap: "wrap",
-          gap: 2,
+          alignItems: { xs: "stretch", md: "center" },
+          gap: 1.5,
           py: 1.5,
         }}
       >
         <Typography
-          sx={{ flex: "1 1 100%", display: { xs: "none", md: "block" } }}
+          sx={{ flex: "1 1 100%", display: { xs: "block", md: "block" } }}
           variant="h6"
           id="tableTitle"
           component="div"
@@ -142,11 +213,12 @@ export default function EnhancedTable<T extends { id: string | number }>({
         <Box
           sx={{
             display: "flex",
-            alignItems: "center",
-            gap: 2,
+            alignItems: { xs: "stretch", sm: "center" },
+            flexDirection: { xs: "column", sm: "row" },
+            gap: 1.25,
             flex: "1 1 auto",
             justifyContent: "space-between",
-            width: { xs: "100%", md: "auto" },
+            width: "100%",
           }}
         >
           {/* Search Input */}
@@ -166,7 +238,7 @@ export default function EnhancedTable<T extends { id: string | number }>({
                 </InputAdornment>
               ),
             }}
-            sx={{ flexGrow: 1, maxWidth: 300, bgcolor: "background.paper" }}
+            sx={{ flexGrow: 1, maxWidth: { xs: "100%", sm: 360 }, bgcolor: "background.paper" }}
           />
 
           {onAdd && (
@@ -174,7 +246,10 @@ export default function EnhancedTable<T extends { id: string | number }>({
               variant="contained"
               startIcon={<AddIcon />}
               onClick={onAdd}
-              sx={{ whiteSpace: "nowrap" }}
+              sx={{
+                whiteSpace: "nowrap",
+                width: { xs: "100%", sm: "auto" },
+              }}
             >
               Add {title.slice(0, -1)} {/* Crude singularization */}
             </Button>
@@ -182,29 +257,32 @@ export default function EnhancedTable<T extends { id: string | number }>({
         </Box>
       </Toolbar>
 
-      {/* Table */}
-      <TableContainer sx={{ maxHeight: 600 }}>
-        <Table stickyHeader aria-label="enhanced table">
-          <TableHead>
-            <TableRow>
-              {columns.map((column) => (
-                <TableCell
-                  key={column.id}
-                  align={column.align}
-                  style={{
-                    minWidth: column.minWidth,
-                    fontWeight: "bold",
-                    backgroundColor: theme.palette.mode === "light" ? "#f5f5f5" : "#333",
-                  }}
-                >
-                  {column.label}
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>{tableContent}</TableBody>
-        </Table>
-      </TableContainer>
+      {isCompactTable ? (
+        <Box sx={{ px: { xs: 1.5, sm: 2 }, pb: 1.5 }}>{compactTableContent}</Box>
+      ) : (
+        <TableContainer sx={{ maxHeight: 600, overflowX: "auto" }}>
+          <Table stickyHeader aria-label="enhanced table">
+            <TableHead>
+              <TableRow>
+                {columns.map((column) => (
+                  <TableCell
+                    key={column.id}
+                    align={column.align}
+                    style={{
+                      minWidth: column.minWidth,
+                      fontWeight: "bold",
+                      backgroundColor: theme.palette.mode === "light" ? "#f5f5f5" : "#333",
+                    }}
+                  >
+                    {column.label}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>{tableContent}</TableBody>
+          </Table>
+        </TableContainer>
+      )}
 
       {/* Pagination */}
       <TablePagination
@@ -215,6 +293,19 @@ export default function EnhancedTable<T extends { id: string | number }>({
         page={page}
         onPageChange={handleChangePage}
         onRowsPerPageChange={handleChangeRowsPerPage}
+        sx={{
+          "& .MuiTablePagination-toolbar": {
+            px: { xs: 1.5, sm: 2 },
+            flexWrap: "wrap",
+            gap: 1,
+          },
+          "& .MuiTablePagination-spacer": {
+            display: { xs: "none", sm: "block" },
+          },
+          "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": {
+            m: 0,
+          },
+        }}
       />
     </Card>
   )

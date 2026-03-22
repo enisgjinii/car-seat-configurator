@@ -18,6 +18,8 @@ export function SeatSelectionTabs({ selectedSeat, onSelect }: SeatSelectionTabsP
         borderRadius: { xs: 3, md: 4 },
         p: 0.5,
         boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
+        width: { xs: "100%", sm: "auto" },
+        minWidth: 0,
       }}
     >
       <Tabs
@@ -26,10 +28,12 @@ export function SeatSelectionTabs({ selectedSeat, onSelect }: SeatSelectionTabsP
         variant="scrollable"
         scrollButtons={false}
         sx={{
+          width: { xs: "100%", sm: "auto" },
           minHeight: { xs: 36, md: 40 },
           "& .MuiTab-root": {
             minHeight: { xs: 36, md: 40 },
             minWidth: "auto",
+            flex: { xs: 1, sm: "initial" },
             borderRadius: 3,
             textTransform: "none",
             fontWeight: 600,

@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { isReservedOwnerEmail, normalizeAdminRole } from "@/lib/admin-rbac"
 import { formatDatabaseError, readRequiredString } from "@/lib/admin-utils"
-import { ensureDatabaseSchema } from "@/lib/db-schema"
+import { ensureDatabaseSchema, ensureUsersRoleColumn } from "@/lib/db-schema"
 import { requireRouteAuth } from "@/lib/route-auth"
 
 export async function GET(request: NextRequest) {
@@ -15,6 +15,7 @@ export async function GET(request: NextRequest) {
 
   try {
     await ensureDatabaseSchema()
+    await ensureUsersRoleColumn()
 
     const { rows } = await sql`
       SELECT id, name, email, role, created_at
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest) {
 
   try {
     await ensureDatabaseSchema()
+    await ensureUsersRoleColumn()
 
     const payload = await request.json()
     const name = readRequiredString(payload.name, "Name")

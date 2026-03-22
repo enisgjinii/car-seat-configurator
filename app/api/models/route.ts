@@ -7,7 +7,7 @@ import {
   readRequiredString,
   slugifyIdentifier,
 } from "@/lib/admin-utils"
-import { ensureDatabaseSchema } from "@/lib/db-schema"
+import { ensureDatabaseSchema, ensureSoftDeleteColumns } from "@/lib/db-schema"
 import { requireRouteAuth } from "@/lib/route-auth"
 import { normalizeSeatCapacity } from "@/lib/seat-selection"
 
@@ -19,11 +19,13 @@ export async function GET(req: NextRequest) {
 
   try {
     await ensureDatabaseSchema()
+    await ensureSoftDeleteColumns()
 
     const { rows } = await sql`
       SELECT models.*, brands.name as brand_name 
       FROM models 
       LEFT JOIN brands ON models.brand_id = brands.id 
+      WHERE models.deleted_at IS NULL AND brands.deleted_at IS NULL
       ORDER BY brands.name ASC, models.name ASC
     `
     return NextResponse.json(rows)
@@ -40,6 +42,7 @@ export async function POST(req: NextRequest) {
 
   try {
     await ensureDatabaseSchema()
+    await ensureSoftDeleteColumns()
 
     const payload = await req.json()
     const brandId = readRequiredString(payload.brand_id, "Brand")
@@ -53,8 +56,13 @@ export async function POST(req: NextRequest) {
     }
 
     const { rows } = await sql`
-      INSERT INTO models (brand_id, name, slug, seat_capacity)
-      VALUES (${brandId}, ${name}, ${slug}, ${normalizedSeatCapacity})
+      INSERT INTO models (brand_id, name, slug, seat_capacity, deleted_at)
+      VALUES (${brandId}, ${name}, ${slug}, ${normalizedSeatCapacity}, NULL)
+      ON CONFLICT (brand_id, slug) DO UPDATE
+      SET
+        name = EXCLUDED.name,
+        seat_capacity = EXCLUDED.seat_capacity,
+        deleted_at = NULL
       RETURNING *;
     `
     return NextResponse.json(rows[0])

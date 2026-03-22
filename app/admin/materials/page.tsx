@@ -18,20 +18,19 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
+import { AdminPageSkeleton } from "@/components/admin/admin-page-skeleton"
 import EnhancedTable from "@/components/ui/EnhancedTable"
 import { ADMIN_ROLE_LABELS, canManageCatalog, normalizeAdminRole } from "@/lib/admin-rbac"
-import {
-  adminFetchJson,
-  getErrorMessage,
-  handleAdminRequestError,
-  slugifyIdentifier,
-} from "@/lib/admin-utils"
+import { showAdminErrorToast } from "@/lib/admin-toast"
+import { adminFetchJson, handleAdminRequestError, slugifyIdentifier } from "@/lib/admin-utils"
 import {
   type MaterialCatalogItem,
   type MaterialPart,
@@ -107,6 +106,8 @@ function renderMaterialSwatch(value: string) {
 }
 
 export default function MaterialsPage() {
+  const theme = useTheme()
+  const fullScreenDialog = useMediaQuery(theme.breakpoints.down("sm"))
   const router = useRouter()
   const { data: session, status } = useSession()
   const [materials, setMaterials] = useState<AdminMaterialRow[]>([])
@@ -131,7 +132,9 @@ export default function MaterialsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to load materials"))
+      showAdminErrorToast(error, "Failed to load materials", {
+        context: "Materials / load catalog",
+      })
     } finally {
       setLoading(false)
     }
@@ -253,7 +256,9 @@ export default function MaterialsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to save material"))
+      showAdminErrorToast(error, "Failed to save material", {
+        context: "Materials / save form",
+      })
     } finally {
       setFormLoading(false)
     }
@@ -264,13 +269,15 @@ export default function MaterialsPage() {
 
     try {
       await adminFetchJson(`/api/materials/${id}`, { method: "DELETE" })
-      toast.success("Material deleted")
+      toast.success("Material moved to trash")
       await fetchMaterials()
     } catch (error) {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to delete material"))
+      showAdminErrorToast(error, "Failed to move material to trash", {
+        context: "Materials / trash record",
+      })
     }
   }
 
@@ -376,12 +383,8 @@ export default function MaterialsPage() {
       ? ["thread"]
       : PART_OPTIONS.filter((option) => option.value !== "thread").map((option) => option.value)
 
-  if (status === "loading") {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <Typography color="text.secondary">Loading materials...</Typography>
-      </Box>
-    )
+  if (status === "loading" || loading) {
+    return <AdminPageSkeleton variant="table" />
   }
 
   if (status !== "authenticated") {
@@ -403,7 +406,11 @@ export default function MaterialsPage() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr 1fr", lg: "repeat(5, 1fr)" },
+          gridTemplateColumns: {
+            xs: "1fr",
+            sm: "repeat(2, minmax(0, 1fr))",
+            xl: "repeat(5, minmax(0, 1fr))",
+          },
           gap: 2,
           mb: 2,
         }}
@@ -494,16 +501,17 @@ export default function MaterialsPage() {
       <Dialog
         open={isDialogOpen}
         onClose={handleCloseDialog}
+        fullScreen={fullScreenDialog}
         fullWidth
         maxWidth="md"
         PaperProps={{
           sx: {
-            borderRadius: 4,
+            borderRadius: { xs: 0, sm: 4 },
             overflow: "hidden",
           },
         }}
       >
-        <DialogTitle sx={{ px: 3, pt: 3, pb: 1.5 }}>
+        <DialogTitle sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 2.5, sm: 3 }, pb: 1.5 }}>
           <Typography component="span" variant="h5" fontWeight={700} sx={{ display: "block" }}>
             {isEditing ? "Edit Material" : "Add Material"}
           </Typography>
@@ -518,14 +526,14 @@ export default function MaterialsPage() {
           </Typography>
         </DialogTitle>
         <form onSubmit={handleSubmit}>
-          <DialogContent sx={{ px: 3, pb: 2 }}>
+          <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: 2 }}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, pt: 1 }}>
               <Box
                 sx={{
                   border: "1px solid",
                   borderColor: "divider",
                   borderRadius: 3,
-                  p: 2.5,
+                  p: { xs: 2, sm: 2.5 },
                   bgcolor: "background.paper",
                 }}
               >
@@ -587,7 +595,7 @@ export default function MaterialsPage() {
                   border: "1px solid",
                   borderColor: "divider",
                   borderRadius: 3,
-                  p: 2.5,
+                  p: { xs: 2, sm: 2.5 },
                   bgcolor: "background.paper",
                 }}
               >
@@ -677,7 +685,7 @@ export default function MaterialsPage() {
                   border: "1px solid",
                   borderColor: "divider",
                   borderRadius: 3,
-                  p: 2.5,
+                  p: { xs: 2, sm: 2.5 },
                   bgcolor: "background.paper",
                 }}
               >
@@ -854,18 +862,27 @@ export default function MaterialsPage() {
           </DialogContent>
           <DialogActions
             sx={{
-              px: 3,
+              px: { xs: 2, sm: 3 },
               py: 2,
               borderTop: "1px solid",
               borderColor: "divider",
               justifyContent: "space-between",
-              gap: 2,
+              alignItems: { xs: "stretch", sm: "center" },
+              flexDirection: { xs: "column", sm: "row" },
+              gap: 1.5,
             }}
           >
-            <Typography variant="body2" color="text.secondary" sx={{ mr: 2 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mr: { xs: 0, sm: 2 } }}>
               Required fields are marked automatically.
             </Typography>
-            <Box sx={{ display: "flex", gap: 1.5, ml: "auto" }}>
+            <Box
+              sx={{
+                display: "flex",
+                gap: 1.5,
+                ml: { xs: 0, sm: "auto" },
+                width: { xs: "100%", sm: "auto" },
+              }}
+            >
               <Button onClick={handleCloseDialog} color="inherit">
                 Cancel
               </Button>

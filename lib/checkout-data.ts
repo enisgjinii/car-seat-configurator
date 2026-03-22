@@ -378,11 +378,15 @@ export function saveCheckoutDesignToLocalStorage(data: CheckoutData): SavedCheck
   if (!hasBrowserWindow()) return null
 
   const existing = readSavedCheckoutDesignsFromLocalStorage()
+  const normalizedData = createCheckoutData({
+    ...data,
+    seatPreviewImages: [],
+  })
 
   const next: SavedCheckoutDesign = {
     id: `design-${Date.now()}`,
     savedAt: new Date().toISOString(),
-    data,
+    data: normalizedData,
   }
 
   const updated = [next, ...existing].slice(0, 25)

@@ -3,7 +3,6 @@
 import {
   CheckCircle as CheckCircleIcon,
   Error as ErrorIcon,
-  PersonAdd as PersonAddIcon,
   Save as SaveIcon,
   Settings as SettingsIcon,
 } from "@mui/icons-material"
@@ -18,8 +17,6 @@ import {
   CircularProgress,
   Divider,
   Grid,
-  MenuItem,
-  Select,
   Stack,
   TextField,
   Typography,
@@ -29,14 +26,10 @@ import { useSession } from "next-auth/react"
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 
-import type { AdminRole } from "@/lib/admin-rbac"
-import {
-  ADMIN_ROLE_LABELS,
-  ADMIN_ROLES,
-  canManageUsers,
-  normalizeAdminRole,
-} from "@/lib/admin-rbac"
-import { adminFetchJson, getErrorMessage, handleAdminRequestError } from "@/lib/admin-utils"
+import { AdminPageSkeleton } from "@/components/admin/admin-page-skeleton"
+import { ADMIN_ROLE_LABELS, normalizeAdminRole } from "@/lib/admin-rbac"
+import { showAdminErrorToast } from "@/lib/admin-toast"
+import { adminFetchJson, handleAdminRequestError } from "@/lib/admin-utils"
 
 interface EnvStatus {
   POSTGRES_URL: boolean
@@ -59,14 +52,6 @@ interface SettingFieldConfig {
   type?: string
   multiline?: boolean
   rows?: number
-}
-
-interface AdminUserRecord {
-  id: string
-  name: string
-  email: string
-  role: AdminRole
-  created_at: string
 }
 
 const SETTING_FIELDS: SettingFieldConfig[] = [
@@ -103,19 +88,9 @@ export default function SettingsPage() {
   const { data: session, status } = useSession()
   const [envStatus, setEnvStatus] = useState<EnvStatus | null>(null)
   const [dbSettings, setDbSettings] = useState<DbSetting[]>([])
-  const [users, setUsers] = useState<AdminUserRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState<string | null>(null)
-  const [userForm, setUserForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-    role: "viewer" as AdminRole,
-  })
-  const [creatingUser, setCreatingUser] = useState(false)
-  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null)
   const currentRole = normalizeAdminRole(session?.user?.role)
-  const showUserManagement = canManageUsers(currentRole)
 
   const fetchSettings = useCallback(async () => {
     try {
@@ -129,21 +104,9 @@ export default function SettingsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to load settings"))
+      showAdminErrorToast(error, "Failed to load settings", { context: "Settings / load page" })
     } finally {
       setLoading(false)
-    }
-  }, [router])
-
-  const fetchUsers = useCallback(async () => {
-    try {
-      const payload = await adminFetchJson<{ items: AdminUserRecord[] }>("/api/admin/users")
-      setUsers(payload.items ?? [])
-    } catch (error) {
-      if (handleAdminRequestError(error, router)) {
-        return
-      }
-      toast.error(getErrorMessage(error, "Failed to load users"))
     }
   }, [router])
 
@@ -151,12 +114,10 @@ export default function SettingsPage() {
     if (status !== "authenticated") return
 
     setLoading(true)
-    Promise.all([fetchSettings(), showUserManagement ? fetchUsers() : Promise.resolve()]).catch(
-      () => {
-        // Individual fetchers already surface errors.
-      }
-    )
-  }, [fetchSettings, fetchUsers, showUserManagement, status])
+    fetchSettings().catch(() => {
+      // The fetcher already surfaces user-facing errors.
+    })
+  }, [fetchSettings, status])
 
   const handleSaveSetting = async (key: string, value: string) => {
     setSaving(key)
@@ -172,64 +133,16 @@ export default function SettingsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Error saving setting"))
+      showAdminErrorToast(error, "Error saving setting", {
+        context: `Settings / save ${key}`,
+      })
     } finally {
       setSaving(null)
     }
   }
 
-  const handleCreateUser = async () => {
-    setCreatingUser(true)
-
-    try {
-      await adminFetchJson("/api/admin/users", {
-        method: "POST",
-        body: JSON.stringify(userForm),
-      })
-
-      toast.success("User created")
-      setUserForm({ name: "", email: "", password: "", role: "viewer" })
-      await fetchUsers()
-    } catch (error) {
-      if (handleAdminRequestError(error, router)) {
-        return
-      }
-      toast.error(getErrorMessage(error, "Failed to create user"))
-    } finally {
-      setCreatingUser(false)
-    }
-  }
-
-  const handleRoleUpdate = async (userId: string, role: AdminRole) => {
-    setUpdatingUserId(userId)
-
-    try {
-      const payload = await adminFetchJson<{ role: AdminRole }>(`/api/admin/users/${userId}`, {
-        method: "PATCH",
-        body: JSON.stringify({ role }),
-      })
-
-      toast.success("Role updated")
-      setUsers((previous) =>
-        previous.map((user) => (user.id === userId ? { ...user, role: payload.role } : user))
-      )
-    } catch (error) {
-      if (handleAdminRequestError(error, router)) {
-        return
-      }
-      toast.error(getErrorMessage(error, "Failed to update role"))
-      await fetchUsers()
-    } finally {
-      setUpdatingUserId(null)
-    }
-  }
-
   if (status === "loading" || loading) {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress />
-      </Box>
-    )
+    return <AdminPageSkeleton variant="workspace" />
   }
 
   if (status !== "authenticated") {
@@ -250,7 +163,7 @@ export default function SettingsPage() {
         </Typography>
         <Chip
           label={`Signed in as ${ADMIN_ROLE_LABELS[currentRole]}`}
-          color={showUserManagement ? "primary" : "default"}
+          color="primary"
           size="small"
           sx={{ mt: 1.25 }}
         />
@@ -259,7 +172,11 @@ export default function SettingsPage() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr 1fr", lg: "repeat(4, minmax(0, 1fr))" },
+          gridTemplateColumns: {
+            xs: "1fr",
+            sm: "repeat(2, minmax(0, 1fr))",
+            lg: "repeat(4, minmax(0, 1fr))",
+          },
           gap: 1.5,
         }}
       >
@@ -299,7 +216,6 @@ export default function SettingsPage() {
           </Card>
         ))}
       </Box>
-
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, md: 6 }}>
           <Card sx={{ height: "100%" }}>
@@ -328,13 +244,20 @@ export default function SettingsPage() {
                         bgcolor: "background.paper",
                       }}
                     >
-                      <Box>
+                      <Box sx={{ minWidth: 0 }}>
                         <Typography fontWeight={600}>{key}</Typography>
                         <Typography variant="body2" color="text.secondary">
                           {isSet ? "Configured and ready to use" : "Missing and needs attention"}
                         </Typography>
                       </Box>
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: { xs: "flex-start", sm: "center" },
+                          flexDirection: { xs: "column", sm: "row" },
+                          gap: 1,
+                        }}
+                      >
                         <Chip
                           label={isSet ? "Ready" : "Missing"}
                           color={isSet ? "success" : "error"}
@@ -389,184 +312,7 @@ export default function SettingsPage() {
           </Card>
         </Grid>
       </Grid>
-
-      {showUserManagement ? (
-        <Card>
-          <CardHeader
-            title="User Access"
-            subheader="Create admin users and assign the correct role for each person."
-            avatar={<PersonAddIcon color="primary" />}
-            titleTypographyProps={{ fontWeight: 700 }}
-          />
-          <Divider />
-          <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
-            <Grid container spacing={2.5}>
-              <Grid size={{ xs: 12, lg: 5 }}>
-                <Box
-                  sx={{
-                    p: 2,
-                    borderRadius: 3,
-                    border: "1px solid",
-                    borderColor: "divider",
-                    bgcolor: "background.paper",
-                  }}
-                >
-                  <Typography variant="subtitle1" fontWeight={700}>
-                    Add User
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-                    Create the account with an initial password, then assign the minimum role they
-                    need.
-                  </Typography>
-
-                  <Stack spacing={1.5}>
-                    <TextField
-                      label="Full Name"
-                      value={userForm.name}
-                      onChange={(event) =>
-                        setUserForm((previous) => ({ ...previous, name: event.target.value }))
-                      }
-                    />
-                    <TextField
-                      label="Email"
-                      type="email"
-                      value={userForm.email}
-                      onChange={(event) =>
-                        setUserForm((previous) => ({ ...previous, email: event.target.value }))
-                      }
-                    />
-                    <TextField
-                      label="Temporary Password"
-                      type="password"
-                      value={userForm.password}
-                      onChange={(event) =>
-                        setUserForm((previous) => ({ ...previous, password: event.target.value }))
-                      }
-                    />
-                    <Select
-                      value={userForm.role}
-                      onChange={(event) =>
-                        setUserForm((previous) => ({
-                          ...previous,
-                          role: normalizeAdminRole(event.target.value),
-                        }))
-                      }
-                    >
-                      {ADMIN_ROLES.map((role) => (
-                        <MenuItem key={role} value={role}>
-                          {ADMIN_ROLE_LABELS[role]}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                    <Button
-                      variant="contained"
-                      onClick={handleCreateUser}
-                      disabled={
-                        creatingUser ||
-                        !userForm.name.trim() ||
-                        !userForm.email.trim() ||
-                        !userForm.password.trim()
-                      }
-                    >
-                      {creatingUser ? "Creating..." : "Create User"}
-                    </Button>
-                  </Stack>
-                </Box>
-              </Grid>
-
-              <Grid size={{ xs: 12, lg: 7 }}>
-                <Stack spacing={1.25}>
-                  {users.map((user) => (
-                    <UserRoleCard
-                      key={`${user.id}:${user.role}`}
-                      user={user}
-                      isCurrentUser={session?.user?.id === user.id}
-                      isSaving={updatingUserId === user.id}
-                      onSave={handleRoleUpdate}
-                    />
-                  ))}
-                </Stack>
-              </Grid>
-            </Grid>
-          </CardContent>
-        </Card>
-      ) : (
-        <Alert severity="info">User and role management is reserved for owner accounts.</Alert>
-      )}
     </Stack>
-  )
-}
-
-function UserRoleCard({
-  user,
-  isCurrentUser,
-  isSaving,
-  onSave,
-}: {
-  user: AdminUserRecord
-  isCurrentUser: boolean
-  isSaving: boolean
-  onSave: (userId: string, role: AdminRole) => Promise<void>
-}) {
-  const [role, setRole] = useState<AdminRole>(user.role)
-
-  return (
-    <Box
-      sx={{
-        p: 1.5,
-        borderRadius: 2.5,
-        border: "1px solid",
-        borderColor: "divider",
-        bgcolor: "background.paper",
-      }}
-    >
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: { xs: "flex-start", sm: "center" },
-          justifyContent: "space-between",
-          gap: 1.5,
-          flexDirection: { xs: "column", sm: "row" },
-        }}
-      >
-        <Box>
-          <Typography fontWeight={700}>{user.name}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {user.email}
-          </Typography>
-          {isCurrentUser ? (
-            <Typography variant="caption" color="text.secondary">
-              Current signed-in account
-            </Typography>
-          ) : null}
-        </Box>
-
-        <Box sx={{ display: "flex", gap: 1, width: { xs: "100%", sm: "auto" } }}>
-          <Select
-            size="small"
-            value={role}
-            onChange={(event) => setRole(normalizeAdminRole(event.target.value))}
-            disabled={isCurrentUser}
-            sx={{ minWidth: 150 }}
-          >
-            {ADMIN_ROLES.map((item) => (
-              <MenuItem key={item} value={item}>
-                {ADMIN_ROLE_LABELS[item]}
-              </MenuItem>
-            ))}
-          </Select>
-          <Button
-            variant="contained"
-            size="small"
-            onClick={() => onSave(user.id, role)}
-            disabled={isCurrentUser || isSaving || role === user.role}
-            startIcon={isSaving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
-          >
-            Save
-          </Button>
-        </Box>
-      </Box>
-    </Box>
   )
 }
 
@@ -617,7 +363,14 @@ function SettingInput({
           {description}
         </Typography>
       ) : null}
-      <Box sx={{ display: "flex", gap: 1, alignItems: multiline ? "stretch" : "center" }}>
+      <Box
+        sx={{
+          display: "flex",
+          gap: 1,
+          alignItems: multiline ? "stretch" : { xs: "stretch", sm: "center" },
+          flexDirection: { xs: "column", sm: "row" },
+        }}
+      >
         <TextField
           fullWidth
           size="small"
@@ -634,7 +387,7 @@ function SettingInput({
           onClick={() => onSave(settingKey, value)}
           disabled={isSaving || value === currentValue}
           startIcon={isSaving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
-          sx={{ minWidth: 92 }}
+          sx={{ minWidth: 92, width: { xs: "100%", sm: "auto" } }}
         >
           Save
         </Button>

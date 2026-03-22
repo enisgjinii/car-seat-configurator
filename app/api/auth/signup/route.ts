@@ -3,11 +3,12 @@ import bcrypt from "bcryptjs"
 import { NextResponse } from "next/server"
 
 import { normalizeAdminRole } from "@/lib/admin-rbac"
-import { ensureDatabaseSchema } from "@/lib/db-schema"
+import { ensureDatabaseSchema, ensureUsersRoleColumn } from "@/lib/db-schema"
 
 export async function POST(req: Request) {
   try {
     await ensureDatabaseSchema()
+    await ensureUsersRoleColumn()
 
     const { name, email, password } = await req.json()
 

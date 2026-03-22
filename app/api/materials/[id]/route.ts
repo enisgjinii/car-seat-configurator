@@ -54,7 +54,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
           is_active = $11,
           allowed_parts = $12,
           updated_at = CURRENT_TIMESTAMP
-        WHERE id = $13
+        WHERE id = $13 AND deleted_at IS NULL
         RETURNING *
       `,
       [
@@ -98,13 +98,17 @@ export async function DELETE(
     await ensureDatabaseSchema()
     const { id } = await params
 
-    const { rowCount } = await sql`DELETE FROM material_catalog WHERE id = ${id}`
+    const { rowCount } = await sql`
+      UPDATE material_catalog
+      SET deleted_at = CURRENT_TIMESTAMP
+      WHERE id = ${id} AND deleted_at IS NULL
+    `
 
     if (rowCount === 0) {
       return NextResponse.json({ error: "Material not found" }, { status: 404 })
     }
 
-    return NextResponse.json({ message: "Deleted successfully" })
+    return NextResponse.json({ message: "Moved to trash successfully" })
   } catch (error) {
     const formattedError = formatDatabaseError(error, "Failed to delete material")
     return NextResponse.json({ error: formattedError.message }, { status: formattedError.status })

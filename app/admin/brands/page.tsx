@@ -15,21 +15,20 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
+import { AdminPageSkeleton } from "@/components/admin/admin-page-skeleton"
 import EnhancedTable from "@/components/ui/EnhancedTable"
 import ImageUrlInput from "@/components/ui/ImageUrlInput"
 import { ADMIN_ROLE_LABELS, canManageCatalog, normalizeAdminRole } from "@/lib/admin-rbac"
-import {
-  adminFetchJson,
-  getErrorMessage,
-  handleAdminRequestError,
-  slugifyIdentifier,
-} from "@/lib/admin-utils"
+import { showAdminErrorToast } from "@/lib/admin-toast"
+import { adminFetchJson, handleAdminRequestError, slugifyIdentifier } from "@/lib/admin-utils"
 
 interface Brand {
   id: string
@@ -39,6 +38,8 @@ interface Brand {
 }
 
 export default function BrandsPage() {
+  const theme = useTheme()
+  const fullScreenDialog = useMediaQuery(theme.breakpoints.down("sm"))
   const router = useRouter()
   const { data: session, status } = useSession()
   const [brands, setBrands] = useState<Brand[]>([])
@@ -58,7 +59,7 @@ export default function BrandsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to fetch brands"))
+      showAdminErrorToast(error, "Failed to fetch brands", { context: "Brands / load list" })
     } finally {
       setLoading(false)
     }
@@ -110,7 +111,7 @@ export default function BrandsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to save brand"))
+      showAdminErrorToast(error, "Failed to save brand", { context: "Brands / save form" })
     } finally {
       setFormLoading(false)
     }
@@ -120,7 +121,7 @@ export default function BrandsPage() {
     // Logic: Cascading delete warning
     if (
       !confirm(
-        "WARNING: Deleting this brand will also delete ALL associated Models.\n\nAre you sure you want to continue?"
+        "Move this brand to trash? Its models will stay hidden from normal lists until the brand is restored."
       )
     )
       return
@@ -128,13 +129,15 @@ export default function BrandsPage() {
     try {
       await adminFetchJson(`/api/brands/${id}`, { method: "DELETE" })
 
-      toast.success("Brand and associated models deleted")
+      toast.success("Brand moved to trash")
       await fetchBrands()
     } catch (error) {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to delete brand"))
+      showAdminErrorToast(error, "Failed to move brand to trash", {
+        context: "Brands / trash record",
+      })
     }
   }
 
@@ -151,19 +154,39 @@ export default function BrandsPage() {
       render: (row: Brand) =>
         row.image_url ? (
           <Box
-            component="img"
-            src={row.image_url}
-            alt={row.name}
             sx={{
+              position: "relative",
               width: 40,
               height: 40,
-              objectFit: "contain",
-              borderRadius: 1,
-              bgcolor: "background.paper",
-              border: 1,
-              borderColor: "divider",
+              overflow: "visible",
             }}
-          />
+          >
+            <Box
+              component="img"
+              src={row.image_url}
+              alt={row.name}
+              sx={{
+                width: 40,
+                height: 40,
+                objectFit: "contain",
+                borderRadius: 1,
+                bgcolor: "background.paper",
+                border: 1,
+                borderColor: "divider",
+                transition: "transform 0.18s ease, box-shadow 0.18s ease",
+                transformOrigin: "center",
+                position: "relative",
+                zIndex: 1,
+                "@media (hover: hover) and (pointer: fine)": {
+                  "&:hover": {
+                    transform: "scale(2.8)",
+                    boxShadow: "0 14px 32px rgba(15, 23, 42, 0.22)",
+                    zIndex: 3,
+                  },
+                },
+              }}
+            />
+          </Box>
         ) : (
           "-"
         ),
@@ -202,12 +225,8 @@ export default function BrandsPage() {
     [brands]
   )
 
-  if (status === "loading") {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <Typography color="text.secondary">Loading brands...</Typography>
-      </Box>
-    )
+  if (status === "loading" || loading) {
+    return <AdminPageSkeleton variant="table" />
   }
 
   if (status !== "authenticated") {
@@ -228,7 +247,11 @@ export default function BrandsPage() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
+          gridTemplateColumns: {
+            xs: "1fr",
+            sm: "repeat(2, minmax(0, 1fr))",
+            lg: "repeat(3, minmax(0, 1fr))",
+          },
           gap: 1.5,
           mb: 2,
         }}
@@ -262,8 +285,7 @@ export default function BrandsPage() {
       </Box>
 
       <Alert severity="info" sx={{ mb: 2 }}>
-        Deleting a brand also deletes all associated models, so it is best to treat brand cleanup as
-        a catalog-wide change.
+        Deleting now sends records to Trash first, so you can restore them later if needed.
       </Alert>
 
       {canEdit ? null : (
@@ -285,16 +307,17 @@ export default function BrandsPage() {
       <Dialog
         open={isDialogOpen}
         onClose={handleCloseDialog}
+        fullScreen={fullScreenDialog}
         fullWidth
         maxWidth="sm"
         PaperProps={{
           sx: {
-            borderRadius: 4,
+            borderRadius: { xs: 0, sm: 4 },
             overflow: "hidden",
           },
         }}
       >
-        <DialogTitle sx={{ px: 3, pt: 3, pb: 1.5 }}>
+        <DialogTitle sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 2.5, sm: 3 }, pb: 1.5 }}>
           <Typography component="span" variant="h5" fontWeight={700} sx={{ display: "block" }}>
             {isEditing ? "Edit Brand" : "Add New Brand"}
           </Typography>
@@ -304,14 +327,14 @@ export default function BrandsPage() {
           </Typography>
         </DialogTitle>
         <form onSubmit={handleSubmit}>
-          <DialogContent sx={{ px: 3, pb: 2 }}>
+          <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: 2 }}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, pt: 1 }}>
               <Box
                 sx={{
                   border: "1px solid",
                   borderColor: "divider",
                   borderRadius: 3,
-                  p: 2.5,
+                  p: { xs: 2, sm: 2.5 },
                   bgcolor: "background.paper",
                 }}
               >
@@ -350,7 +373,7 @@ export default function BrandsPage() {
                   border: "1px solid",
                   borderColor: "divider",
                   borderRadius: 3,
-                  p: 2.5,
+                  p: { xs: 2, sm: 2.5 },
                   bgcolor: "background.paper",
                 }}
               >
@@ -390,18 +413,27 @@ export default function BrandsPage() {
           </DialogContent>
           <DialogActions
             sx={{
-              px: 3,
+              px: { xs: 2, sm: 3 },
               py: 2,
               borderTop: "1px solid",
               borderColor: "divider",
               justifyContent: "space-between",
-              gap: 2,
+              alignItems: { xs: "stretch", sm: "center" },
+              flexDirection: { xs: "column", sm: "row" },
+              gap: 1.5,
             }}
           >
             <Typography variant="body2" color="text.secondary">
               Name and slug are required before saving.
             </Typography>
-            <Box sx={{ display: "flex", gap: 1.5, ml: "auto" }}>
+            <Box
+              sx={{
+                display: "flex",
+                gap: 1.5,
+                ml: { xs: 0, sm: "auto" },
+                width: { xs: "100%", sm: "auto" },
+              }}
+            >
               <Button onClick={handleCloseDialog} color="inherit">
                 Cancel
               </Button>

@@ -3,13 +3,21 @@
 import { Box, Button, Stack, Typography } from "@mui/material"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
-import { toast } from "sonner"
+
+import { showAdminErrorToast } from "@/lib/admin-toast"
 
 export default function AdminUnauthorizedPage() {
   const router = useRouter()
 
   useEffect(() => {
-    toast.error("You do not have access to this admin section.")
+    showAdminErrorToast(
+      "You do not have access to this admin section.",
+      "You do not have access to this admin section.",
+      {
+        context: "Admin access / unauthorized page",
+        description: "Copy the details or email them if this account should have access.",
+      }
+    )
   }, [])
 
   return (

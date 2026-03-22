@@ -8,13 +8,17 @@ import {
   Card,
   CardContent,
   CircularProgress,
+  Link as MuiLink,
   TextField,
   Typography,
 } from "@mui/material"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { signIn, useSession } from "next-auth/react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
+
+import { showAdminErrorToast } from "@/lib/admin-toast"
 
 export default function AdminLogin() {
   const router = useRouter()
@@ -45,21 +49,30 @@ export default function AdminLogin() {
 
       if (result?.error) {
         setError("Invalid credentials")
-        toast.error("Invalid credentials")
+        showAdminErrorToast("Invalid credentials", "Invalid credentials", {
+          context: "Admin login / credentials",
+          description: "Copy the details or email them for support if sign-in keeps failing.",
+        })
       } else {
         toast.success("Signed in successfully")
         globalThis.location.assign(result?.url || "/admin/dashboard")
       }
     } catch {
       setError("An error occurred. Please try again.")
-      toast.error("An error occurred. Please try again.")
+      showAdminErrorToast(
+        "An error occurred. Please try again.",
+        "An error occurred. Please try again.",
+        {
+          context: "Admin login / submit",
+        }
+      )
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Card sx={{ maxWidth: 400, width: "100%", mx: "auto", p: 2 }}>
+    <Card sx={{ maxWidth: 420, width: "100%", mx: "auto", p: { xs: 1, sm: 2 } }}>
       <CardContent sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
         <Box
           sx={{
@@ -118,6 +131,17 @@ export default function AdminLogin() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+
+          <Box sx={{ display: "flex", justifyContent: "flex-end", mt: -1 }}>
+            <MuiLink
+              component={Link}
+              href="/admin/forgot-password"
+              underline="hover"
+              variant="body2"
+            >
+              Forgot password?
+            </MuiLink>
+          </Box>
 
           <Button
             type="submit"

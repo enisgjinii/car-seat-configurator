@@ -19,20 +19,19 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
+import { AdminPageSkeleton } from "@/components/admin/admin-page-skeleton"
 import EnhancedTable from "@/components/ui/EnhancedTable"
 import { ADMIN_ROLE_LABELS, canManageCatalog, normalizeAdminRole } from "@/lib/admin-rbac"
-import {
-  adminFetchJson,
-  getErrorMessage,
-  handleAdminRequestError,
-  slugifyIdentifier,
-} from "@/lib/admin-utils"
+import { showAdminErrorToast } from "@/lib/admin-toast"
+import { adminFetchJson, handleAdminRequestError, slugifyIdentifier } from "@/lib/admin-utils"
 
 interface Model {
   id: string
@@ -58,6 +57,8 @@ const SEAT_CAPACITY_OPTIONS = [
 ]
 
 export default function ModelsPage() {
+  const theme = useTheme()
+  const fullScreenDialog = useMediaQuery(theme.breakpoints.down("sm"))
   const router = useRouter()
   const { data: session, status } = useSession()
   const [models, setModels] = useState<Model[]>([])
@@ -78,7 +79,7 @@ export default function ModelsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to load models"))
+      showAdminErrorToast(error, "Failed to load models", { context: "Models / load list" })
     } finally {
       setLoading(false)
     }
@@ -92,7 +93,9 @@ export default function ModelsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to load brands"))
+      showAdminErrorToast(error, "Failed to load brands", {
+        context: "Models / load brand options",
+      })
     }
   }, [router])
 
@@ -144,7 +147,7 @@ export default function ModelsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to save model"))
+      showAdminErrorToast(error, "Failed to save model", { context: "Models / save form" })
     } finally {
       setFormLoading(false)
     }
@@ -156,13 +159,15 @@ export default function ModelsPage() {
     try {
       await adminFetchJson(`/api/models/${id}`, { method: "DELETE" })
 
-      toast.success("Model deleted")
+      toast.success("Model moved to trash")
       await fetchModels()
     } catch (error) {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to delete model"))
+      showAdminErrorToast(error, "Failed to move model to trash", {
+        context: "Models / trash record",
+      })
     }
   }
 
@@ -238,12 +243,8 @@ export default function ModelsPage() {
     }
   }, [models])
 
-  if (status === "loading") {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <Typography color="text.secondary">Loading models...</Typography>
-      </Box>
-    )
+  if (status === "loading" || loading) {
+    return <AdminPageSkeleton variant="table" />
   }
 
   if (status !== "authenticated") {
@@ -265,7 +266,11 @@ export default function ModelsPage() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr 1fr", lg: "repeat(4, minmax(0, 1fr))" },
+          gridTemplateColumns: {
+            xs: "1fr",
+            sm: "repeat(2, minmax(0, 1fr))",
+            lg: "repeat(4, minmax(0, 1fr))",
+          },
           gap: 1.5,
           mb: 2,
         }}
@@ -331,16 +336,17 @@ export default function ModelsPage() {
       <Dialog
         open={isDialogOpen}
         onClose={handleCloseDialog}
+        fullScreen={fullScreenDialog}
         fullWidth
         maxWidth="sm"
         PaperProps={{
           sx: {
-            borderRadius: 4,
+            borderRadius: { xs: 0, sm: 4 },
             overflow: "hidden",
           },
         }}
       >
-        <DialogTitle sx={{ px: 3, pt: 3, pb: 1.5 }}>
+        <DialogTitle sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 2.5, sm: 3 }, pb: 1.5 }}>
           <Typography component="span" variant="h5" fontWeight={700} sx={{ display: "block" }}>
             {isEditing ? "Edit Model" : "Add New Model"}
           </Typography>
@@ -350,14 +356,14 @@ export default function ModelsPage() {
           </Typography>
         </DialogTitle>
         <form onSubmit={handleSubmit}>
-          <DialogContent sx={{ px: 3, pb: 2 }}>
+          <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: 2 }}>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, pt: 1 }}>
               <Box
                 sx={{
                   border: "1px solid",
                   borderColor: "divider",
                   borderRadius: 3,
-                  p: 2.5,
+                  p: { xs: 2, sm: 2.5 },
                   bgcolor: "background.paper",
                 }}
               >
@@ -413,7 +419,7 @@ export default function ModelsPage() {
                   border: "1px solid",
                   borderColor: "divider",
                   borderRadius: 3,
-                  p: 2.5,
+                  p: { xs: 2, sm: 2.5 },
                   bgcolor: "background.paper",
                 }}
               >
@@ -466,18 +472,27 @@ export default function ModelsPage() {
           </DialogContent>
           <DialogActions
             sx={{
-              px: 3,
+              px: { xs: 2, sm: 3 },
               py: 2,
               borderTop: "1px solid",
               borderColor: "divider",
               justifyContent: "space-between",
-              gap: 2,
+              alignItems: { xs: "stretch", sm: "center" },
+              flexDirection: { xs: "column", sm: "row" },
+              gap: 1.5,
             }}
           >
             <Typography variant="body2" color="text.secondary">
               Brand, name, slug, and seat capacity are required.
             </Typography>
-            <Box sx={{ display: "flex", gap: 1.5, ml: "auto" }}>
+            <Box
+              sx={{
+                display: "flex",
+                gap: 1.5,
+                ml: { xs: 0, sm: "auto" },
+                width: { xs: "100%", sm: "auto" },
+              }}
+            >
               <Button onClick={handleCloseDialog} color="inherit">
                 Cancel
               </Button>

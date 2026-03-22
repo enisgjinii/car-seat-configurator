@@ -13,7 +13,7 @@ const DEFAULT_HEADREST_ARTWORK_PLACEMENT: HeadrestArtworkPlacement = {
   scale: 1,
 }
 
-const HEADREST_UV_CANVAS_SIZE = 1024
+const HEADREST_UV_CANVAS_SIZE = 2048
 
 // Derived from polySurface3.png. The headrest UV island lives on the right side of the texture,
 // and the patch/logo area sits slightly below the island midpoint.
@@ -34,6 +34,65 @@ const HEADREST_PATCH_ZONE = {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max)
+}
+
+function configureHighQualityCanvasContext(ctx: CanvasRenderingContext2D): void {
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = "high"
+}
+
+function isNearWhitePixel(data: Uint8ClampedArray, pixelIndex: number): boolean {
+  const offset = pixelIndex * 4
+  const red = data[offset]
+  const green = data[offset + 1]
+  const blue = data[offset + 2]
+  const alpha = data[offset + 3]
+
+  return alpha > 0 && red > 240 && green > 240 && blue > 240
+}
+
+function removeNearWhiteEdgeBackground(imageData: ImageData): void {
+  const { data, width, height } = imageData
+  const visited = new Uint8Array(width * height)
+  const queue: number[] = []
+
+  const enqueue = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return
+
+    const pixelIndex = y * width + x
+    if (visited[pixelIndex]) return
+    visited[pixelIndex] = 1
+
+    if (!isNearWhitePixel(data, pixelIndex)) return
+
+    queue.push(pixelIndex)
+  }
+
+  for (let x = 0; x < width; x += 1) {
+    enqueue(x, 0)
+    enqueue(x, height - 1)
+  }
+
+  for (let y = 0; y < height; y += 1) {
+    enqueue(0, y)
+    enqueue(width - 1, y)
+  }
+
+  while (queue.length > 0) {
+    const pixelIndex = queue.pop()
+    if (pixelIndex === undefined) continue
+
+    const offset = pixelIndex * 4
+    data[offset + 3] = 0
+
+    const x = pixelIndex % width
+    const y = Math.floor(pixelIndex / width)
+
+    enqueue(x - 1, y)
+    enqueue(x + 1, y)
+    enqueue(x, y - 1)
+    enqueue(x, y + 1)
+  }
 }
 
 function resolveHeadrestArtworkLayout(
@@ -106,9 +165,11 @@ function prepareArtworkCanvas(image: HTMLImageElement): HTMLCanvasElement {
 
   const ctx = canvas.getContext("2d")
   if (!ctx) return canvas
+  configureHighQualityCanvasContext(ctx)
 
   ctx.drawImage(image, 0, 0)
   const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  removeNearWhiteEdgeBackground(imageData)
   const { data } = imageData
 
   let minX = canvas.width
@@ -117,15 +178,6 @@ function prepareArtworkCanvas(image: HTMLImageElement): HTMLCanvasElement {
   let maxY = -1
 
   for (let i = 0; i < data.length; i += 4) {
-    const red = data[i]
-    const green = data[i + 1]
-    const blue = data[i + 2]
-    const isNearWhite = red > 240 && green > 240 && blue > 240
-
-    if (isNearWhite) {
-      data[i + 3] = 0
-    }
-
     if (data[i + 3] <= 10) continue
 
     const pixelIndex = i / 4
@@ -150,6 +202,7 @@ function prepareArtworkCanvas(image: HTMLImageElement): HTMLCanvasElement {
 
   const trimmedCtx = trimmedCanvas.getContext("2d")
   if (!trimmedCtx) return canvas
+  configureHighQualityCanvasContext(trimmedCtx)
 
   trimmedCtx.drawImage(
     canvas,

@@ -154,7 +154,25 @@ export async function adminFetchJson<T>(input: RequestInfo | URL, init?: Request
   })
 
   const rawText = await response.text()
-  const data = rawText ? (JSON.parse(rawText) as unknown) : null
+  let data: unknown = null
+
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText) as unknown
+    } catch {
+      if (!response.ok) {
+        throw new AdminRequestError(
+          response.status,
+          `Request failed with status ${response.status}`
+        )
+      }
+
+      throw new AdminRequestError(
+        500,
+        "The server returned an unexpected response format. Please try again."
+      )
+    }
+  }
 
   if (!response.ok) {
     const message =

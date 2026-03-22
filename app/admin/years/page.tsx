@@ -15,15 +15,19 @@ import {
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material"
 import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
+import { AdminPageSkeleton } from "@/components/admin/admin-page-skeleton"
 import EnhancedTable from "@/components/ui/EnhancedTable"
 import { ADMIN_ROLE_LABELS, canManageCatalog, normalizeAdminRole } from "@/lib/admin-rbac"
-import { adminFetchJson, getErrorMessage, handleAdminRequestError } from "@/lib/admin-utils"
+import { showAdminErrorToast } from "@/lib/admin-toast"
+import { adminFetchJson, handleAdminRequestError } from "@/lib/admin-utils"
 
 interface Year {
   id: string
@@ -31,6 +35,8 @@ interface Year {
 }
 
 export default function YearsPage() {
+  const theme = useTheme()
+  const fullScreenDialog = useMediaQuery(theme.breakpoints.down("sm"))
   const router = useRouter()
   const { data: session, status } = useSession()
   const [years, setYears] = useState<Year[]>([])
@@ -49,7 +55,7 @@ export default function YearsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to load years"))
+      showAdminErrorToast(error, "Failed to load years", { context: "Years / load list" })
     } finally {
       setLoading(false)
     }
@@ -58,7 +64,7 @@ export default function YearsPage() {
   useEffect(() => {
     if (status !== "authenticated" || initialFetchDoneRef.current) return
     initialFetchDoneRef.current = true
-    fetchYears()
+    void fetchYears()
   }, [fetchYears, status])
 
   const handleOpenDialog = () => {
@@ -88,7 +94,7 @@ export default function YearsPage() {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to add year"))
+      showAdminErrorToast(error, "Failed to add year", { context: "Years / create year" })
     } finally {
       setFormLoading(false)
     }
@@ -100,13 +106,15 @@ export default function YearsPage() {
     try {
       await adminFetchJson(`/api/years/${id}`, { method: "DELETE" })
 
-      toast.success("Year deleted")
+      toast.success("Year moved to trash")
       await fetchYears()
     } catch (error) {
       if (handleAdminRequestError(error, router)) {
         return
       }
-      toast.error(getErrorMessage(error, "Failed to delete year"))
+      showAdminErrorToast(error, "Failed to move year to trash", {
+        context: "Years / trash record",
+      })
     }
   }
 
@@ -143,12 +151,8 @@ export default function YearsPage() {
     }
   }, [years])
 
-  if (status === "loading") {
-    return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <Typography color="text.secondary">Loading years...</Typography>
-      </Box>
-    )
+  if (status === "loading" || loading) {
+    return <AdminPageSkeleton variant="table" />
   }
 
   if (status !== "authenticated") {
@@ -225,16 +229,17 @@ export default function YearsPage() {
       <Dialog
         open={isDialogOpen}
         onClose={handleCloseDialog}
+        fullScreen={fullScreenDialog}
         fullWidth
         maxWidth="xs"
         PaperProps={{
           sx: {
-            borderRadius: 4,
+            borderRadius: { xs: 0, sm: 4 },
             overflow: "hidden",
           },
         }}
       >
-        <DialogTitle sx={{ px: 3, pt: 3, pb: 1.5 }}>
+        <DialogTitle sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 2.5, sm: 3 }, pb: 1.5 }}>
           <Typography component="span" variant="h5" fontWeight={700} sx={{ display: "block" }}>
             Add New Year
           </Typography>
@@ -243,7 +248,7 @@ export default function YearsPage() {
           </Typography>
         </DialogTitle>
         <form onSubmit={handleSubmit}>
-          <DialogContent sx={{ px: 3, pb: 2 }}>
+          <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: 2 }}>
             <Box
               sx={{
                 pt: 1,
@@ -257,7 +262,7 @@ export default function YearsPage() {
                   border: "1px solid",
                   borderColor: "divider",
                   borderRadius: 3,
-                  p: 2.5,
+                  p: { xs: 2, sm: 2.5 },
                   bgcolor: "background.paper",
                 }}
               >
@@ -303,18 +308,27 @@ export default function YearsPage() {
           </DialogContent>
           <DialogActions
             sx={{
-              px: 3,
+              px: { xs: 2, sm: 3 },
               py: 2,
               borderTop: "1px solid",
               borderColor: "divider",
               justifyContent: "space-between",
-              gap: 2,
+              alignItems: { xs: "stretch", sm: "center" },
+              flexDirection: { xs: "column", sm: "row" },
+              gap: 1.5,
             }}
           >
             <Typography variant="body2" color="text.secondary">
               A valid year is required before saving.
             </Typography>
-            <Box sx={{ display: "flex", gap: 1.5, ml: "auto" }}>
+            <Box
+              sx={{
+                display: "flex",
+                gap: 1.5,
+                ml: { xs: 0, sm: "auto" },
+                width: { xs: "100%", sm: "auto" },
+              }}
+            >
               <Button onClick={handleCloseDialog} color="inherit">
                 Cancel
               </Button>

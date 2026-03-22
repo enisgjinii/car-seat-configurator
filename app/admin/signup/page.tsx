@@ -14,6 +14,8 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { showAdminErrorToast } from "@/lib/admin-toast"
+
 export default function AdminSignup() {
   const router = useRouter()
   const [formData, setFormData] = useState({ name: "", email: "", password: "" })
@@ -46,14 +48,16 @@ export default function AdminSignup() {
     } catch (error_) {
       const message = (error_ as Error).message
       setError(message)
-      toast.error(message)
+      showAdminErrorToast(error_, "Something went wrong", {
+        context: "Admin signup / bootstrap account",
+      })
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Card sx={{ maxWidth: 400, width: "100%", mx: "auto", p: 2 }}>
+    <Card sx={{ maxWidth: 420, width: "100%", mx: "auto", p: { xs: 1, sm: 2 } }}>
       <CardContent sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
         <Box
           sx={{

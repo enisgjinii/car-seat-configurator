@@ -5,7 +5,7 @@ import CredentialsProvider from "next-auth/providers/credentials"
 
 import { resolveAdminRole } from "@/lib/admin-rbac"
 import { ensureNextAuthDevEnv, getNextAuthConfigSecret } from "@/lib/auth-secret"
-import { ensureDatabaseSchema } from "@/lib/db-schema"
+import { ensureDatabaseSchema, ensureUsersRoleColumn } from "@/lib/db-schema"
 
 ensureNextAuthDevEnv()
 
@@ -22,6 +22,7 @@ export const authOptions: AuthOptions = {
         if (!credentials?.email || !credentials?.password) return null
 
         await ensureDatabaseSchema()
+        await ensureUsersRoleColumn()
 
         const { rows } = await sql`SELECT * FROM users WHERE email=${credentials.email}`
         const user = rows[0]

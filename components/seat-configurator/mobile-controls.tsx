@@ -1,14 +1,28 @@
 "use client"
 
 import MenuIcon from "@mui/icons-material/Menu"
-import { Box, IconButton } from "@mui/material"
+import TuneIcon from "@mui/icons-material/Tune"
+import { Box, IconButton, Stack } from "@mui/material"
 
 interface MobileControlsProps {
   onToggleSidebar: () => void
   onTogglePartSelector: () => void
+  showCustomizer?: boolean
 }
 
-export function MobileControls({ onToggleSidebar }: MobileControlsProps) {
+export function MobileControls({
+  onToggleSidebar,
+  onTogglePartSelector,
+  showCustomizer = false,
+}: MobileControlsProps) {
+  const buttonStyles = {
+    bgcolor: "rgba(255,255,255,0.9)",
+    backdropFilter: "blur(10px)",
+    boxShadow: "0 8px 22px rgba(15, 23, 42, 0.12)",
+    border: "1px solid rgba(15, 23, 42, 0.08)",
+    "&:hover": { bgcolor: "grey.100" },
+  } as const
+
   return (
     <Box
       sx={{
@@ -19,18 +33,16 @@ export function MobileControls({ onToggleSidebar }: MobileControlsProps) {
         display: { md: "none" },
       }}
     >
-      <IconButton
-        onClick={onToggleSidebar}
-        size="small"
-        sx={{
-          bgcolor: "rgba(255,255,255,0.85)",
-          backdropFilter: "blur(8px)",
-          boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-          "&:hover": { bgcolor: "grey.100" },
-        }}
-      >
-        <MenuIcon sx={{ fontSize: 20 }} />
-      </IconButton>
+      <Stack direction="row" spacing={1}>
+        {showCustomizer ? (
+          <IconButton onClick={onTogglePartSelector} size="small" sx={buttonStyles}>
+            <TuneIcon sx={{ fontSize: 20 }} />
+          </IconButton>
+        ) : null}
+        <IconButton onClick={onToggleSidebar} size="small" sx={buttonStyles}>
+          <MenuIcon sx={{ fontSize: 20 }} />
+        </IconButton>
+      </Stack>
     </Box>
   )
 }

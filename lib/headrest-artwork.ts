@@ -3,8 +3,13 @@ import * as THREE from "three"
 import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
 import { createCenteredHeadrestUV } from "@/lib/headrest-uv"
 
-const COMPOSITE_SIZE = 1024
+const COMPOSITE_SIZE = 2048
 const BASE_TEXTURE_REPEAT = 10
+
+function configureHighQualityCanvasContext(ctx: CanvasRenderingContext2D): void {
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = "high"
+}
 
 function loadImage(source: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -29,6 +34,60 @@ function drawTiledBase(ctx: CanvasRenderingContext2D, image: HTMLImageElement, s
   }
 }
 
+function isNearWhitePixel(data: Uint8ClampedArray, pixelIndex: number): boolean {
+  const offset = pixelIndex * 4
+  const red = data[offset]
+  const green = data[offset + 1]
+  const blue = data[offset + 2]
+  const alpha = data[offset + 3]
+
+  return alpha > 0 && red > 240 && green > 240 && blue > 240
+}
+
+function removeNearWhiteEdgeBackground(imageData: ImageData): void {
+  const { data, width, height } = imageData
+  const visited = new Uint8Array(width * height)
+  const queue: number[] = []
+
+  const enqueue = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return
+
+    const pixelIndex = y * width + x
+    if (visited[pixelIndex]) return
+    visited[pixelIndex] = 1
+
+    if (!isNearWhitePixel(data, pixelIndex)) return
+
+    queue.push(pixelIndex)
+  }
+
+  for (let x = 0; x < width; x += 1) {
+    enqueue(x, 0)
+    enqueue(x, height - 1)
+  }
+
+  for (let y = 0; y < height; y += 1) {
+    enqueue(0, y)
+    enqueue(width - 1, y)
+  }
+
+  while (queue.length > 0) {
+    const pixelIndex = queue.pop()
+    if (pixelIndex === undefined) continue
+
+    const offset = pixelIndex * 4
+    data[offset + 3] = 0
+
+    const x = pixelIndex % width
+    const y = Math.floor(pixelIndex / width)
+
+    enqueue(x - 1, y)
+    enqueue(x + 1, y)
+    enqueue(x, y - 1)
+    enqueue(x, y + 1)
+  }
+}
+
 function removeNearWhiteBackground(image: HTMLImageElement): HTMLCanvasElement {
   const canvas = document.createElement("canvas")
   canvas.width = image.width
@@ -36,25 +95,11 @@ function removeNearWhiteBackground(image: HTMLImageElement): HTMLCanvasElement {
 
   const ctx = canvas.getContext("2d")
   if (!ctx) return canvas
+  configureHighQualityCanvasContext(ctx)
 
   ctx.drawImage(image, 0, 0)
   const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
-  const { data } = imageData
-
-  for (let i = 0; i < data.length; i += 4) {
-    const red = data[i]
-    const green = data[i + 1]
-    const blue = data[i + 2]
-    const alpha = data[i + 3]
-
-    if (alpha === 0) continue
-
-    const isNearWhite = red > 240 && green > 240 && blue > 240
-    if (isNearWhite) {
-      data[i + 3] = 0
-    }
-  }
-
+  removeNearWhiteEdgeBackground(imageData)
   ctx.putImageData(imageData, 0, 0)
   return canvas
 }
@@ -80,6 +125,7 @@ export async function buildHeadrestCompositeTexture(
   if (!ctx) {
     return null
   }
+  configureHighQualityCanvasContext(ctx)
 
   if (baseAppearance.startsWith("#")) {
     ctx.fillStyle = baseAppearance

@@ -376,6 +376,21 @@ function SeatModel({
 
   const previousPartColorsRef = useRef(partColors)
 
+  useEffect(() => {
+    return () => {
+      scene.traverse((child: any) => {
+        if (!child.isMesh || !child.material) return
+
+        const materials = getMeshMaterials(child)
+        for (const material of materials) {
+          if (!material) continue
+          disposeGeneratedHeadrestTexture(material.map)
+          material.dispose?.()
+        }
+      })
+    }
+  }, [scene])
+
   // ── Smooth color crossfade animation ──
   useFrame(() => {
     const now = performance.now()
@@ -492,6 +507,20 @@ function ScreenshotHandler({
 }) {
   const { gl, camera, scene } = useThree()
 
+  const captureScreenshotDataUrl = useCallback(() => {
+    const webp = gl.domElement.toDataURL("image/webp", 0.82)
+    if (webp.startsWith("data:image/webp")) {
+      return webp
+    }
+
+    const jpeg = gl.domElement.toDataURL("image/jpeg", 0.86)
+    if (jpeg.startsWith("data:image/jpeg")) {
+      return jpeg
+    }
+
+    return gl.domElement.toDataURL("image/png")
+  }, [gl])
+
   const captureScreenshots = useCallback(async (): Promise<string[]> => {
     const screenshots: string[] = []
 
@@ -500,7 +529,7 @@ function ScreenshotHandler({
     const originalQuaternion = camera.quaternion.clone()
 
     // Define rotation angles around Y axis (horizontal orbit) to capture multiple views
-    const yRotations = [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2, Math.PI / 4]
+    const yRotations = [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2]
     const radius = originalPosition.length() || 150
     const height = originalPosition.y || 30
 
@@ -512,7 +541,7 @@ function ScreenshotHandler({
       gl.render(scene, camera)
 
       try {
-        const dataUrl = gl.domElement.toDataURL("image/png")
+        const dataUrl = captureScreenshotDataUrl()
         screenshots.push(dataUrl)
       } catch {
         screenshots.push("")
@@ -528,7 +557,7 @@ function ScreenshotHandler({
     gl.render(scene, camera)
 
     return screenshots
-  }, [gl, camera, scene])
+  }, [camera, captureScreenshotDataUrl, gl, scene])
 
   useEffect(() => {
     onReady(captureScreenshots)
@@ -602,7 +631,7 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
       <div className="relative h-full w-full overflow-hidden bg-gray-100">
         <Canvas
           shadows
-          dpr={[1, 2]}
+          dpr={[1, 1.5]}
           camera={{ fov: 50, position: [0, 0, 150] }}
           gl={{ preserveDrawingBuffer: true }}
           style={{ position: "relative", zIndex: 0 }}
