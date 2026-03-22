@@ -1,6 +1,10 @@
 "use client"
 
-import { Delete as DeleteIcon, Edit as EditIcon } from "@mui/icons-material"
+import {
+  Delete as DeleteIcon,
+  Download as DownloadIcon,
+  Edit as EditIcon,
+} from "@mui/icons-material"
 import {
   Alert,
   Box,
@@ -383,6 +387,50 @@ export default function MaterialsPage() {
       ? ["thread"]
       : PART_OPTIONS.filter((option) => option.value !== "thread").map((option) => option.value)
 
+  function exportToCsv() {
+    const headers = [
+      "material_key",
+      "legacy_id",
+      "category",
+      "design_id",
+      "design_name",
+      "option_name",
+      "option_code",
+      "texture_value",
+      "price",
+      "sort_order",
+      "is_active",
+      "allowed_parts",
+    ]
+    const rows = filteredMaterials.map((m) =>
+      [
+        m.material_key,
+        m.legacy_id,
+        m.category,
+        m.design_id,
+        m.design_name,
+        m.option_name,
+        m.option_code,
+        m.texture_value,
+        m.price,
+        m.sort_order,
+        m.is_active ? "true" : "false",
+        Array.isArray(m.allowed_parts) ? m.allowed_parts.join("|") : "",
+      ]
+        .map((v) => `"${String(v ?? "").replaceAll('"', '""')}"`)
+        .join(",")
+    )
+    const csv = [headers.join(","), ...rows].join("\n")
+    const blob = new Blob([csv], { type: "text/csv" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `materials-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success(`Exported ${filteredMaterials.length} materials`)
+  }
+
   if (status === "loading" || loading) {
     return <AdminPageSkeleton variant="table" />
   }
@@ -393,14 +441,33 @@ export default function MaterialsPage() {
 
   return (
     <Box>
-      <Box sx={{ mb: 2.5 }}>
-        <Typography variant="h4" fontWeight={800}>
-          Materials
-        </Typography>
-        <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-          Organize seat and thread options, keep design groups clean, and control what shoppers can
-          actually see.
-        </Typography>
+      <Box
+        sx={{
+          mb: 2.5,
+          display: "flex",
+          alignItems: { xs: "flex-start", sm: "center" },
+          justifyContent: "space-between",
+          gap: 2,
+          flexDirection: { xs: "column", sm: "row" },
+        }}
+      >
+        <Box>
+          <Typography variant="h4" fontWeight={800}>
+            Materials
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
+            Organize seat and thread options, keep design groups clean, and control what shoppers
+            can actually see.
+          </Typography>
+        </Box>
+        <Button
+          variant="outlined"
+          startIcon={<DownloadIcon />}
+          onClick={exportToCsv}
+          disabled={filteredMaterials.length === 0}
+        >
+          Export CSV
+        </Button>
       </Box>
 
       <Box

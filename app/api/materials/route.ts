@@ -7,6 +7,7 @@ import {
   readRequiredString,
   slugifyIdentifier,
 } from "@/lib/admin-utils"
+import { getRequestUser, logAuditEvent } from "@/lib/audit-log"
 import { query } from "@/lib/db"
 import {
   ensureDatabaseSchema,
@@ -137,6 +138,14 @@ export async function POST(request: NextRequest) {
       ]
     )
 
+    const user = await getRequestUser(request)
+    await logAuditEvent({
+      ...user,
+      action: "CREATE",
+      entityType: "material",
+      entityId: rows[0]?.id,
+      entityName: payload.option_name,
+    })
     return NextResponse.json(rows[0])
   } catch (error) {
     const formattedError = formatDatabaseError(error, "Failed to create material")

@@ -7,6 +7,7 @@ import {
   readRequiredString,
   slugifyIdentifier,
 } from "@/lib/admin-utils"
+import { getRequestUser, logAuditEvent } from "@/lib/audit-log"
 import { query } from "@/lib/db"
 import { ensureDatabaseSchema } from "@/lib/db-schema"
 import { normalizeAllowedParts, normalizeMaterialCatalogItem } from "@/lib/material-catalog"
@@ -78,6 +79,14 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: "Material not found" }, { status: 404 })
     }
 
+    const user = await getRequestUser(request)
+    await logAuditEvent({
+      ...user,
+      action: "UPDATE",
+      entityType: "material",
+      entityId: id,
+      entityName: payload.option_name,
+    })
     return NextResponse.json(rows[0])
   } catch (error) {
     const formattedError = formatDatabaseError(error, "Failed to update material")
@@ -108,6 +117,13 @@ export async function DELETE(
       return NextResponse.json({ error: "Material not found" }, { status: 404 })
     }
 
+    const user = await getRequestUser(request)
+    await logAuditEvent({
+      ...user,
+      action: "DELETE",
+      entityType: "material",
+      entityId: id,
+    })
     return NextResponse.json({ message: "Moved to trash successfully" })
   } catch (error) {
     const formattedError = formatDatabaseError(error, "Failed to delete material")

@@ -10,7 +10,7 @@ declare global {
   var __dbSchemaVersion: number | undefined
 }
 
-const DB_SCHEMA_VERSION = 3
+const DB_SCHEMA_VERSION = 4
 
 async function columnExists(tableName: string, columnName: string) {
   const { rows } = await sql`
@@ -92,14 +92,19 @@ async function isSchemaStateCurrent() {
     return false
   }
 
-  const [hasUserRoleColumn, hasBrandDeletedAtColumn, hasMaterialDeletedAtColumn] =
+  const [hasUserRoleColumn, hasBrandDeletedAtColumn, hasMaterialDeletedAtColumn, hasAuditLogTable] =
     await Promise.all([
       columnExists("users", "role"),
       columnExists("brands", "deleted_at"),
       columnExists("material_catalog", "deleted_at"),
+      sql`SELECT 1 FROM information_schema.tables WHERE table_name = 'admin_audit_log' LIMIT 1`.then(
+        ({ rows }) => Boolean(rows[0])
+      ),
     ])
 
-  return hasUserRoleColumn && hasBrandDeletedAtColumn && hasMaterialDeletedAtColumn
+  return (
+    hasUserRoleColumn && hasBrandDeletedAtColumn && hasMaterialDeletedAtColumn && hasAuditLogTable
+  )
 }
 
 function getSchemaPromise() {
@@ -213,6 +218,20 @@ async function initializeSchema() {
   `
 
   await ensureSoftDeleteColumns()
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS admin_audit_log (
+      id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+      user_email VARCHAR(255),
+      user_role VARCHAR(32),
+      action VARCHAR(32) NOT NULL,
+      entity_type VARCHAR(64) NOT NULL,
+      entity_id VARCHAR(255),
+      entity_name VARCHAR(255),
+      details JSONB,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `
 
   const [{ rows: adminRows }, { rows: materialCountRows }] = await Promise.all([
     sql`SELECT id FROM users WHERE LOWER(email) = 'admin@example.com' LIMIT 1`,

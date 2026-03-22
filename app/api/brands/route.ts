@@ -7,6 +7,7 @@ import {
   readRequiredString,
   slugifyIdentifier,
 } from "@/lib/admin-utils"
+import { getRequestUser, logAuditEvent } from "@/lib/audit-log"
 import {
   ensureDatabaseSchema,
   ensureSoftDeleteColumns,
@@ -69,6 +70,14 @@ export async function POST(req: NextRequest) {
           deleted_at = NULL
         RETURNING *;
       `
+    })
+    const user = await getRequestUser(req)
+    await logAuditEvent({
+      ...user,
+      action: "CREATE",
+      entityType: "brand",
+      entityId: rows[0]?.id,
+      entityName: name,
     })
     return NextResponse.json(rows[0])
   } catch (error) {

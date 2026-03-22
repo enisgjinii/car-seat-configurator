@@ -6,6 +6,7 @@ export const ADMIN_NAV_SECTIONS = [
   "Catalog",
   "Administration",
   "Documentation",
+  "Insights",
 ] as const
 export type AdminNavSection = (typeof ADMIN_NAV_SECTIONS)[number]
 
@@ -91,6 +92,18 @@ export const ADMIN_NAV_ITEMS = [
     minimumRole: "viewer",
     section: "Documentation",
   },
+  {
+    text: "Analytics",
+    href: "/admin/analytics",
+    minimumRole: "viewer",
+    section: "Insights",
+  },
+  {
+    text: "Audit Log",
+    href: "/admin/audit-log",
+    minimumRole: "editor",
+    section: "Insights",
+  },
 ] as const satisfies Array<{
   text: string
   href: string
@@ -110,6 +123,8 @@ const ADMIN_PATH_MINIMUM_ROLES: Array<{ prefix: string; minimumRole: AdminRole }
   { prefix: "/admin/trash", minimumRole: "editor" },
   { prefix: "/admin/rest-api", minimumRole: "viewer" },
   { prefix: "/admin/system-map", minimumRole: "viewer" },
+  { prefix: "/admin/analytics", minimumRole: "viewer" },
+  { prefix: "/admin/audit-log", minimumRole: "editor" },
 ]
 
 export function getMinimumRoleForAdminPath(pathname: string): AdminRole {

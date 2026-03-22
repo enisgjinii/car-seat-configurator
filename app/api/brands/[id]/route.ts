@@ -7,6 +7,7 @@ import {
   readRequiredString,
   slugifyIdentifier,
 } from "@/lib/admin-utils"
+import { getRequestUser, logAuditEvent } from "@/lib/audit-log"
 import { ensureDatabaseSchema, ensureSoftDeleteColumns } from "@/lib/db-schema"
 import { requireRouteAuth } from "@/lib/route-auth"
 
@@ -40,6 +41,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Brand not found" }, { status: 404 })
     }
 
+    const user = await getRequestUser(req)
+    await logAuditEvent({
+      ...user,
+      action: "UPDATE",
+      entityType: "brand",
+      entityId: id,
+      entityName: name,
+    })
     return NextResponse.json(rows[0])
   } catch (error) {
     const formattedError = formatDatabaseError(error, "Failed to update brand")
@@ -70,6 +79,13 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       return NextResponse.json({ error: "Brand not found" }, { status: 404 })
     }
 
+    const user = await getRequestUser(req)
+    await logAuditEvent({
+      ...user,
+      action: "DELETE",
+      entityType: "brand",
+      entityId: id,
+    })
     return NextResponse.json({ message: "Moved to trash successfully" })
   } catch (error) {
     const formattedError = formatDatabaseError(error, "Failed to delete brand")

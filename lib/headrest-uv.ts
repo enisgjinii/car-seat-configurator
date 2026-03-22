@@ -15,13 +15,14 @@ const DEFAULT_HEADREST_ARTWORK_PLACEMENT: HeadrestArtworkPlacement = {
 
 const HEADREST_UV_CANVAS_SIZE = 2048
 
-// Derived from polySurface3.png. The headrest UV island lives on the right side of the texture,
-// and the patch/logo area sits slightly below the island midpoint.
+// Derived from polySurface3.png (1024×1024). The headrest UV island lives on the right side of
+// the texture, and the patch/logo area sits slightly below the island midpoint.
+// Pixel coords from the 1024-px source image are doubled to map into the 2048-px UV canvas.
 const HEADREST_PATCH_ZONE = {
-  left: 789 / HEADREST_UV_CANVAS_SIZE,
-  top: 155 / HEADREST_UV_CANVAS_SIZE,
-  width: 222 / HEADREST_UV_CANVAS_SIZE,
-  height: 509 / HEADREST_UV_CANVAS_SIZE,
+  left: 1578 / HEADREST_UV_CANVAS_SIZE,
+  top: 310 / HEADREST_UV_CANVAS_SIZE,
+  width: 444 / HEADREST_UV_CANVAS_SIZE,
+  height: 1018 / HEADREST_UV_CANVAS_SIZE,
   centerX: 0.5,
   centerY: 0.68,
   baseWidth: 0.52,

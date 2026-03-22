@@ -1,25 +1,30 @@
 "use client"
 
 import {
-  Api as ApiIcon,
-  AutoAwesome as AutoAwesomeIcon,
+  BarChart as BarChartIcon,
   CalendarMonth as CalendarMonthIcon,
   Category as CategoryIcon,
+  CheckCircle as CheckCircleIcon,
   DirectionsCar as DirectionsCarIcon,
+  Error as ErrorIcon,
+  History as HistoryIcon,
+  OpenInNew as OpenInNewIcon,
   Refresh as RefreshIcon,
   Settings as SettingsIcon,
   Texture as TextureIcon,
+  TrendingUp as TrendingUpIcon,
 } from "@mui/icons-material"
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Card,
   CardContent,
-  CardHeader,
   Chip,
   Divider,
   Grid,
+  LinearProgress,
   Stack,
   Typography,
 } from "@mui/material"
@@ -29,12 +34,10 @@ import { useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
-  Bar,
-  BarChart,
+  Area,
+  AreaChart,
   CartesianGrid,
   Cell,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -45,12 +48,7 @@ import {
 import { toast } from "sonner"
 
 import { AdminPageSkeleton } from "@/components/admin/admin-page-skeleton"
-import {
-  canAccessSettings,
-  canManageUsers,
-  hasRequiredRole,
-  normalizeAdminRole,
-} from "@/lib/admin-rbac"
+import { canAccessSettings, hasRequiredRole, normalizeAdminRole } from "@/lib/admin-rbac"
 import { adminFetchJson, getErrorMessage, handleAdminRequestError } from "@/lib/admin-utils"
 
 interface DashboardChartPoint {
@@ -101,127 +99,15 @@ interface DashboardData {
   }>
 }
 
-const quickActions = [
-  {
-    title: "REST API",
-    description: "Browse live endpoint docs",
-    href: "/admin/rest-api",
-    icon: <ApiIcon color="info" />,
-  },
-  {
-    title: "Brands",
-    description: "Edit names and logos",
-    href: "/admin/brands",
-    icon: <CategoryIcon color="primary" />,
-  },
-  {
-    title: "Models",
-    description: "Manage seat capacity",
-    href: "/admin/models",
-    icon: <DirectionsCarIcon color="success" />,
-  },
-  {
-    title: "Years",
-    description: "Update available years",
-    href: "/admin/years",
-    icon: <CalendarMonthIcon color="warning" />,
-  },
-  {
-    title: "Materials",
-    description: "Control textures and thread",
-    href: "/admin/materials",
-    icon: <TextureIcon color="secondary" />,
-  },
-  {
-    title: "Settings",
-    description: "Review app configuration",
-    href: "/admin/settings",
-    icon: <SettingsIcon color="action" />,
-  },
-  {
-    title: "Users",
-    description: "Manage access and roles",
-    href: "/admin/users",
-    icon: <AutoAwesomeIcon color="info" />,
-  },
+const quickLinks = [
+  { label: "Brands", href: "/admin/brands", icon: CategoryIcon, color: "#6366f1" },
+  { label: "Models", href: "/admin/models", icon: DirectionsCarIcon, color: "#10b981" },
+  { label: "Materials", href: "/admin/materials", icon: TextureIcon, color: "#f59e0b" },
+  { label: "Years", href: "/admin/years", icon: CalendarMonthIcon, color: "#3b82f6" },
+  { label: "Settings", href: "/admin/settings", icon: SettingsIcon, color: "#8b5cf6" },
+  { label: "Analytics", href: "/admin/analytics", icon: BarChartIcon, color: "#ec4899" },
+  { label: "Audit Log", href: "/admin/audit-log", icon: HistoryIcon, color: "#14b8a6" },
 ] as const
-
-function StatusChip({ label, ok }: { label: string; ok: boolean }) {
-  return (
-    <Chip
-      label={`${label}: ${ok ? "Ready" : "Missing"}`}
-      color={ok ? "success" : "error"}
-      variant={ok ? "filled" : "outlined"}
-      size="small"
-      sx={{ justifyContent: "flex-start" }}
-    />
-  )
-}
-
-function CompactStatCard({
-  label,
-  value,
-  detail,
-  accent,
-}: {
-  label: string
-  value: number
-  detail: string
-  accent: string
-}) {
-  return (
-    <Card
-      sx={{
-        height: "100%",
-        border: "1px solid",
-        borderColor: "divider",
-        boxShadow: "none",
-      }}
-    >
-      <CardContent sx={{ p: 2.25, "&:last-child": { pb: 2.25 } }}>
-        <Stack spacing={0.75}>
-          <Box
-            sx={{
-              width: 40,
-              height: 6,
-              borderRadius: 999,
-              bgcolor: accent,
-            }}
-          />
-          <Typography variant="body2" color="text.secondary">
-            {label}
-          </Typography>
-          <Typography variant="h4" fontWeight={800} lineHeight={1}>
-            {value}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {detail}
-          </Typography>
-        </Stack>
-      </CardContent>
-    </Card>
-  )
-}
-
-function EmptyChartState({ message }: { message: string }) {
-  return (
-    <Box
-      sx={{
-        height: "100%",
-        minHeight: 180,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        px: 3,
-        textAlign: "center",
-      }}
-    >
-      <Typography variant="body2" color="text.secondary">
-        {message}
-      </Typography>
-    </Box>
-  )
-}
 
 export default function AdminDashboard() {
   const theme = useTheme()
@@ -236,18 +122,13 @@ export default function AdminDashboard() {
     async (options?: { notify?: boolean }) => {
       setLoading(true)
       setError(null)
-
       try {
         const payload = await adminFetchJson<DashboardData>("/api/admin/dashboard")
         setData(payload)
-        if (options?.notify) {
-          toast.success("Dashboard refreshed")
-        }
-      } catch (error) {
-        if (handleAdminRequestError(error, router)) {
-          return
-        }
-        const message = getErrorMessage(error, "Failed to load dashboard")
+        if (options?.notify) toast.success("Dashboard refreshed")
+      } catch (error_) {
+        if (handleAdminRequestError(error_, router)) return
+        const message = getErrorMessage(error_, "Failed to load dashboard")
         setError(message)
         toast.error(message)
       } finally {
@@ -263,635 +144,671 @@ export default function AdminDashboard() {
     fetchDashboard()
   }, [fetchDashboard, status])
 
-  if (status === "loading" || loading) {
-    return <AdminPageSkeleton variant="dashboard" />
-  }
-
-  if (status !== "authenticated") {
-    return null
-  }
+  if (status === "loading" || loading) return <AdminPageSkeleton variant="dashboard" />
+  if (status !== "authenticated") return null
 
   if (error || !data) {
     return (
-      <Stack spacing={2}>
-        <Typography variant="h4" fontWeight={700}>
-          Dashboard
-        </Typography>
-        <Alert
-          severity="error"
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              onClick={() => void fetchDashboard({ notify: true })}
-              startIcon={<RefreshIcon />}
-            >
-              Retry
-            </Button>
-          }
-        >
-          {error || "Could not load dashboard data."}
-        </Alert>
-      </Stack>
+      <Alert
+        severity="error"
+        action={
+          <Button
+            size="small"
+            color="inherit"
+            startIcon={<RefreshIcon />}
+            onClick={() => void fetchDashboard({ notify: true })}
+          >
+            Retry
+          </Button>
+        }
+      >
+        {error || "Could not load dashboard data."}
+      </Alert>
     )
   }
 
-  const chartGridColor = alpha(
-    theme.palette.text.primary,
-    theme.palette.mode === "dark" ? 0.14 : 0.08
-  )
-  const tooltipStyle = {
-    background: theme.palette.background.paper,
-    border: `1px solid ${theme.palette.divider}`,
-    borderRadius: 12,
-    boxShadow: theme.shadows[3],
-  }
+  const isDark = theme.palette.mode === "dark"
+  const currentRole = normalizeAdminRole(session?.user?.role)
+  const readyCount = Object.values(data.envStatus).filter(Boolean).length
+  const totalMaterials = data.counts.materials
+  const activeCount = data.materialVisibility.find((v) => v.label === "Active")?.value ?? 0
+  const activeRate = totalMaterials > 0 ? Math.round((activeCount / totalMaterials) * 100) : 0
+
   const statCards = [
     {
       label: "Brands",
       value: data.counts.brands,
-      detail: "Customer-facing vehicle makers",
-      accent: theme.palette.primary.main,
+      icon: CategoryIcon,
+      color: "#6366f1",
+      href: "/admin/brands",
+      sub: "Vehicle makers",
     },
     {
       label: "Models",
       value: data.counts.models,
-      detail: "Vehicle packages ready to configure",
-      accent: theme.palette.success.main,
-    },
-    {
-      label: "Years",
-      value: data.counts.years,
-      detail: "Shared year options across the catalog",
-      accent: theme.palette.warning.main,
+      icon: DirectionsCarIcon,
+      color: "#10b981",
+      href: "/admin/models",
+      sub: "Configurations",
     },
     {
       label: "Materials",
       value: data.counts.materials,
-      detail: "Seat and thread choices managed here",
-      accent: theme.palette.secondary.main,
+      icon: TextureIcon,
+      color: "#f59e0b",
+      href: "/admin/materials",
+      sub: `${activeRate}% active`,
     },
     {
-      label: "Settings",
-      value: data.counts.settings,
-      detail: "Database-backed app configuration",
-      accent: theme.palette.info.main,
+      label: "Years",
+      value: data.counts.years,
+      icon: CalendarMonthIcon,
+      color: "#3b82f6",
+      href: "/admin/years",
+      sub: "Available years",
     },
   ]
-  const catalogChartData = statCards.map((item) => ({
-    name: item.label,
-    value: item.value,
-    fill: item.accent,
-  }))
-  const materialSplitTotal = data.materialCategories.reduce((sum, item) => sum + item.value, 0)
-  const readyServices = Object.values(data.envStatus).filter(Boolean).length
-  const materialColors = [
-    theme.palette.primary.main,
-    theme.palette.warning.main,
-    theme.palette.info.main,
-  ]
-  const visibilityColors: Record<string, string> = {
-    Active: theme.palette.success.main,
-    Hidden: theme.palette.grey[500],
+
+  const chartGridColor = alpha(theme.palette.text.primary, isDark ? 0.1 : 0.06)
+  const tooltipStyle = {
+    background: theme.palette.background.paper,
+    border: `1px solid ${theme.palette.divider}`,
+    borderRadius: 10,
+    boxShadow: theme.shadows[4],
+    fontSize: 12,
   }
-  const currentRole = normalizeAdminRole(session?.user?.role)
-  const visibleQuickActions = quickActions.filter((action) => {
-    if (action.href === "/admin/settings") {
-      return canAccessSettings(currentRole)
-    }
 
-    if (action.href === "/admin/users") {
-      return canManageUsers(currentRole)
-    }
+  const donutColors = ["#6366f1", "#f59e0b", "#10b981"]
 
-    return hasRequiredRole(currentRole, "viewer")
+  const recentItems = [
+    ...data.recentBrands.map((b) => ({
+      type: "Brand",
+      name: b.name,
+      sub: b.slug,
+      color: "#6366f1",
+      icon: CategoryIcon,
+    })),
+    ...data.recentModels.slice(0, 2).map((m) => ({
+      type: "Model",
+      name: `${m.brand_name ? m.brand_name + " " : ""}${m.name}`,
+      sub: `${m.seat_capacity} seats`,
+      color: "#10b981",
+      icon: DirectionsCarIcon,
+    })),
+    ...data.recentMaterials.slice(0, 3).map((m) => ({
+      type: "Material",
+      name: m.option_name,
+      sub: `${m.design_name} · ${m.category}`,
+      color: "#f59e0b",
+      icon: TextureIcon,
+    })),
+  ].slice(0, 6)
+
+  const visibleQuickLinks = quickLinks.filter((q) => {
+    if (q.href === "/admin/settings") return canAccessSettings(currentRole)
+    if (q.href === "/admin/audit-log") return hasRequiredRole(currentRole, "editor")
+    return true
   })
 
   return (
-    <Stack spacing={2.5}>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: { xs: "flex-start", md: "center" },
-          justifyContent: "space-between",
-          gap: 2,
-          flexDirection: { xs: "column", md: "row" },
-        }}
-      >
-        <Box>
-          <Typography variant="h4" fontWeight={800}>
-            Dashboard
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            Compact overview of catalog health, growth, and the latest admin updates.
-          </Typography>
-        </Box>
-
-        <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap>
-          <Chip
-            icon={<AutoAwesomeIcon />}
-            label={`${readyServices}/4 services ready`}
-            color={readyServices === 4 ? "success" : "warning"}
-            variant={readyServices === 4 ? "filled" : "outlined"}
-          />
-          <Button
-            variant="outlined"
-            startIcon={<RefreshIcon />}
-            onClick={() => void fetchDashboard({ notify: true })}
+    <Stack spacing={2}>
+      {/* Hero Banner */}
+      <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
+        <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: { xs: "flex-start", sm: "center" },
+              justifyContent: "space-between",
+              gap: 2,
+              flexDirection: { xs: "column", sm: "row" },
+            }}
           >
-            Refresh
-          </Button>
-        </Stack>
-      </Box>
+            <Box>
+              <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1.1 }}>
+                Dashboard
+              </Typography>
+              <Typography color="text.secondary" sx={{ mt: 0.5, fontSize: 14 }}>
+                Welcome back,{" "}
+                <Box component="span" sx={{ color: "text.primary", fontWeight: 600 }}>
+                  {session?.user?.name || session?.user?.email}
+                </Box>
+              </Typography>
+              <Stack direction="row" spacing={1} sx={{ mt: 1.5 }} flexWrap="wrap" useFlexGap>
+                <Chip
+                  size="small"
+                  label={`${readyCount}/4 services`}
+                  icon={
+                    readyCount === 4 ? (
+                      <CheckCircleIcon sx={{ fontSize: "14px !important" }} />
+                    ) : (
+                      <ErrorIcon sx={{ fontSize: "14px !important" }} />
+                    )
+                  }
+                  variant="outlined"
+                />
+                <Chip
+                  size="small"
+                  label={`${activeRate}% materials active`}
+                  icon={<TrendingUpIcon sx={{ fontSize: "14px !important" }} />}
+                  variant="outlined"
+                />
+              </Stack>
+            </Box>
+            <Button
+              variant="outlined"
+              startIcon={<RefreshIcon />}
+              onClick={() => void fetchDashboard({ notify: true })}
+              sx={{ flexShrink: 0 }}
+            >
+              Refresh
+            </Button>
+          </Box>
 
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr",
-            sm: "repeat(2, minmax(0, 1fr))",
-            xl: "repeat(5, minmax(0, 1fr))",
-          },
-          gap: 1.5,
-        }}
-      >
-        {statCards.map((item) => (
-          <CompactStatCard
-            key={item.label}
-            label={item.label}
-            value={item.value}
-            detail={item.detail}
-            accent={item.accent}
-          />
-        ))}
-      </Box>
+          {/* Inline KPI row */}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "repeat(4, 1fr)",
+              gap: 1.5,
+              mt: 2.5,
+            }}
+          >
+            {statCards.map((card) => (
+              <Box
+                key={card.label}
+                component={Link}
+                href={card.href}
+                sx={{
+                  textDecoration: "none",
+                  borderRadius: 2,
+                  border: "1px solid",
+                  borderColor: "divider",
+                  p: 1.5,
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "center",
+                  transition: "all 0.2s",
+                  "&:hover": {
+                    borderColor: "text.primary",
+                    transform: "translateY(-1px)",
+                    bgcolor: "action.hover",
+                  },
+                }}
+              >
+                <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1 }}>
+                  {card.value}
+                </Typography>
+                <Typography color="text.secondary" sx={{ fontSize: 12, mt: 0.5 }}>
+                  {card.label}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+        </CardContent>
+      </Card>
 
-      <Grid container spacing={2} alignItems="flex-start">
-        <Grid size={{ xs: 12, lg: 7 }}>
-          <Card>
-            <CardHeader
-              title="Catalog Snapshot"
-              subheader="Current totals across the main admin data groups."
-              titleTypographyProps={{ fontWeight: 700 }}
-            />
-            <Divider />
-            <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
-              <Box sx={{ height: { xs: 240, sm: 260, lg: 280 } }}>
+      {/* Charts row */}
+      <Grid container spacing={2} alignItems="stretch">
+        {/* Growth area chart */}
+        <Grid size={{ xs: 12, lg: 8 }}>
+          <Card
+            sx={{ height: "100%", border: "1px solid", borderColor: "divider", boxShadow: "none" }}
+          >
+            <Box
+              sx={{
+                px: 2.5,
+                pt: 2,
+                pb: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <Box>
+                <Typography fontWeight={700} fontSize={15}>
+                  Catalog Growth
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  New records per month — last 6 months
+                </Typography>
+              </Box>
+              <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                {[
+                  { label: "Brands", color: "#6366f1" },
+                  { label: "Models", color: "#10b981" },
+                  { label: "Materials", color: "#f59e0b" },
+                ].map((l) => (
+                  <Box key={l.label} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                    <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: l.color }} />
+                    <Typography variant="caption" color="text.secondary">
+                      {l.label}
+                    </Typography>
+                  </Box>
+                ))}
+              </Stack>
+            </Box>
+            <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
+              <Box sx={{ height: 220 }}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={catalogChartData} barSize={38}>
-                    <CartesianGrid vertical={false} stroke={chartGridColor} strokeDasharray="3 3" />
-                    <XAxis dataKey="name" tickLine={false} axisLine={false} />
-                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
-                    <RechartsTooltip
-                      cursor={{ fill: alpha(theme.palette.primary.main, 0.06) }}
-                      contentStyle={tooltipStyle}
+                  <AreaChart
+                    data={data.monthlyGrowth}
+                    margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient id="gBrands" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gModels" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="gMaterials" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke={chartGridColor} strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fontSize: 11 }}
                     />
-                    <Bar dataKey="value" radius={[10, 10, 0, 0]}>
-                      {catalogChartData.map((entry) => (
-                        <Cell key={entry.name} fill={entry.fill} />
-                      ))}
-                    </Bar>
-                  </BarChart>
+                    <YAxis
+                      allowDecimals={false}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={{ fontSize: 11 }}
+                    />
+                    <RechartsTooltip contentStyle={tooltipStyle} />
+                    <Area
+                      type="monotone"
+                      dataKey="brands"
+                      stroke="#6366f1"
+                      strokeWidth={2}
+                      fill="url(#gBrands)"
+                      dot={false}
+                      activeDot={{ r: 4 }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="models"
+                      stroke="#10b981"
+                      strokeWidth={2}
+                      fill="url(#gModels)"
+                      dot={false}
+                      activeDot={{ r: 4 }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="materials"
+                      stroke="#f59e0b"
+                      strokeWidth={2}
+                      fill="url(#gMaterials)"
+                      dot={false}
+                      activeDot={{ r: 4 }}
+                    />
+                  </AreaChart>
                 </ResponsiveContainer>
               </Box>
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, lg: 5 }}>
-          <Stack spacing={2}>
-            <Card>
-              <CardHeader
-                title="Material Mix"
-                subheader="Seat materials compared with thread options."
-                titleTypographyProps={{ fontWeight: 700 }}
-              />
-              <Divider />
-              <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
-                {materialSplitTotal === 0 ? (
-                  <EmptyChartState message="Add some materials to see the mix chart." />
-                ) : (
-                  <Stack
-                    direction={{ xs: "column", sm: "row", lg: "column", xl: "row" }}
-                    spacing={1.5}
-                    alignItems="center"
+        {/* Donut + visibility */}
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <Stack spacing={2} sx={{ height: "100%" }}>
+            <Card sx={{ flex: 1, border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
+              <Box sx={{ px: 2.5, pt: 2, pb: 0 }}>
+                <Typography fontWeight={700} fontSize={15}>
+                  Material Mix
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Categories breakdown
+                </Typography>
+              </Box>
+              <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
+                {data.materialCategories.length === 0 ? (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ py: 3, textAlign: "center" }}
                   >
-                    <Box sx={{ width: "100%", maxWidth: 240, height: 190 }}>
+                    No materials yet
+                  </Typography>
+                ) : (
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                    <Box sx={{ width: 110, height: 110, flexShrink: 0 }}>
                       <ResponsiveContainer width="100%" height="100%">
                         <PieChart>
                           <Pie
                             data={data.materialCategories}
                             dataKey="value"
                             nameKey="label"
-                            innerRadius={52}
-                            outerRadius={76}
+                            innerRadius={32}
+                            outerRadius={50}
                             paddingAngle={3}
-                            stroke={theme.palette.background.paper}
-                            strokeWidth={3}
+                            stroke="none"
                           >
-                            {data.materialCategories.map((entry, index) => (
-                              <Cell
-                                key={entry.label}
-                                fill={materialColors[index % materialColors.length]}
-                              />
+                            {data.materialCategories.map((_, i) => (
+                              <Cell key={i} fill={donutColors[i % donutColors.length]} />
                             ))}
                           </Pie>
                           <RechartsTooltip contentStyle={tooltipStyle} />
                         </PieChart>
                       </ResponsiveContainer>
                     </Box>
-                    <Stack spacing={1.25} sx={{ width: "100%" }}>
-                      {data.materialCategories.map((item, index) => (
-                        <Box
-                          key={item.label}
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: 1.5,
-                            p: 1.25,
-                            borderRadius: 2,
-                            bgcolor: alpha(materialColors[index % materialColors.length], 0.08),
-                          }}
-                        >
-                          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <Stack spacing={1} sx={{ flex: 1 }}>
+                      {data.materialCategories.map((item, i) => {
+                        const total = data.materialCategories.reduce((s, c) => s + c.value, 0)
+                        const pct = total > 0 ? Math.round((item.value / total) * 100) : 0
+                        return (
+                          <Box key={item.label}>
                             <Box
+                              sx={{ display: "flex", justifyContent: "space-between", mb: 0.25 }}
+                            >
+                              <Typography variant="caption" fontWeight={600}>
+                                {item.label}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                {item.value} ({pct}%)
+                              </Typography>
+                            </Box>
+                            <LinearProgress
+                              variant="determinate"
+                              value={pct}
                               sx={{
-                                width: 10,
-                                height: 10,
-                                borderRadius: "50%",
-                                bgcolor: materialColors[index % materialColors.length],
+                                height: 5,
+                                borderRadius: 99,
+                                bgcolor: alpha(donutColors[i % donutColors.length], 0.15),
+                                "& .MuiLinearProgress-bar": {
+                                  bgcolor: donutColors[i % donutColors.length],
+                                  borderRadius: 99,
+                                },
                               }}
                             />
-                            <Typography fontWeight={600}>{item.label}</Typography>
                           </Box>
-                          <Typography color="text.secondary">{item.value}</Typography>
-                        </Box>
-                      ))}
+                        )
+                      })}
                     </Stack>
-                  </Stack>
+                  </Box>
                 )}
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader
-                title="Material Visibility"
-                subheader="How many materials are currently active on the storefront."
-                titleTypographyProps={{ fontWeight: 700 }}
-              />
-              <Divider />
+            {/* Active rate card */}
+            <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
               <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
-                {data.materialVisibility.length === 0 ? (
-                  <EmptyChartState message="Visibility data will appear once materials are created." />
-                ) : (
-                  <Box sx={{ height: 170 }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={data.materialVisibility}
-                        layout="vertical"
-                        margin={{ top: 4, right: 8, left: 8, bottom: 4 }}
-                      >
-                        <CartesianGrid
-                          horizontal={false}
-                          stroke={chartGridColor}
-                          strokeDasharray="3 3"
-                        />
-                        <XAxis
-                          type="number"
-                          allowDecimals={false}
-                          tickLine={false}
-                          axisLine={false}
-                        />
-                        <YAxis
-                          type="category"
-                          dataKey="label"
-                          tickLine={false}
-                          axisLine={false}
-                          width={54}
-                        />
-                        <RechartsTooltip
-                          contentStyle={tooltipStyle}
-                          cursor={{ fill: alpha(theme.palette.primary.main, 0.06) }}
-                        />
-                        <Bar dataKey="value" radius={[0, 10, 10, 0]}>
-                          {data.materialVisibility.map((entry) => (
-                            <Cell
-                              key={entry.label}
-                              fill={visibilityColors[entry.label] || theme.palette.primary.main}
-                            />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    mb: 1.5,
+                  }}
+                >
+                  <Box>
+                    <Typography fontWeight={700} fontSize={15}>
+                      Visibility
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Active vs hidden materials
+                    </Typography>
                   </Box>
-                )}
+                  <Typography variant="h5" fontWeight={800} sx={{ color: "#10b981" }}>
+                    {activeRate}%
+                  </Typography>
+                </Box>
+                <LinearProgress
+                  variant="determinate"
+                  value={activeRate}
+                  sx={{
+                    height: 8,
+                    borderRadius: 99,
+                    bgcolor: alpha("#10b981", 0.12),
+                    "& .MuiLinearProgress-bar": { bgcolor: "#10b981", borderRadius: 99 },
+                  }}
+                />
+                <Box sx={{ display: "flex", justifyContent: "space-between", mt: 1 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    Active: {activeCount}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Hidden: {totalMaterials - activeCount}
+                  </Typography>
+                </Box>
               </CardContent>
             </Card>
           </Stack>
         </Grid>
       </Grid>
 
-      <Grid container spacing={2} alignItems="flex-start">
-        <Grid size={{ xs: 12, lg: 8 }}>
-          <Card>
-            <CardHeader
-              title="6-Month Growth"
-              subheader="New records created per month across the catalog."
-              titleTypographyProps={{ fontWeight: 700 }}
-            />
-            <Divider />
-            <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
-              <Box sx={{ height: { xs: 240, sm: 260, lg: 280 } }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={data.monthlyGrowth}>
-                    <CartesianGrid stroke={chartGridColor} strokeDasharray="3 3" />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} />
-                    <YAxis
-                      yAxisId="left"
-                      allowDecimals={false}
-                      tickLine={false}
-                      axisLine={false}
-                      width={28}
-                    />
-                    <YAxis
-                      yAxisId="right"
-                      orientation="right"
-                      allowDecimals={false}
-                      tickLine={false}
-                      axisLine={false}
-                      width={28}
-                    />
-                    <RechartsTooltip contentStyle={tooltipStyle} />
-                    <Line
-                      type="linear"
-                      dataKey="brands"
-                      yAxisId="left"
-                      stroke={theme.palette.primary.main}
-                      strokeWidth={2.5}
-                      dot={{ r: 3 }}
-                      activeDot={{ r: 5 }}
-                    />
-                    <Line
-                      type="linear"
-                      dataKey="models"
-                      yAxisId="left"
-                      stroke={theme.palette.success.main}
-                      strokeWidth={2.5}
-                      dot={{ r: 3 }}
-                    />
-                    <Line
-                      type="linear"
-                      dataKey="years"
-                      yAxisId="left"
-                      stroke={theme.palette.warning.main}
-                      strokeWidth={2.5}
-                      dot={{ r: 3 }}
-                    />
-                    <Line
-                      type="linear"
-                      dataKey="materials"
-                      yAxisId="right"
-                      stroke={theme.palette.secondary.main}
-                      strokeWidth={2.5}
-                      dot={{ r: 3 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+      {/* Bottom row: recent activity + quick links + system health */}
+      <Grid container spacing={2} alignItems="stretch">
+        {/* Recent activity */}
+        <Grid size={{ xs: 12, md: 5 }}>
+          <Card
+            sx={{ height: "100%", border: "1px solid", borderColor: "divider", boxShadow: "none" }}
+          >
+            <Box
+              sx={{
+                px: 2.5,
+                pt: 2,
+                pb: 1,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <Box>
+                <Typography fontWeight={700} fontSize={15}>
+                  Recent Catalog Updates
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Latest additions across all types
+                </Typography>
               </Box>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 1.5 }}>
-                <Chip
-                  size="small"
-                  label="Brands"
-                  sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}
-                />
-                <Chip
-                  size="small"
-                  label="Models"
-                  sx={{ bgcolor: alpha(theme.palette.success.main, 0.1) }}
-                />
-                <Chip
-                  size="small"
-                  label="Years"
-                  sx={{ bgcolor: alpha(theme.palette.warning.main, 0.14) }}
-                />
-                <Chip
-                  size="small"
-                  label="Materials"
-                  sx={{ bgcolor: alpha(theme.palette.secondary.main, 0.12) }}
-                />
-              </Stack>
+              <Button
+                component={Link}
+                href="/admin/audit-log"
+                size="small"
+                endIcon={<OpenInNewIcon sx={{ fontSize: 13 }} />}
+                sx={{ fontSize: 12 }}
+              >
+                Full log
+              </Button>
+            </Box>
+            <Divider />
+            <Box sx={{ px: 2, py: 1 }}>
+              {recentItems.length === 0 ? (
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ py: 3, textAlign: "center" }}
+                >
+                  No recent items
+                </Typography>
+              ) : (
+                <Stack spacing={0.25}>
+                  {recentItems.map((item, i) => {
+                    const Icon = item.icon
+                    return (
+                      <Box
+                        key={i}
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 1.5,
+                          py: 0.85,
+                          px: 1,
+                          borderRadius: 2,
+                          "&:hover": { bgcolor: alpha(theme.palette.text.primary, 0.03) },
+                        }}
+                      >
+                        <Avatar sx={{ width: 30, height: 30, bgcolor: alpha(item.color, 0.12) }}>
+                          <Icon sx={{ fontSize: 15, color: item.color }} />
+                        </Avatar>
+                        <Box sx={{ minWidth: 0, flex: 1 }}>
+                          <Typography variant="body2" fontWeight={600} noWrap>
+                            {item.name}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary" noWrap>
+                            {item.sub}
+                          </Typography>
+                        </Box>
+                        <Chip
+                          label={item.type}
+                          size="small"
+                          sx={{
+                            bgcolor: alpha(item.color, 0.1),
+                            color: item.color,
+                            fontSize: 10,
+                            height: 18,
+                            fontWeight: 700,
+                          }}
+                        />
+                      </Box>
+                    )
+                  })}
+                </Stack>
+              )}
+            </Box>
+          </Card>
+        </Grid>
+
+        {/* Quick links */}
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Card
+            sx={{ height: "100%", border: "1px solid", borderColor: "divider", boxShadow: "none" }}
+          >
+            <Box sx={{ px: 2.5, pt: 2, pb: 1 }}>
+              <Typography fontWeight={700} fontSize={15}>
+                Quick Access
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Jump to any admin section
+              </Typography>
+            </Box>
+            <Divider />
+            <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
+              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+                {visibleQuickLinks.map((q) => {
+                  const Icon = q.icon
+                  return (
+                    <Box
+                      key={q.label}
+                      component={Link}
+                      href={q.href}
+                      sx={{
+                        textDecoration: "none",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 1,
+                        p: 1.25,
+                        borderRadius: 2,
+                        border: "1px solid",
+                        borderColor: "divider",
+                        transition: "all 0.15s",
+                        "&:hover": {
+                          borderColor: q.color,
+                          bgcolor: alpha(q.color, 0.06),
+                          transform: "translateY(-1px)",
+                        },
+                      }}
+                    >
+                      <Avatar sx={{ width: 28, height: 28, bgcolor: alpha(q.color, 0.12) }}>
+                        <Icon sx={{ fontSize: 14, color: q.color }} />
+                      </Avatar>
+                      <Typography variant="body2" fontWeight={600} color="text.primary">
+                        {q.label}
+                      </Typography>
+                    </Box>
+                  )
+                })}
+              </Box>
             </CardContent>
           </Card>
         </Grid>
 
-        <Grid size={{ xs: 12, lg: 4 }}>
-          <Card>
-            <CardHeader
-              title="Operations"
-              subheader="Quick links and environment health in one compact place."
-              titleTypographyProps={{ fontWeight: 700 }}
-            />
+        {/* System health */}
+        <Grid size={{ xs: 12, md: 3 }}>
+          <Card
+            sx={{ height: "100%", border: "1px solid", borderColor: "divider", boxShadow: "none" }}
+          >
+            <Box sx={{ px: 2.5, pt: 2, pb: 1 }}>
+              <Typography fontWeight={700} fontSize={15}>
+                System Health
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Environment status
+              </Typography>
+            </Box>
             <Divider />
-            <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
-              <Stack spacing={2}>
-                <Box>
-                  <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
-                    System Health
-                  </Typography>
-                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                    <StatusChip label="Postgres" ok={data.envStatus.POSTGRES_URL} />
-                    <StatusChip label="Gemini" ok={data.envStatus.GEMINI_API_KEY} />
-                    <StatusChip label="NextAuth Secret" ok={data.envStatus.NEXTAUTH_SECRET} />
-                    <StatusChip label="NextAuth URL" ok={data.envStatus.NEXTAUTH_URL} />
-                  </Stack>
-                </Box>
-
-                <Divider />
-
-                <Box>
-                  <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
-                    Quick Actions
-                  </Typography>
+            <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
+              <Stack spacing={1}>
+                {[
+                  { label: "PostgreSQL", ok: data.envStatus.POSTGRES_URL },
+                  { label: "NextAuth Secret", ok: data.envStatus.NEXTAUTH_SECRET },
+                  { label: "NextAuth URL", ok: data.envStatus.NEXTAUTH_URL },
+                  { label: "Gemini AI", ok: data.envStatus.GEMINI_API_KEY },
+                ].map((s) => (
                   <Box
+                    key={s.label}
                     sx={{
-                      display: "grid",
-                      gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "1fr" },
-                      gap: 1,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      p: 1,
+                      borderRadius: 1.5,
+                      bgcolor: s.ok ? alpha("#10b981", 0.06) : alpha("#ef4444", 0.06),
+                      border: `1px solid ${s.ok ? alpha("#10b981", 0.15) : alpha("#ef4444", 0.15)}`,
                     }}
                   >
-                    {visibleQuickActions.map((action) => (
-                      <Button
-                        key={action.title}
-                        component={Link}
-                        href={action.href}
-                        color="inherit"
-                        sx={{
-                          justifyContent: "flex-start",
-                          alignItems: "flex-start",
-                          p: 1.25,
-                          borderRadius: 2.5,
-                          minHeight: 72,
-                          bgcolor: alpha(theme.palette.common.black, 0.02),
-                          border: "none",
-                          boxShadow: "none",
-                          "&:hover": {
-                            bgcolor: alpha(theme.palette.primary.main, 0.06),
-                          },
-                        }}
-                      >
-                        <Stack direction="row" spacing={1.25} alignItems="flex-start">
-                          {action.icon}
-                          <Box sx={{ textAlign: "left" }}>
-                            <Typography variant="body2" fontWeight={700}>
-                              {action.title}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              {action.description}
-                            </Typography>
-                          </Box>
-                        </Stack>
-                      </Button>
-                    ))}
+                    <Typography variant="caption" fontWeight={600}>
+                      {s.label}
+                    </Typography>
+                    <Chip
+                      size="small"
+                      label={s.ok ? "OK" : "Missing"}
+                      sx={{
+                        height: 18,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        bgcolor: s.ok ? alpha("#10b981", 0.15) : alpha("#ef4444", 0.15),
+                        color: s.ok ? "#10b981" : "#ef4444",
+                      }}
+                    />
                   </Box>
-                </Box>
+                ))}
               </Stack>
+
+              <Box
+                sx={{
+                  mt: 1.5,
+                  p: 1.25,
+                  borderRadius: 2,
+                  bgcolor: alpha(readyCount === 4 ? "#10b981" : "#f59e0b", 0.08),
+                  border: `1px solid ${alpha(readyCount === 4 ? "#10b981" : "#f59e0b", 0.2)}`,
+                  textAlign: "center",
+                }}
+              >
+                <Typography
+                  variant="h6"
+                  fontWeight={800}
+                  sx={{ color: readyCount === 4 ? "#10b981" : "#f59e0b" }}
+                >
+                  {readyCount}/4
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Services ready
+                </Typography>
+              </Box>
             </CardContent>
           </Card>
         </Grid>
       </Grid>
-
-      <Card>
-        <CardHeader
-          title="Latest Updates"
-          subheader="Recently added records across the catalog."
-          titleTypographyProps={{ fontWeight: 700 }}
-        />
-        <Divider />
-        <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
-          <Grid container spacing={2}>
-            <Grid size={{ xs: 12, sm: 6, xl: 3 }}>
-              <Stack spacing={1.1}>
-                <Typography variant="subtitle2" fontWeight={700}>
-                  Brands
-                </Typography>
-                {data.recentBrands.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
-                    No brands added yet.
-                  </Typography>
-                ) : (
-                  data.recentBrands.map((brand) => (
-                    <Box
-                      key={brand.id}
-                      sx={{
-                        p: 1.25,
-                        borderRadius: 2,
-                        bgcolor: alpha(theme.palette.primary.main, 0.05),
-                      }}
-                    >
-                      <Typography fontWeight={600}>{brand.name}</Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {brand.slug}
-                      </Typography>
-                    </Box>
-                  ))
-                )}
-              </Stack>
-            </Grid>
-
-            <Grid size={{ xs: 12, sm: 6, xl: 3 }}>
-              <Stack spacing={1.1}>
-                <Typography variant="subtitle2" fontWeight={700}>
-                  Models
-                </Typography>
-                {data.recentModels.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
-                    No models added yet.
-                  </Typography>
-                ) : (
-                  data.recentModels.map((model) => (
-                    <Box
-                      key={model.id}
-                      sx={{
-                        p: 1.25,
-                        borderRadius: 2,
-                        bgcolor: alpha(theme.palette.success.main, 0.06),
-                      }}
-                    >
-                      <Typography fontWeight={600}>
-                        {model.brand_name ? `${model.brand_name} ` : ""}
-                        {model.name}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {model.slug} • {model.seat_capacity} seats
-                      </Typography>
-                    </Box>
-                  ))
-                )}
-              </Stack>
-            </Grid>
-
-            <Grid size={{ xs: 12, sm: 6, xl: 3 }}>
-              <Stack spacing={1.1}>
-                <Typography variant="subtitle2" fontWeight={700}>
-                  Years
-                </Typography>
-                {data.recentYears.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
-                    No years added yet.
-                  </Typography>
-                ) : (
-                  data.recentYears.map((year) => (
-                    <Box
-                      key={year.id}
-                      sx={{
-                        p: 1.25,
-                        borderRadius: 2,
-                        bgcolor: alpha(theme.palette.warning.main, 0.1),
-                      }}
-                    >
-                      <Typography fontWeight={600}>{year.year}</Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        Available on storefront
-                      </Typography>
-                    </Box>
-                  ))
-                )}
-              </Stack>
-            </Grid>
-
-            <Grid size={{ xs: 12, sm: 6, xl: 3 }}>
-              <Stack spacing={1.1}>
-                <Typography variant="subtitle2" fontWeight={700}>
-                  Materials
-                </Typography>
-                {data.recentMaterials.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
-                    No materials added yet.
-                  </Typography>
-                ) : (
-                  data.recentMaterials.map((material) => (
-                    <Box
-                      key={material.id}
-                      sx={{
-                        p: 1.25,
-                        borderRadius: 2,
-                        bgcolor: alpha(theme.palette.secondary.main, 0.06),
-                      }}
-                    >
-                      <Typography fontWeight={600}>{material.option_name}</Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {material.design_name} • {material.category} •{" "}
-                        {material.is_active ? "Active" : "Hidden"}
-                      </Typography>
-                    </Box>
-                  ))
-                )}
-              </Stack>
-            </Grid>
-          </Grid>
-        </CardContent>
-      </Card>
     </Stack>
   )
 }

@@ -4,6 +4,7 @@ import {
   AccountTree as AccountTreeIcon,
   AdminPanelSettings as AdminPanelSettingsIcon,
   Api as ApiIcon,
+  BarChart as BarChartIcon,
   Brightness4 as Brightness4Icon,
   Brightness7 as Brightness7Icon,
   CalendarToday as YearIcon,
@@ -14,6 +15,7 @@ import {
   Dashboard as DashboardIcon,
   DeleteSweep as DeleteSweepIcon,
   DirectionsCar as ModelIcon,
+  History as HistoryIcon,
   LockReset as LockResetIcon,
   Logout as LogoutIcon,
   Menu as MenuIcon,
@@ -104,6 +106,12 @@ function getNavIcon(href: string) {
     case "/admin/system-map": {
       return <AccountTreeIcon />
     }
+    case "/admin/analytics": {
+      return <BarChartIcon />
+    }
+    case "/admin/audit-log": {
+      return <HistoryIcon />
+    }
     default: {
       return <SettingsIcon />
     }
@@ -128,7 +136,7 @@ function SidebarHeader({
   return (
     <Box
       sx={{
-        p: { xs: 1.5, lg: isDesktopCollapsed ? 1.1 : 1.5 },
+        p: { xs: 1.5, lg: isDesktopCollapsed ? 0.75 : 1 },
         display: "flex",
         flexDirection: isDesktopCollapsed ? "column" : "row",
         alignItems: "center",
@@ -298,26 +306,12 @@ function SidebarLinks({
 
   return (
     <Box sx={{ px: { xs: 1.25, lg: isDesktopCollapsed ? 0.75 : 1.25 } }}>
-      {navSections.map((section) => (
-        <Box key={section.title} sx={{ mb: isDesktopCollapsed ? 1.25 : 1.75 }}>
-          {isDesktopCollapsed ? null : (
-            <Typography
-              variant="overline"
-              color="text.secondary"
-              sx={{
-                display: "block",
-                px: 1.25,
-                pb: 0.75,
-                letterSpacing: "0.08em",
-                fontWeight: 800,
-              }}
-            >
-              {section.title}
-            </Typography>
-          )}
+      {navSections.map((section, index) => (
+        <Box key={section.title} sx={{ mb: 0.5 }}>
+          {index > 0 && <Divider sx={{ mb: 0.5, mx: 1 }} />}
           <List disablePadding>
             {section.items.map((item) => (
-              <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
+              <ListItem key={item.text} disablePadding sx={{ mb: 0.25 }}>
                 <SidebarNavButton isDesktopCollapsed={isDesktopCollapsed} title={item.text}>
                   <ListItemButton
                     component={Link}
@@ -330,7 +324,7 @@ function SidebarLinks({
                     }}
                     sx={{
                       borderRadius: 2,
-                      minHeight: { xs: 46, lg: isDesktopCollapsed ? 44 : 48 },
+                      minHeight: { xs: 46, lg: isDesktopCollapsed ? 34 : 36 },
                       px: { xs: 1.25, lg: isDesktopCollapsed ? 1 : 1.25 },
                       justifyContent: isDesktopCollapsed ? "center" : "flex-start",
                       "&.Mui-selected": {
@@ -390,62 +384,60 @@ function SidebarFooter({
 
   return (
     <Box sx={{ mt: "auto", p: { xs: 1.25, lg: isDesktopCollapsed ? 0.75 : 1.25 } }}>
-      <Divider sx={{ mb: 2 }} />
+      <Divider sx={{ mb: isDesktopCollapsed ? 1 : 2 }} />
 
       {showExpandedFooter ? (
         <Box
           sx={{
-            mb: 1.5,
-            px: 1.5,
-            py: 1.25,
-            borderRadius: 2.5,
+            mb: 1,
+            px: 1.25,
+            py: 0.75,
+            borderRadius: 2,
             border: "1px solid",
             borderColor: "divider",
             bgcolor: "background.paper",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
           }}
         >
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-            Signed in as
-          </Typography>
-          <Typography
-            variant="body2"
-            fontWeight={600}
-            sx={{
-              mt: 0.5,
-              wordBreak: "break-word",
-            }}
-          >
-            {profileEmail}
-          </Typography>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ display: "block", lineHeight: 1.2 }}
+            >
+              Signed in as
+            </Typography>
+            <Typography
+              variant="caption"
+              fontWeight={600}
+              sx={{ display: "block", wordBreak: "break-all", lineHeight: 1.3, mt: 0.25 }}
+            >
+              {profileEmail}
+            </Typography>
+          </Box>
+          <SidebarIconAction title={modeLabel}>
+            <IconButton
+              onClick={colorMode.toggleColorMode}
+              color="inherit"
+              size="small"
+              sx={{ flexShrink: 0 }}
+            >
+              {toggleIcon}
+            </IconButton>
+          </SidebarIconAction>
         </Box>
-      ) : null}
-
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: isDesktopCollapsed ? "center" : "space-between",
-          mb: 1,
-          px: isDesktopCollapsed ? 0 : 1,
-        }}
-      >
-        {showExpandedFooter ? (
-          <Typography variant="body2" color="text.secondary" fontWeight="medium">
-            {modeLabel}
-          </Typography>
-        ) : null}
-        {isDesktopCollapsed ? (
+      ) : (
+        <Box sx={{ display: "flex", justifyContent: "center", mb: 0.5 }}>
           <SidebarIconAction title={modeLabel}>
             <IconButton onClick={colorMode.toggleColorMode} color="inherit" size="small">
               {toggleIcon}
             </IconButton>
           </SidebarIconAction>
-        ) : (
-          <IconButton onClick={colorMode.toggleColorMode} color="inherit" size="small">
-            {toggleIcon}
-          </IconButton>
-        )}
-      </Box>
+        </Box>
+      )}
 
       {isDesktopCollapsed ? (
         <SidebarIconAction title="Sign out">
@@ -458,7 +450,7 @@ function SidebarFooter({
               borderRadius: 2,
               minWidth: 0,
               px: 0,
-              minHeight: 44,
+              minHeight: 34,
             }}
           >
             <LogoutIcon />
@@ -474,7 +466,7 @@ function SidebarFooter({
           sx={{
             borderRadius: 2,
             minWidth: 0,
-            minHeight: { xs: 44, lg: 48 },
+            minHeight: { xs: 44, lg: 38 },
           }}
         >
           Sign Out
@@ -508,13 +500,15 @@ function SidebarNav({
   const theme = useTheme()
   const activeDrawerWidth = sidebarCollapsed ? collapsedDrawerWidth : expandedDrawerWidth
 
+  const isDesktopCollapsed = sidebarCollapsed && !isCompactNav
+
   const drawer = (
     <Box
       sx={{
         display: "flex",
         flexDirection: "column",
         height: "100%",
-        overflowY: "auto",
+        overflowY: isDesktopCollapsed ? "hidden" : "auto",
       }}
     >
       <SidebarHeader
@@ -525,7 +519,7 @@ function SidebarNav({
         sidebarCollapsed={sidebarCollapsed}
       />
 
-      <Divider sx={{ mb: 2 }} />
+      <Divider sx={{ mb: 1 }} />
 
       <SidebarLinks
         isCompactNav={isCompactNav}
