@@ -252,7 +252,8 @@ export const PreviewSection = memo(function PreviewSection({
     <Box
       sx={{
         width: "100%",
-        height: { xs: 260, sm: 340, md: 400, lg: "clamp(420px, 52vh, 580px)" },
+        height: "100%",
+        minHeight: "clamp(150px, calc(var(--checkout-vh, 100dvh) * 0.28), 360px)",
         display: "flex",
         flexDirection: "column",
         bgcolor: "background.paper",
