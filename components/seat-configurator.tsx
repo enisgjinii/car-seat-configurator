@@ -1,12 +1,20 @@
 "use client"
 
-import { Box, Drawer, Slide, useMediaQuery, useTheme } from "@mui/material"
+import { Alert, Box, Drawer, Slide, Snackbar, useMediaQuery, useTheme } from "@mui/material"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
-import { createCheckoutData, writeCheckoutDataToSessionStorage } from "../lib/checkout-data"
+import {
+  createCheckoutData,
+  deleteSavedCheckoutDesignFromLocalStorage,
+  getCheckoutShareUrl,
+  readSavedCheckoutDesignsFromLocalStorage,
+  saveCheckoutDesignToLocalStorage,
+  type SavedCheckoutDesign,
+  writeCheckoutDataToSessionStorage,
+} from "../lib/checkout-data"
 import { BrandSidebar } from "./brand-sidebar"
 import { PartSelector } from "./part-selector"
 import { SeatCanvas } from "./seat-canvas"
@@ -14,6 +22,7 @@ import { ConfiguratorHeader } from "./seat-configurator/configurator-header"
 import { MobileControls } from "./seat-configurator/mobile-controls"
 import { PartSelectionIcons } from "./seat-configurator/part-selection-icons"
 import { PriceDisplay } from "./seat-configurator/price-display"
+import { SavedPresetsDialog } from "./seat-configurator/saved-presets-dialog"
 import { SeatSelectionTabs } from "./seat-configurator/seat-selection-tabs"
 
 // Dynamically import ARViewer to prevent SSR issues with @google/model-viewer
@@ -27,6 +36,13 @@ export default function SeatConfigurator() {
   const isCompactLayout = useMediaQuery(theme.breakpoints.down("lg"))
   const router = useRouter()
   const [showARViewer, setShowARViewer] = useState(false)
+  const [showPresetsDialog, setShowPresetsDialog] = useState(false)
+  const [savedPresets, setSavedPresets] = useState<SavedCheckoutDesign[]>([])
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean
+    severity: "success" | "info" | "error"
+    message: string
+  }>({ open: false, severity: "success", message: "" })
 
   const {
     // State
@@ -75,6 +91,7 @@ export default function SeatConfigurator() {
     handlePartColorChange,
     handlePriceUpdate,
     handleCaptureScreenshots,
+    hydrateFromCheckoutData,
   } = useSeatConfigurator()
 
   const shouldShowSeatModel = Boolean(selectedBrand && selectedModel)
@@ -113,6 +130,58 @@ export default function SeatConfigurator() {
     writeCheckoutDataToSessionStorage(checkoutData)
     router.push("/checkout")
   }
+
+  const handleSavePreset = useCallback(async () => {
+    // Save without screenshots so the preset is lightweight
+    const checkoutData = buildCurrentCheckoutData([])
+    const saved = saveCheckoutDesignToLocalStorage(checkoutData)
+    if (saved) {
+      setSnackbar({
+        open: true,
+        severity: "success",
+        message: "Preset saved — find it in your saved presets.",
+      })
+    } else {
+      setSnackbar({
+        open: true,
+        severity: "error",
+        message: "Could not save preset. Please try again.",
+      })
+    }
+  }, [buildCurrentCheckoutData])
+
+  const handleOpenPresets = useCallback(() => {
+    setSavedPresets(readSavedCheckoutDesignsFromLocalStorage())
+    setShowPresetsDialog(true)
+  }, [])
+
+  const handleRestorePreset = useCallback(
+    (preset: SavedCheckoutDesign) => {
+      hydrateFromCheckoutData(preset.data)
+      setShowPresetsDialog(false)
+      setSnackbar({ open: true, severity: "success", message: "Preset restored successfully." })
+    },
+    [hydrateFromCheckoutData]
+  )
+
+  const handleSharePreset = useCallback(async (preset: SavedCheckoutDesign) => {
+    const url = getCheckoutShareUrl(preset.data)
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+        setSnackbar({ open: true, severity: "info", message: "Share link copied to clipboard." })
+      } else {
+        globalThis.prompt("Copy this design link", url)
+      }
+    } catch {
+      setSnackbar({ open: true, severity: "error", message: "Could not copy link." })
+    }
+  }, [])
+
+  const handleDeletePreset = useCallback((presetId: string) => {
+    const updated = deleteSavedCheckoutDesignFromLocalStorage(presetId)
+    setSavedPresets(updated)
+  }, [])
 
   return (
     <Box sx={{ display: "flex", height: "100dvh", overflow: "hidden", bgcolor: "grey.100" }}>
@@ -286,6 +355,8 @@ export default function SeatConfigurator() {
                   price={totalPrice}
                   onBuyNow={handleBuyNow}
                   onViewAR={() => setShowARViewer(true)}
+                  onSavePreset={isSelectionComplete ? handleSavePreset : undefined}
+                  onViewPresets={handleOpenPresets}
                 />
               </Box>
             </Box>
@@ -387,6 +458,33 @@ export default function SeatConfigurator() {
         open={showARViewer}
         onClose={() => setShowARViewer(false)}
       />
+
+      {/* Saved Presets Dialog */}
+      <SavedPresetsDialog
+        open={showPresetsDialog}
+        presets={savedPresets}
+        onClose={() => setShowPresetsDialog(false)}
+        onRestore={handleRestorePreset}
+        onShare={handleSharePreset}
+        onDelete={handleDeletePreset}
+      />
+
+      {/* Global snackbar for save/share feedback */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3500}
+        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Alert
+          severity={snackbar.severity}
+          variant="filled"
+          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+          sx={{ width: "100%" }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   )
 }

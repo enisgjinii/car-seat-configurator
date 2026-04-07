@@ -9,7 +9,7 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 const modelFileMap: Record<string, string> = {
-  chair: "Chair.glb",
+  chair: "Chair-original.glb",
 }
 
 function getClientIp(headers: Headers): string {

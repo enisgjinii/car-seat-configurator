@@ -2,6 +2,8 @@
 
 import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder"
 import CallMadeIcon from "@mui/icons-material/CallMade"
+import CheckIcon from "@mui/icons-material/Check"
+import ContentCopyIcon from "@mui/icons-material/ContentCopy"
 import IosShareIcon from "@mui/icons-material/IosShare"
 import RestartAltIcon from "@mui/icons-material/RestartAlt"
 import {
@@ -11,7 +13,12 @@ import {
   Card,
   CardContent,
   CircularProgress,
+  Collapse,
+  IconButton,
+  InputAdornment,
   Snackbar,
+  TextField,
+  Tooltip,
   Typography,
 } from "@mui/material"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -39,26 +46,31 @@ function SectionFrame({ title, children }: { title: string; children: ReactNode 
   return (
     <Card
       sx={{
-        border: "1px solid",
+        border: "1.5px solid",
         borderColor: "divider",
-        boxShadow: "none",
-        borderRadius: { xs: 2, sm: 2.5 },
+        boxShadow: "0 2px 20px rgba(0,0,0,0.06)",
+        borderRadius: { xs: 2.5, sm: 3 },
       }}
     >
       <CardContent
         sx={{
-          p: { xs: 1.25, sm: 1.5, md: 2 },
-          "&:last-child": { pb: { xs: 1.25, sm: 1.5, md: 2 } },
+          p: { xs: 1.5, sm: 2, md: 2.5 },
+          "&:last-child": { pb: { xs: 1.5, sm: 2, md: 2.5 } },
         }}
       >
         <Typography
           variant="caption"
-          color="text.secondary"
-          sx={{ letterSpacing: "0.1em", fontSize: "0.62rem", textTransform: "uppercase" }}
+          color="text.disabled"
+          sx={{
+            letterSpacing: "0.12em",
+            fontSize: "0.6rem",
+            textTransform: "uppercase",
+            fontWeight: 600,
+          }}
         >
           {title}
         </Typography>
-        <Box sx={{ mt: 0.75 }}>{children}</Box>
+        <Box sx={{ mt: 1 }}>{children}</Box>
       </CardContent>
     </Card>
   )
@@ -91,6 +103,9 @@ function CheckoutPageContent() {
     severity: "success" | "info" | "error"
     message: string
   }>({ open: false, severity: "info", message: "" })
+  const [shareExpanded, setShareExpanded] = useState(false)
+  const [shareUrl, setShareUrl] = useState("")
+  const [shareCopied, setShareCopied] = useState(false)
 
   /* eslint-disable react-hooks/set-state-in-effect -- checkout hydration intentionally syncs local component state from URL/session */
   useEffect(() => {
@@ -129,7 +144,12 @@ function CheckoutPageContent() {
       writeCheckoutDataToSessionStorage(data)
       requestConfiguratorResumeFromCheckout()
     }
-    router.push("/")
+    // Prefer browser back to preserve scroll/state; fall back to pushing home
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back()
+    } else {
+      router.push("/")
+    }
   }, [data, router])
 
   const handleSaveDesign = useCallback(() => {
@@ -152,59 +172,50 @@ function CheckoutPageContent() {
     })
   }, [data])
 
+  const handleCopyShareUrl = useCallback(async (url: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+      } else {
+        globalThis.prompt("Copy this design link", url)
+      }
+      setShareCopied(true)
+      setTimeout(() => setShareCopied(false), 2500)
+    } catch {
+      setSnackbar({ open: true, severity: "error", message: "Could not copy link." })
+    }
+  }, [])
+
   const handleSaveAndShare = useCallback(async () => {
     if (!data) return
 
     handleSaveDesign()
-    const shareUrl = getCheckoutShareUrl(data)
+    const url = getCheckoutShareUrl(data)
+    setShareUrl(url)
 
+    // On mobile devices with native share support, use that first
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         await navigator.share({
           title: "MySeat Custom Design",
           text: "Check out my custom seat setup.",
-          url: shareUrl,
+          url,
         })
         setSnackbar({
           open: true,
           severity: "success",
-          message: "Design saved and shared successfully.",
+          message: "Design shared successfully.",
         })
         return
       }
-
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl)
-        setSnackbar({
-          open: true,
-          severity: "success",
-          message: "Design saved and share link copied to clipboard.",
-        })
-        return
-      }
-
-      globalThis.prompt("Copy this design link", shareUrl)
-      setSnackbar({
-        open: true,
-        severity: "info",
-        message: "Design saved. Copy the link from the prompt dialog.",
-      })
     } catch (error_) {
       if (error_ instanceof DOMException && error_.name === "AbortError") {
-        setSnackbar({
-          open: true,
-          severity: "info",
-          message: "Sharing canceled.",
-        })
         return
       }
-
-      setSnackbar({
-        open: true,
-        severity: "error",
-        message: "Could not share this design. Please try again.",
-      })
     }
+
+    // Desktop: reveal inline share panel
+    setShareExpanded((prev) => !prev)
   }, [data, handleSaveDesign])
 
   const handleBuyNow = useCallback(() => {
@@ -288,14 +299,12 @@ function CheckoutPageContent() {
 
       <Box
         sx={{
-          px: { xs: 1, sm: 1.5, lg: 4 },
-          py: { xs: 1, sm: 1.5, lg: 3 },
+          px: { xs: 1.5, sm: 2.5, lg: 5 },
+          py: { xs: 1.5, sm: 2, lg: 3.5 },
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", md: "320px minmax(0, 1fr)" },
-          gap: { xs: 1, sm: 1.5, lg: 2 },
+          gridTemplateColumns: { xs: "1fr", md: "340px minmax(0, 1fr)" },
+          gap: { xs: 1.5, sm: 2, lg: 2.5 },
           alignItems: "start",
-          maxWidth: 1200,
-          mx: "auto",
           width: "100%",
         }}
       >
@@ -304,7 +313,7 @@ function CheckoutPageContent() {
           sx={{
             display: "flex",
             flexDirection: "column",
-            gap: { xs: 1, sm: 1.5, lg: 2 },
+            gap: { xs: 1.5, sm: 2 },
             order: { xs: 2, md: 1 },
           }}
         >
@@ -326,22 +335,22 @@ function CheckoutPageContent() {
           sx={{
             display: "flex",
             flexDirection: "column",
-            gap: { xs: 1, sm: 1.5, lg: 2 },
+            gap: { xs: 1.25, sm: 1.75 },
             order: { xs: 1, md: 2 },
           }}
         >
           <Card
             sx={{
-              border: "1px solid",
+              border: "1.5px solid",
               borderColor: "divider",
-              boxShadow: "none",
-              borderRadius: { xs: 2, sm: 2.5 },
+              boxShadow: "0 2px 20px rgba(0,0,0,0.06)",
+              borderRadius: { xs: 2.5, sm: 3 },
             }}
           >
             <CardContent
               sx={{
-                p: { xs: 1.25, sm: 1.5, md: 2 },
-                "&:last-child": { pb: { xs: 1.25, sm: 1.5, md: 2 } },
+                p: { xs: 1.5, sm: 2, md: 2.5 },
+                "&:last-child": { pb: { xs: 1.5, sm: 2, md: 2.5 } },
               }}
             >
               <Box
@@ -350,26 +359,28 @@ function CheckoutPageContent() {
                   alignItems: "center",
                   justifyContent: "space-between",
                   gap: 1,
-                  mb: 1,
+                  mb: 1.5,
                 }}
               >
                 <Box sx={{ minWidth: 0 }}>
                   <Typography
                     variant="caption"
-                    color="text.secondary"
+                    color="text.disabled"
                     sx={{
-                      letterSpacing: "0.1em",
-                      fontSize: "0.62rem",
+                      letterSpacing: "0.12em",
+                      fontSize: "0.6rem",
                       textTransform: "uppercase",
+                      fontWeight: 600,
                     }}
                   >
                     Preview
                   </Typography>
                   <Typography
                     sx={{
-                      mt: 0.2,
-                      fontSize: { xs: "0.92rem", sm: "1rem", md: "1.1rem" },
+                      mt: 0.25,
+                      fontSize: { xs: "1rem", sm: "1.1rem", md: "1.2rem" },
                       fontWeight: 800,
+                      letterSpacing: "-0.02em",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
@@ -381,34 +392,36 @@ function CheckoutPageContent() {
 
                 <Box
                   sx={{
-                    px: { xs: 1, sm: 1.1 },
-                    py: { xs: 0.6, sm: 0.8 },
-                    borderRadius: 2,
+                    px: { xs: 1.25, sm: 1.5 },
+                    py: { xs: 0.75, sm: 1 },
+                    borderRadius: 2.5,
                     bgcolor: "grey.900",
                     color: "white",
-                    border: "1px solid",
+                    border: "1.5px solid",
                     borderColor: "grey.800",
                     flexShrink: 0,
+                    textAlign: "right",
                   }}
                 >
                   <Typography
                     sx={{
-                      fontSize: "0.52rem",
-                      letterSpacing: "0.1em",
-                      color: "grey.400",
+                      fontSize: "0.5rem",
+                      letterSpacing: "0.12em",
+                      color: "grey.500",
                       textTransform: "uppercase",
                       lineHeight: 1,
+                      fontWeight: 600,
                     }}
                   >
                     Total
                   </Typography>
                   <Typography
                     sx={{
-                      mt: 0.15,
-                      fontSize: { xs: "1.15rem", sm: "1.3rem", md: "1.5rem" },
+                      mt: 0.2,
+                      fontSize: { xs: "1.2rem", sm: "1.4rem", md: "1.6rem" },
                       fontWeight: 900,
-                      letterSpacing: "-0.03em",
-                      lineHeight: 1.1,
+                      letterSpacing: "-0.04em",
+                      lineHeight: 1,
                     }}
                   >
                     ${totalPrice.toLocaleString()}
@@ -421,33 +434,116 @@ function CheckoutPageContent() {
                 headrestDecalSettings={headrestDecalSettings}
               />
 
+              {/* Thumbnail strip – fully visible, contained */}
               {validShots.length > 0 ? (
                 <Box
                   sx={{
-                    mt: 0.75,
+                    mt: 1.5,
                     display: "grid",
-                    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-                    gap: { xs: 0.5, sm: 1 },
+                    gridTemplateColumns: `repeat(${Math.min(validShots.length, 4)}, minmax(0, 1fr))`,
+                    gap: { xs: 0.75, sm: 1 },
                   }}
                 >
                   {validShots.slice(0, 4).map((img, i) => (
                     <Box
                       key={i}
-                      component="img"
-                      src={img}
-                      alt={`Shot ${i + 1}`}
                       sx={{
-                        width: "100%",
-                        height: { xs: 52, sm: 72, lg: 92 },
-                        objectFit: "cover",
-                        borderRadius: 1,
-                        border: "1px solid",
+                        position: "relative",
+                        aspectRatio: "1 / 1",
+                        borderRadius: { xs: 1.5, sm: 2 },
+                        border: "1.5px solid",
                         borderColor: "divider",
+                        bgcolor: "#f7f7f7",
+                        overflow: "hidden",
+                        cursor: "pointer",
+                        transition: "border-color 0.18s, box-shadow 0.18s",
+                        "&:hover": {
+                          borderColor: "grey.500",
+                          boxShadow: "0 2px 12px rgba(0,0,0,0.10)",
+                        },
                       }}
-                    />
+                    >
+                      <Box
+                        component="img"
+                        src={img}
+                        alt={`Seat angle ${i + 1}`}
+                        sx={{
+                          position: "absolute",
+                          inset: 0,
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "contain",
+                          p: { xs: 0.5, sm: 0.75 },
+                        }}
+                      />
+                    </Box>
                   ))}
                 </Box>
               ) : null}
+
+              {/* Inline share panel */}
+              <Collapse in={shareExpanded} timeout={240}>
+                <Box
+                  sx={{
+                    mt: 1.25,
+                    p: { xs: 1.25, sm: 1.5 },
+                    borderRadius: 2,
+                    border: "1.5px solid",
+                    borderColor: "rgba(25,118,210,0.35)",
+                    bgcolor: "rgba(25,118,210,0.06)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 0.75,
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    fontWeight={700}
+                    sx={{
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      color: "text.secondary",
+                    }}
+                  >
+                    Share your design
+                  </Typography>
+                  <TextField
+                    value={shareUrl}
+                    size="small"
+                    fullWidth
+                    InputProps={{
+                      readOnly: true,
+                      sx: {
+                        fontSize: "0.76rem",
+                        bgcolor: "background.paper",
+                        borderRadius: 1.5,
+                        fontFamily: "monospace",
+                        "& input": { overflow: "hidden", textOverflow: "ellipsis" },
+                      },
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <Tooltip title={shareCopied ? "Copied!" : "Copy link"} placement="top">
+                            <IconButton
+                              size="small"
+                              onClick={() => handleCopyShareUrl(shareUrl)}
+                              sx={{ color: shareCopied ? "success.main" : "text.secondary" }}
+                            >
+                              {shareCopied ? (
+                                <CheckIcon sx={{ fontSize: 16 }} />
+                              ) : (
+                                <ContentCopyIcon sx={{ fontSize: 16 }} />
+                              )}
+                            </IconButton>
+                          </Tooltip>
+                        </InputAdornment>
+                      ),
+                    }}
+                  />
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.68rem" }}>
+                    Anyone with this link can view your exact configuration.
+                  </Typography>
+                </Box>
+              </Collapse>
             </CardContent>
           </Card>
 
@@ -456,18 +552,29 @@ function CheckoutPageContent() {
             sx={{
               display: "grid",
               gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, minmax(0, 1fr))" },
-              gap: { xs: 0.5, sm: 1 },
+              gap: { xs: 0.75, sm: 1 },
             }}
           >
             <Button
               onClick={handleStartNewDesign}
-              startIcon={<RestartAltIcon sx={{ fontSize: { xs: 16, sm: 20 } }} />}
+              startIcon={<RestartAltIcon sx={{ fontSize: { xs: 17, sm: 19 } }} />}
               variant="outlined"
               sx={{
-                justifyContent: "flex-start",
-                py: { xs: 0.75, sm: 1 },
-                fontSize: { xs: "0.72rem", sm: "0.82rem" },
-                borderRadius: { xs: 1.5, sm: 2 },
+                justifyContent: "center",
+                py: { xs: 1, sm: 1.15 },
+                fontSize: { xs: "0.76rem", sm: "0.84rem" },
+                fontWeight: 600,
+                borderRadius: 2,
+                border: "1.5px solid",
+                borderColor: "grey.300",
+                color: "text.primary",
+                gap: 0.5,
+                transition: "all 0.18s",
+                "&:hover": {
+                  borderColor: "grey.500",
+                  bgcolor: "grey.50",
+                  border: "1.5px solid",
+                },
               }}
             >
               New
@@ -475,13 +582,24 @@ function CheckoutPageContent() {
 
             <Button
               onClick={handleSaveDesign}
-              startIcon={<BookmarkBorderIcon sx={{ fontSize: { xs: 16, sm: 20 } }} />}
+              startIcon={<BookmarkBorderIcon sx={{ fontSize: { xs: 17, sm: 19 } }} />}
               variant="outlined"
               sx={{
-                justifyContent: "flex-start",
-                py: { xs: 0.75, sm: 1 },
-                fontSize: { xs: "0.72rem", sm: "0.82rem" },
-                borderRadius: { xs: 1.5, sm: 2 },
+                justifyContent: "center",
+                py: { xs: 1, sm: 1.15 },
+                fontSize: { xs: "0.76rem", sm: "0.84rem" },
+                fontWeight: 600,
+                borderRadius: 2,
+                border: "1.5px solid",
+                borderColor: "grey.300",
+                color: "text.primary",
+                gap: 0.5,
+                transition: "all 0.18s",
+                "&:hover": {
+                  borderColor: "grey.500",
+                  bgcolor: "grey.50",
+                  border: "1.5px solid",
+                },
               }}
             >
               Save
@@ -489,13 +607,26 @@ function CheckoutPageContent() {
 
             <Button
               onClick={handleSaveAndShare}
-              startIcon={<IosShareIcon sx={{ fontSize: { xs: 16, sm: 20 } }} />}
+              startIcon={<IosShareIcon sx={{ fontSize: { xs: 17, sm: 19 } }} />}
               variant="outlined"
               sx={{
-                justifyContent: "flex-start",
-                py: { xs: 0.75, sm: 1 },
-                fontSize: { xs: "0.72rem", sm: "0.82rem" },
-                borderRadius: { xs: 1.5, sm: 2 },
+                justifyContent: "center",
+                py: { xs: 1, sm: 1.15 },
+                fontSize: { xs: "0.76rem", sm: "0.84rem" },
+                fontWeight: 600,
+                borderRadius: 2,
+                border: "1.5px solid",
+                borderColor: shareExpanded ? "primary.main" : "grey.300",
+                color: shareExpanded ? "primary.main" : "text.primary",
+                bgcolor: shareExpanded ? "primary.50" : "transparent",
+                gap: 0.5,
+                transition: "all 0.18s",
+                "&:hover": {
+                  borderColor: "primary.main",
+                  bgcolor: "rgba(25,118,210,0.06)",
+                  color: "primary.main",
+                  border: "1.5px solid",
+                },
               }}
             >
               Share
@@ -503,14 +634,22 @@ function CheckoutPageContent() {
 
             <Button
               onClick={handleBuyNow}
-              endIcon={<CallMadeIcon sx={{ fontSize: { xs: 16, sm: 20 } }} />}
+              endIcon={<CallMadeIcon sx={{ fontSize: { xs: 15, sm: 17 } }} />}
               variant="contained"
               sx={{
-                py: { xs: 0.75, sm: 1 },
-                fontSize: { xs: "0.72rem", sm: "0.82rem" },
-                borderRadius: { xs: 1.5, sm: 2 },
+                justifyContent: "center",
+                py: { xs: 1, sm: 1.15 },
+                fontSize: { xs: "0.76rem", sm: "0.84rem" },
+                fontWeight: 700,
+                borderRadius: 2,
+                border: "1.5px solid transparent",
                 bgcolor: "grey.900",
-                "&:hover": { bgcolor: "grey.800" },
+                color: "white",
+                transition: "all 0.18s",
+                "&:hover": {
+                  bgcolor: "grey.800",
+                  boxShadow: "0 4px 16px rgba(0,0,0,0.22)",
+                },
               }}
             >
               Buy Now

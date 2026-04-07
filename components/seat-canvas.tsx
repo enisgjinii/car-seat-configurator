@@ -40,29 +40,23 @@ export interface SeatCanvasRef {
 
 type MeshTargetPart = "side" | "center" | "head" | "thread"
 
+function hasSurfaceId(meshName: string, surfaceId: number): boolean {
+  const escapedId = String(surfaceId).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const re = new RegExp(`(?:poly|ply)surface${escapedId}(?!\\d)`, "i")
+  return re.test(meshName)
+}
+
 function getMeshTargetPart(meshName: string): MeshTargetPart | null {
-  if (
-    meshName.includes("plysurface1") ||
-    meshName.includes("polysurface1") ||
-    meshName.includes("plysurface4") ||
-    meshName.includes("polysurface4") ||
-    meshName.includes("plysurface5") ||
-    meshName.includes("polysurface5")
-  ) {
+  if (hasSurfaceId(meshName, 1) || hasSurfaceId(meshName, 4) || hasSurfaceId(meshName, 5)) {
     return "side"
   }
 
-  if (
-    meshName.includes("plysurface2") ||
-    meshName.includes("polysurface2") ||
-    meshName.includes("polysurface6") ||
-    meshName.includes("plysurface6")
-  ) {
+  if (hasSurfaceId(meshName, 2) || hasSurfaceId(meshName, 6)) {
     return "center"
   }
 
   // Headrest patch mesh
-  if (meshName.includes("plysurface3") || meshName.includes("polysurface3")) {
+  if (hasSurfaceId(meshName, 3)) {
     return "head"
   }
 
@@ -107,10 +101,14 @@ function getMeshMaterials(child: any): any[] {
   return Array.isArray(child.material) ? child.material : [child.material]
 }
 
+function disposeOldTexture(texture: any): void {
+  if (!texture || !texture.dispose) return
+  texture.dispose()
+}
+
+/** @deprecated Use disposeOldTexture instead */
 function disposeGeneratedHeadrestTexture(texture: any): void {
-  if (texture?.userData?.generatedHeadrestComposite && texture.dispose) {
-    texture.dispose()
-  }
+  disposeOldTexture(texture)
 }
 
 // ─── Smooth color crossfade duration (ms) ───────────────────────────────
@@ -144,6 +142,21 @@ function triggerColorCrossfade(child: THREE.Mesh): void {
 /**
  * Apply a texture either as tiled fabric or as direct UV-mapped artwork.
  */
+function clearColorCrossfade(material: any): void {
+  if (!material.userData) return
+  delete material.userData.fadeStart
+  delete material.userData.fadeFromColor
+  delete material.userData.fadeTargetColor
+}
+
+function clearTextureFade(material: any): void {
+  if (!material.userData) return
+  delete material.userData.textureFadeStart
+  delete material.userData.textureFadeFromOpacity
+  delete material.userData.textureFadeTargetOpacity
+  delete material.userData.textureFadeFromColorScalar
+}
+
 function applyTextureMaterial(
   material: any,
   textureLoader: THREE.TextureLoader,
@@ -158,6 +171,9 @@ function applyTextureMaterial(
   }
   material.userData.appearanceKey = appearanceKey
 
+  // Cancel any active color crossfade — texture fade will take over
+  clearColorCrossfade(material)
+
   const requestId = (material.userData.textureRequestId ?? 0) + 1
   material.userData.textureRequestId = requestId
 
@@ -168,6 +184,9 @@ function applyTextureMaterial(
     textureSource,
     (texture) => {
       if (material.userData?.textureRequestId !== requestId) return
+
+      // Clear any lingering color crossfade that may have started before the load
+      clearColorCrossfade(material)
 
       const useUvMap = mappingMode === "uv"
       texture.flipY = !useUvMap
@@ -186,7 +205,7 @@ function applyTextureMaterial(
 
       texture.needsUpdate = true
 
-      disposeGeneratedHeadrestTexture(material.map)
+      disposeOldTexture(material.map)
       material.map = texture
       material.bumpMap = useUvMap ? null : texture
       material.bumpScale = useUvMap ? 0 : 0.05
@@ -211,7 +230,7 @@ function applyTextureMaterial(
     () => {
       if (material.userData?.textureRequestId !== requestId) return
 
-      disposeGeneratedHeadrestTexture(material.map)
+      disposeOldTexture(material.map)
       material.map = null
       if ("color" in material) {
         material.color.copy(originalColor)
@@ -230,20 +249,20 @@ function applyColorMaterial(material: any, color: string): void {
   }
   material.userData.appearanceKey = appearanceKey
 
+  // Cancel pending texture loads so stale callbacks don't overwrite this color
+  material.userData.textureRequestId = (material.userData.textureRequestId ?? 0) + 1
+
   if (material.map) {
-    disposeGeneratedHeadrestTexture(material.map)
+    disposeOldTexture(material.map)
     material.map = null
   }
   if (material.bumpMap) {
+    disposeOldTexture(material.bumpMap)
     material.bumpMap = null
   }
 
-  if (material.userData?.textureFadeStart !== undefined) {
-    delete material.userData.textureFadeStart
-    delete material.userData.textureFadeFromOpacity
-    delete material.userData.textureFadeTargetOpacity
-    delete material.userData.textureFadeFromColorScalar
-  }
+  // Clear any active texture fade animation
+  clearTextureFade(material)
 
   const baseOpacity = material.userData?.baseOpacity ?? 1
   const baseTransparent = material.userData?.baseTransparent ?? false
@@ -278,6 +297,9 @@ function applyHeadrestArtworkMaterial(
   }
   material.userData.appearanceKey = appearanceKey
 
+  // Cancel any active color crossfade — headrest texture fade will take over
+  clearColorCrossfade(material)
+
   const requestId = (material.userData.textureRequestId ?? 0) + 1
   material.userData.textureRequestId = requestId
 
@@ -288,9 +310,12 @@ function applyHeadrestArtworkMaterial(
     .then((texture) => {
       if (!texture || material.userData?.textureRequestId !== requestId) return
 
+      // Clear any color crossfade that started before the async build completed
+      clearColorCrossfade(material)
+
       texture.userData = { ...texture.userData, generatedHeadrestComposite: true }
 
-      disposeGeneratedHeadrestTexture(material.map)
+      disposeOldTexture(material.map)
       material.map = texture
       material.bumpMap = null
       material.bumpScale = 0
@@ -311,11 +336,13 @@ function applyHeadrestArtworkMaterial(
       }
       material.needsUpdate = true
     })
-    .catch(() => {
+    .catch((error) => {
+      console.error("[SeatCanvas] Failed to build headrest composite texture:", error)
       if (material.userData?.textureRequestId !== requestId) return
 
-      disposeGeneratedHeadrestTexture(material.map)
+      disposeOldTexture(material.map)
       material.map = null
+      clearTextureFade(material)
       if ("color" in material) {
         material.color.copy(originalColor)
       }
@@ -385,7 +412,8 @@ function SeatModel({
     return Math.max(1, Math.min(16, max))
   }, [gl])
 
-  const previousPartColorsRef = useRef(partColors)
+  const previousPartColorsRef = useRef<SeatCanvasProps["partColors"] | null>(null)
+  const previousHeadrestSettingsRef = useRef<HeadrestDecalSettings | null>(null)
 
   useEffect(() => {
     return () => {
@@ -395,7 +423,7 @@ function SeatModel({
         const materials = getMeshMaterials(child)
         for (const material of materials) {
           if (!material) continue
-          disposeGeneratedHeadrestTexture(material.map)
+          disposeOldTexture(material.map)
           material.dispose?.()
         }
       })
@@ -479,11 +507,26 @@ function SeatModel({
     if (!scene) return
 
     const previousPartColors = previousPartColorsRef.current
+    const previousHeadrestSettings = previousHeadrestSettingsRef.current
+    const isFirstRun = previousPartColors === null
+    const headrestSettingsChanged =
+      isFirstRun ||
+      previousHeadrestSettings === null ||
+      previousHeadrestSettings.imageUrl !== headrestDecalSettings.imageUrl ||
+      previousHeadrestSettings.offsetX !== headrestDecalSettings.offsetX ||
+      previousHeadrestSettings.offsetY !== headrestDecalSettings.offsetY ||
+      previousHeadrestSettings.scale !== headrestDecalSettings.scale
+
+    // Detect which parts have a new color/texture value
     const changedParts = new Set<MeshTargetPart>()
     for (const part of Object.keys(partColors) as MeshTargetPart[]) {
-      if (previousPartColors[part] !== partColors[part]) {
+      if (isFirstRun || previousPartColors[part] !== partColors[part]) {
         changedParts.add(part)
       }
+    }
+    // If only headrest decal settings changed, ensure head part is reprocessed
+    if (headrestSettingsChanged && !changedParts.has("head")) {
+      changedParts.add("head")
     }
 
     scene.traverse((child: any) => {
@@ -493,7 +536,10 @@ function SeatModel({
         const targetPart = getMeshTargetPart(n)
         if (targetPart && changedParts.has(targetPart)) {
           ensureIndependentMaterials(child)
-          triggerColorCrossfade(child as THREE.Mesh)
+          // Only animate color crossfade if we had a previous render (skip on first mount)
+          if (!isFirstRun) {
+            triggerColorCrossfade(child as THREE.Mesh)
+          }
         }
       }
 
@@ -501,6 +547,7 @@ function SeatModel({
     })
 
     previousPartColorsRef.current = partColors
+    previousHeadrestSettingsRef.current = headrestDecalSettings
   }, [scene, partColors, textureLoader, maxAnisotropy, headrestDecalSettings])
 
   return (

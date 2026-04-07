@@ -1,21 +1,37 @@
 "use client"
 
+import BookmarkAddedIcon from "@mui/icons-material/BookmarkAdded"
+import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder"
+import FolderOpenIcon from "@mui/icons-material/FolderOpen"
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart"
 import ViewInArIcon from "@mui/icons-material/ViewInAr"
 import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material"
-import { memo } from "react"
+import { memo, useState } from "react"
 
 interface PriceDisplayProps {
   price: number
   onBuyNow: () => void
   onViewAR?: () => void
+  onSavePreset?: () => void
+  onViewPresets?: () => void
 }
 
 export const PriceDisplay = memo(function PriceDisplay({
   price,
   onBuyNow,
   onViewAR,
+  onSavePreset,
+  onViewPresets,
 }: PriceDisplayProps) {
+  const [saved, setSaved] = useState(false)
+
+  const handleSave = () => {
+    if (!onSavePreset) return
+    onSavePreset()
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2200)
+  }
+
   return (
     <Box
       sx={{
@@ -50,6 +66,55 @@ export const PriceDisplay = memo(function PriceDisplay({
             }}
           >
             <ViewInArIcon sx={{ fontSize: { xs: 16, sm: 18, md: 24 } }} />
+          </IconButton>
+        </Tooltip>
+      )}
+
+      {/* Save preset button */}
+      {onSavePreset && (
+        <Tooltip title={saved ? "Saved!" : "Save preset"} arrow>
+          <IconButton
+            onClick={handleSave}
+            sx={{
+              minHeight: { xs: 34, md: 40 },
+              minWidth: { xs: 34, md: 40 },
+              borderRadius: 2.5,
+              bgcolor: saved ? "rgba(76,175,80,0.12)" : "rgba(0, 0, 0, 0.04)",
+              color: saved ? "success.main" : "text.secondary",
+              transition: "all 0.2s ease",
+              "&:hover": {
+                bgcolor: saved ? "rgba(76,175,80,0.18)" : "rgba(0, 0, 0, 0.08)",
+                transform: "scale(1.05)",
+              },
+            }}
+          >
+            {saved ? (
+              <BookmarkAddedIcon sx={{ fontSize: { xs: 16, sm: 18, md: 22 } }} />
+            ) : (
+              <BookmarkBorderIcon sx={{ fontSize: { xs: 16, sm: 18, md: 22 } }} />
+            )}
+          </IconButton>
+        </Tooltip>
+      )}
+
+      {/* View saved presets */}
+      {onViewPresets && (
+        <Tooltip title="View saved presets" arrow>
+          <IconButton
+            onClick={onViewPresets}
+            sx={{
+              minHeight: { xs: 34, md: 40 },
+              minWidth: { xs: 34, md: 40 },
+              borderRadius: 2.5,
+              bgcolor: "rgba(0, 0, 0, 0.04)",
+              transition: "all 0.15s ease",
+              "&:hover": {
+                bgcolor: "rgba(0, 0, 0, 0.08)",
+                transform: "scale(1.05)",
+              },
+            }}
+          >
+            <FolderOpenIcon sx={{ fontSize: { xs: 16, sm: 18, md: 22 } }} />
           </IconButton>
         </Tooltip>
       )}

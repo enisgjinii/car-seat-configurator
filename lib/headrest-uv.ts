@@ -250,35 +250,39 @@ export async function createCenteredHeadrestUV(
   container.style.pointerEvents = "none"
   document.body.append(container)
 
-  const stage = new Konva.Stage({
-    container,
-    width: canvasSize,
-    height: canvasSize,
-  })
+  let stage: InstanceType<typeof Konva.Stage> | null = null
 
-  const layer = new Konva.Layer()
-  stage.add(layer)
+  try {
+    stage = new Konva.Stage({
+      container,
+      width: canvasSize,
+      height: canvasSize,
+    })
 
-  const konvaImage = new Konva.Image({
-    image: preparedArtwork,
-    width: drawWidth,
-    height: drawHeight,
-    x,
-    y,
-  })
+    const layer = new Konva.Layer()
+    stage.add(layer)
 
-  layer.add(konvaImage)
-  layer.draw()
+    const konvaImage = new Konva.Image({
+      image: preparedArtwork,
+      width: drawWidth,
+      height: drawHeight,
+      x,
+      y,
+    })
 
-  const dataUrl = stage.toDataURL({
-    mimeType: "image/png",
-    pixelRatio: 1,
-  })
+    layer.add(konvaImage)
+    layer.draw()
 
-  stage.destroy()
-  container.remove()
+    const dataUrl = stage.toDataURL({
+      mimeType: "image/png",
+      pixelRatio: 1,
+    })
 
-  return dataUrl
+    return dataUrl
+  } finally {
+    if (stage) stage.destroy()
+    if (container.parentNode) container.remove()
+  }
 }
 
 /**

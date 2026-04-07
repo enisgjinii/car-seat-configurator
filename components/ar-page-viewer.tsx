@@ -29,34 +29,26 @@ const isTextureSource = (value: string): boolean => {
   )
 }
 
+const hasSurfaceId = (materialName: string, surfaceId: number): boolean => {
+  const escapedId = String(surfaceId).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const re = new RegExp(`(?:poly|ply)surface${escapedId}(?!\\d)`, "i")
+  return re.test(materialName)
+}
+
 const getMaterialTargetPart = (materialName: string): keyof PartColors | null => {
   if (
-    materialName.includes("plysurface1") ||
-    materialName.includes("polysurface1") ||
-    materialName.includes("plysurface4") ||
-    materialName.includes("polysurface4") ||
-    materialName.includes("plysurface5") ||
-    materialName.includes("polysurface5") ||
-    materialName.includes("side")
+    hasSurfaceId(materialName, 1) ||
+    hasSurfaceId(materialName, 4) ||
+    hasSurfaceId(materialName, 5)
   ) {
     return "side"
   }
 
-  if (
-    materialName.includes("plysurface2") ||
-    materialName.includes("polysurface2") ||
-    materialName.includes("plysurface6") ||
-    materialName.includes("polysurface6") ||
-    materialName.includes("center")
-  ) {
+  if (hasSurfaceId(materialName, 2) || hasSurfaceId(materialName, 6)) {
     return "center"
   }
 
-  if (
-    materialName.includes("plysurface3") ||
-    materialName.includes("polysurface3") ||
-    materialName.includes("head")
-  ) {
+  if (hasSurfaceId(materialName, 3)) {
     return "head"
   }
 
