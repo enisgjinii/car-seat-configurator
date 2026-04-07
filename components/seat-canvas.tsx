@@ -614,98 +614,100 @@ function OrbitTargetOffset({ yOffset }: { yOffset?: number }) {
   )
 }
 
-export const SeatCanvas = memo(forwardRef<SeatCanvasRef, SeatCanvasProps>(
-  (
-    {
-      partColors,
-      headrestDecalSettings,
-      activePart,
-      seatSelection,
-      cameraFit = 1.2,
-      orbitTargetYOffset = 3,
-    },
-    ref
-  ) => {
-    const captureRef = useRef<(() => Promise<string[]>) | null>(null)
-    const { modelUrl } = useSecureModelUrl("chair")
-
-    useImperativeHandle(ref, () => ({
-      captureScreenshots: async () => {
-        if (captureRef.current) {
-          return await captureRef.current()
-        }
-        return []
+export const SeatCanvas = memo(
+  forwardRef<SeatCanvasRef, SeatCanvasProps>(
+    (
+      {
+        partColors,
+        headrestDecalSettings,
+        activePart,
+        seatSelection,
+        cameraFit = 1.2,
+        orbitTargetYOffset = 3,
       },
-    }))
+      ref
+    ) => {
+      const captureRef = useRef<(() => Promise<string[]>) | null>(null)
+      const { modelUrl } = useSecureModelUrl("chair")
 
-    return (
-      <div className="relative h-full w-full overflow-hidden bg-gray-100">
-        <Canvas
-          shadows
-          dpr={[1, 2]}
-          camera={{ fov: 50, position: [0, 0, 150] }}
-          gl={{
-            preserveDrawingBuffer: true,
-            powerPreference: "high-performance",
-            antialias: true,
-          }}
-          performance={{ min: 0.5 }}
-          style={{ position: "relative", zIndex: 0 }}
-        >
-          {/* Stage handles lighting and smooth camera animation */}
-          <Suspense
-            fallback={
-              <Html center>
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: 8,
-                    userSelect: "none",
-                  }}
-                >
+      useImperativeHandle(ref, () => ({
+        captureScreenshots: async () => {
+          if (captureRef.current) {
+            return await captureRef.current()
+          }
+          return []
+        },
+      }))
+
+      return (
+        <div className="relative h-full w-full overflow-hidden bg-gray-100">
+          <Canvas
+            shadows
+            dpr={[1, 2]}
+            camera={{ fov: 50, position: [0, 0, 150] }}
+            gl={{
+              preserveDrawingBuffer: true,
+              powerPreference: "high-performance",
+              antialias: true,
+            }}
+            performance={{ min: 0.5 }}
+            style={{ position: "relative", zIndex: 0 }}
+          >
+            {/* Stage handles lighting and smooth camera animation */}
+            <Suspense
+              fallback={
+                <Html center>
                   <div
                     style={{
-                      width: 28,
-                      height: 28,
-                      border: "2.5px solid #e0e0e0",
-                      borderTopColor: "#1a1a1a",
-                      borderRadius: "50%",
-                      animation: "spin 0.8s linear infinite",
-                    }}
-                  />
-                  <span
-                    style={{
-                      color: "#aaa",
-                      fontSize: "0.65rem",
-                      letterSpacing: "0.14em",
-                      textTransform: "uppercase",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: 8,
+                      userSelect: "none",
                     }}
                   >
-                    Loading model…
-                  </span>
-                  <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
-                </div>
-              </Html>
-            }
-          >
-            {modelUrl && (
-              <Stage environment="city" intensity={0.6} adjustCamera={cameraFit}>
-                <SeatModel
-                  partColors={partColors}
-                  headrestDecalSettings={headrestDecalSettings}
-                  modelUrl={modelUrl}
-                />
-              </Stage>
-            )}
-          </Suspense>
-          <OrbitTargetOffset yOffset={orbitTargetYOffset} />
-          <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
-        </Canvas>
-      </div>
-    )
-  }
-))
+                    <div
+                      style={{
+                        width: 28,
+                        height: 28,
+                        border: "2.5px solid #e0e0e0",
+                        borderTopColor: "#1a1a1a",
+                        borderRadius: "50%",
+                        animation: "spin 0.8s linear infinite",
+                      }}
+                    />
+                    <span
+                      style={{
+                        color: "#aaa",
+                        fontSize: "0.65rem",
+                        letterSpacing: "0.14em",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      Loading model…
+                    </span>
+                    <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+                  </div>
+                </Html>
+              }
+            >
+              {modelUrl && (
+                <Stage environment="city" intensity={0.6} adjustCamera={cameraFit}>
+                  <SeatModel
+                    partColors={partColors}
+                    headrestDecalSettings={headrestDecalSettings}
+                    modelUrl={modelUrl}
+                  />
+                </Stage>
+              )}
+            </Suspense>
+            <OrbitTargetOffset yOffset={orbitTargetYOffset} />
+            <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
+          </Canvas>
+        </div>
+      )
+    }
+  )
+)
 
 SeatCanvas.displayName = "SeatCanvas"

@@ -382,7 +382,11 @@ export default function AdminDashboard() {
                 <Typography fontWeight={700} sx={{ fontSize: { xs: 13, sm: 15 } }}>
                   Catalog Growth
                 </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: 10, sm: 12 } }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontSize: { xs: 10, sm: 12 } }}
+                >
                   New records per month — last 6 months
                 </Typography>
               </Box>
@@ -401,7 +405,9 @@ export default function AdminDashboard() {
                 ))}
               </Stack>
             </Box>
-            <CardContent sx={{ p: { xs: 0.75, sm: 1.5 }, "&:last-child": { pb: { xs: 0.75, sm: 1.5 } } }}>
+            <CardContent
+              sx={{ p: { xs: 0.75, sm: 1.5 }, "&:last-child": { pb: { xs: 0.75, sm: 1.5 } } }}
+            >
               <Box sx={{ height: { xs: 180, sm: 220 } }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
@@ -620,7 +626,11 @@ export default function AdminDashboard() {
                 <Typography fontWeight={700} sx={{ fontSize: { xs: 13, sm: 15 } }}>
                   Recent Catalog Updates
                 </Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: 10, sm: 12 } }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontSize: { xs: 10, sm: 12 } }}
+                >
                   Latest additions
                 </Typography>
               </Box>
@@ -701,13 +711,23 @@ export default function AdminDashboard() {
               <Typography fontWeight={700} sx={{ fontSize: { xs: 13, sm: 15 } }}>
                 Quick Access
               </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: 10, sm: 12 } }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontSize: { xs: 10, sm: 12 } }}
+              >
                 Jump to any admin section
               </Typography>
             </Box>
             <Divider />
             <CardContent sx={{ p: { xs: 1, sm: 1.5 }, "&:last-child": { pb: { xs: 1, sm: 1.5 } } }}>
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "1fr 1fr" }, gap: { xs: 0.75, sm: 1 } }}>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr 1fr", sm: "1fr 1fr" },
+                  gap: { xs: 0.75, sm: 1 },
+                }}
+              >
                 {visibleQuickLinks.map((q) => {
                   const Icon = q.icon
                   return (
@@ -755,7 +775,11 @@ export default function AdminDashboard() {
               <Typography fontWeight={700} sx={{ fontSize: { xs: 13, sm: 15 } }}>
                 System Health
               </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: 10, sm: 12 } }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontSize: { xs: 10, sm: 12 } }}
+              >
                 Environment status
               </Typography>
             </Box>

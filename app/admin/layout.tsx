@@ -433,7 +433,12 @@ function SidebarFooter({
       ) : (
         <Box sx={{ display: "flex", justifyContent: "center", mb: 0.5 }}>
           <SidebarIconAction title={modeLabel}>
-            <IconButton onClick={colorMode.toggleColorMode} color="inherit" size="small" aria-label="Toggle dark mode">
+            <IconButton
+              onClick={colorMode.toggleColorMode}
+              color="inherit"
+              size="small"
+              aria-label="Toggle dark mode"
+            >
               {toggleIcon}
             </IconButton>
           </SidebarIconAction>

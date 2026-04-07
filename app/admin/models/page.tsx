@@ -214,12 +214,20 @@ export default function ModelsPage() {
             render: (row: Model) => (
               <>
                 <Tooltip title="Edit">
-                  <IconButton onClick={() => handleOpenDialog(row)} color="primary" aria-label="Edit model">
+                  <IconButton
+                    onClick={() => handleOpenDialog(row)}
+                    color="primary"
+                    aria-label="Edit model"
+                  >
                     <EditIcon />
                   </IconButton>
                 </Tooltip>
                 <Tooltip title="Delete">
-                  <IconButton onClick={() => handleDelete(row.id)} color="error" aria-label="Delete model">
+                  <IconButton
+                    onClick={() => handleDelete(row.id)}
+                    color="error"
+                    aria-label="Delete model"
+                  >
                     <DeleteIcon />
                   </IconButton>
                 </Tooltip>

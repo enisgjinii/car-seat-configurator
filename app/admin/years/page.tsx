@@ -131,7 +131,11 @@ export default function YearsPage() {
             align: "right" as const,
             render: (row: Year) => (
               <Tooltip title="Delete">
-                <IconButton onClick={() => handleDelete(row.id)} color="error" aria-label="Delete year">
+                <IconButton
+                  onClick={() => handleDelete(row.id)}
+                  color="error"
+                  aria-label="Delete year"
+                >
                   <DeleteIcon />
                 </IconButton>
               </Tooltip>

@@ -200,12 +200,20 @@ export default function BrandsPage() {
             render: (row: Brand) => (
               <>
                 <Tooltip title="Edit">
-                  <IconButton onClick={() => handleOpenDialog(row)} color="primary" aria-label="Edit brand">
+                  <IconButton
+                    onClick={() => handleOpenDialog(row)}
+                    color="primary"
+                    aria-label="Edit brand"
+                  >
                     <EditIcon />
                   </IconButton>
                 </Tooltip>
                 <Tooltip title="Delete">
-                  <IconButton onClick={() => handleDelete(row.id)} color="error" aria-label="Delete brand">
+                  <IconButton
+                    onClick={() => handleDelete(row.id)}
+                    color="error"
+                    aria-label="Delete brand"
+                  >
                     <DeleteIcon />
                   </IconButton>
                 </Tooltip>
