@@ -1,6 +1,7 @@
 "use client"
 
 import { Box, Chip, Typography } from "@mui/material"
+import { memo } from "react"
 
 import { useMaterialCatalog } from "@/hooks/use-material-catalog"
 import { findMaterialByColor, findMaterialById } from "@/lib/material-catalog"
@@ -34,13 +35,13 @@ function isTextureSource(value?: string): boolean {
 function getValueLabel(value: string): string {
   if (!value) return "-"
   if (value.startsWith("#")) return value.toUpperCase()
-  if (value.startsWith("data:image")) return "Uploaded"
-  if (value.startsWith("blob:")) return "Generated"
+  if (value.startsWith("data:image")) return "Custom"
+  if (value.startsWith("blob:")) return "AI Generated"
   if (value.startsWith("/")) return "Texture"
   return value
 }
 
-export function MaterialSelections({
+export const MaterialSelections = memo(function MaterialSelections({
   partColors,
   appliedMaterials,
   seatPreviewImages,
@@ -53,8 +54,8 @@ export function MaterialSelections({
       data-has-preview-images={hasSeatPreviewImages}
       sx={{
         display: "grid",
-        gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-        gap: 0.85,
+        gridTemplateColumns: { xs: "1fr 1fr", sm: "1fr 1fr" },
+        gap: { xs: 0.6, sm: 0.85 },
       }}
     >
       {PARTS.map((part) => {
@@ -83,97 +84,89 @@ export function MaterialSelections({
             sx={{
               display: "flex",
               alignItems: "center",
-              gap: 0.9,
-              p: 0.9,
-              borderRadius: 2.5,
-              border: "1px solid rgba(33, 28, 20, 0.08)",
-              bgcolor: "#fcfaf7",
+              gap: { xs: 0.65, sm: 0.9 },
+              p: { xs: 0.7, sm: 0.9 },
+              borderRadius: 1.5,
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.paper",
               minWidth: 0,
             }}
           >
             <Box
               sx={{
-                width: 36,
-                height: 36,
-                borderRadius: 2,
+                width: { xs: 30, sm: 36 },
+                height: { xs: 30, sm: 36 },
+                borderRadius: 1,
                 flexShrink: 0,
-                bgcolor: isTexture ? "#dfd8cc" : colorCode || "#dfd8cc",
+                bgcolor: isTexture ? "action.hover" : colorCode || "action.hover",
                 backgroundImage: isTexture && colorCode ? `url(${colorCode})` : "none",
                 backgroundSize: "cover",
                 backgroundPosition: "center",
-                border: "1px solid rgba(33, 28, 20, 0.08)",
+                border: "1px solid",
+                borderColor: "divider",
               }}
             />
 
             <Box sx={{ minWidth: 0, flex: 1 }}>
               <Typography
+                variant="caption"
+                color="text.secondary"
                 sx={{
-                  fontSize: "0.64rem",
-                  letterSpacing: "0.14em",
-                  color: "#9b917f",
-                  textTransform: "uppercase",
-                  fontWeight: 800,
+                  letterSpacing: "0.08em",
+                  fontSize: { xs: "0.56rem", sm: "0.65rem" },
+                  lineHeight: 1.2,
                 }}
               >
                 {part.label}
               </Typography>
               <Typography
                 sx={{
-                  mt: 0.15,
-                  fontSize: "0.88rem",
-                  color: "#211d18",
+                  mt: 0.1,
+                  fontSize: { xs: "0.74rem", sm: "0.88rem" },
                   fontWeight: 800,
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
+                  lineHeight: 1.3,
                 }}
               >
                 {materialName}
               </Typography>
-              <Typography
-                sx={{
-                  fontSize: "0.72rem",
-                  color: "#8c8273",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {valueLabel}
-              </Typography>
-            </Box>
-
-            <Box
-              sx={{ display: "flex", flexDirection: "column", gap: 0.45, alignItems: "flex-end" }}
-            >
-              <Chip
-                label={materialCode}
-                size="small"
-                sx={{
-                  height: 20,
-                  fontSize: "0.58rem",
-                  bgcolor: "#efe9de",
-                  color: "#6b5f4d",
-                  borderRadius: 999,
-                }}
-              />
-              {materialPrice > 0 ? (
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.1 }}>
                 <Chip
-                  label={`+${materialPrice}$`}
+                  label={materialCode}
                   size="small"
                   sx={{
-                    height: 20,
-                    fontSize: "0.58rem",
-                    bgcolor: "#fff0ee",
-                    color: "#c24a2d",
+                    height: 16,
+                    fontSize: "0.52rem",
+                    bgcolor: "background.paper",
+                    color: "text.secondary",
+                    border: "1px solid",
+                    borderColor: "divider",
                     borderRadius: 999,
+                    "& .MuiChip-label": { px: 0.6 },
                   }}
                 />
-              ) : null}
+                {materialPrice > 0 ? (
+                  <Chip
+                    label={`+$${materialPrice}`}
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                    sx={{
+                      height: 16,
+                      fontSize: "0.52rem",
+                      borderRadius: 999,
+                      "& .MuiChip-label": { px: 0.6 },
+                    }}
+                  />
+                ) : null}
+              </Box>
             </Box>
           </Box>
         )
       })}
     </Box>
   )
-}
+})

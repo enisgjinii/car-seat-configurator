@@ -423,6 +423,7 @@ function SidebarFooter({
               onClick={colorMode.toggleColorMode}
               color="inherit"
               size="small"
+              aria-label="Toggle dark mode"
               sx={{ flexShrink: 0 }}
             >
               {toggleIcon}
@@ -432,7 +433,7 @@ function SidebarFooter({
       ) : (
         <Box sx={{ display: "flex", justifyContent: "center", mb: 0.5 }}>
           <SidebarIconAction title={modeLabel}>
-            <IconButton onClick={colorMode.toggleColorMode} color="inherit" size="small">
+            <IconButton onClick={colorMode.toggleColorMode} color="inherit" size="small" aria-label="Toggle dark mode">
               {toggleIcon}
             </IconButton>
           </SidebarIconAction>
@@ -548,11 +549,11 @@ function SidebarNav({
           display: { xs: "block", lg: "none" },
           "& .MuiDrawer-paper": {
             boxSizing: "border-box",
-            width: "min(78vw, 284px)",
-            maxWidth: 284,
+            width: { xs: "min(82vw, 300px)", sm: "min(78vw, 284px)" },
+            maxWidth: 300,
             borderRight: "1px solid rgba(0,0,0,0.08)",
-            borderTopRightRadius: 18,
-            borderBottomRightRadius: 18,
+            borderTopRightRadius: { xs: 14, sm: 18 },
+            borderBottomRightRadius: { xs: 14, sm: 18 },
             overflow: "hidden",
           },
         }}
@@ -651,11 +652,11 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     return (
       <Box
         sx={{
-          minHeight: "100vh",
+          minHeight: "100dvh",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          p: { xs: 2, sm: 3 },
+          p: { xs: 1.25, sm: 2, md: 3 },
           bgcolor: "background.default",
           backgroundImage:
             theme.palette.mode === "light"
@@ -707,23 +708,44 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
         >
           <Toolbar
             sx={{
-              minHeight: 68,
-              px: { xs: 1.5, sm: 2 },
-              gap: 1,
+              minHeight: { xs: 56, sm: 64 },
+              px: { xs: 1, sm: 2 },
+              gap: 0.75,
             }}
           >
-            <IconButton edge="start" onClick={() => setMobileNavOpen(true)} color="inherit">
+            <IconButton
+              edge="start"
+              onClick={() => setMobileNavOpen(true)}
+              color="inherit"
+              aria-label="Open navigation menu"
+              sx={{ mr: 0.25 }}
+            >
               <MenuIcon />
             </IconButton>
             <Box sx={{ minWidth: 0, flex: 1 }}>
-              <Typography variant="subtitle1" fontWeight={800} noWrap>
+              <Typography
+                variant="subtitle1"
+                fontWeight={800}
+                noWrap
+                sx={{ fontSize: { xs: "0.9rem", sm: "1rem" } }}
+              >
                 {currentPageLabel}
               </Typography>
-              <Typography variant="body2" color="text.secondary" noWrap>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                noWrap
+                sx={{ fontSize: { xs: "0.72rem", sm: "0.8rem" } }}
+              >
                 {profileEmail}
               </Typography>
             </Box>
-            <Chip size="small" color="primary" label={ADMIN_ROLE_LABELS[currentRole]} />
+            <Chip
+              size="small"
+              color="primary"
+              label={ADMIN_ROLE_LABELS[currentRole]}
+              sx={{ fontSize: { xs: "0.65rem", sm: "0.75rem" } }}
+            />
           </Toolbar>
         </AppBar>
 
@@ -732,7 +754,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
           component="main"
           sx={{
             flexGrow: 1,
-            p: { xs: 1.5, sm: 2.25, lg: 4 },
+            p: { xs: 1, sm: 1.5, md: 2.25, lg: 4 },
             width: "100%",
             minHeight: "100dvh",
             bgcolor: "background.default",

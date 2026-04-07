@@ -1,6 +1,7 @@
 "use client"
 
 import { Box, Tab, Tabs } from "@mui/material"
+import { memo } from "react"
 
 import type { IndividualSeat } from "../../hooks/use-seat-configurator"
 
@@ -9,15 +10,18 @@ interface SeatSelectionTabsProps {
   onSelect: (selection: IndividualSeat) => void
 }
 
-export function SeatSelectionTabs({ selectedSeat, onSelect }: SeatSelectionTabsProps) {
+export const SeatSelectionTabs = memo(function SeatSelectionTabs({
+  selectedSeat,
+  onSelect,
+}: SeatSelectionTabsProps) {
   return (
     <Box
       sx={{
-        bgcolor: "rgba(255, 255, 255, 0.9)",
-        backdropFilter: "blur(10px)",
-        borderRadius: { xs: 3, md: 4 },
-        p: 0.5,
-        boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
+        bgcolor: "rgba(255, 255, 255, 0.92)",
+        backdropFilter: "blur(12px)",
+        borderRadius: { xs: 2.5, md: 3.5 },
+        p: 0.4,
+        boxShadow: "0 4px 24px rgba(0,0,0,0.08)",
         width: { xs: "100%", sm: "auto" },
         minWidth: 0,
       }}
@@ -29,17 +33,17 @@ export function SeatSelectionTabs({ selectedSeat, onSelect }: SeatSelectionTabsP
         scrollButtons={false}
         sx={{
           width: { xs: "100%", sm: "auto" },
-          minHeight: { xs: 36, md: 40 },
+          minHeight: { xs: 34, md: 40 },
           "& .MuiTab-root": {
-            minHeight: { xs: 36, md: 40 },
+            minHeight: { xs: 34, md: 40 },
             minWidth: "auto",
             flex: { xs: 1, sm: "initial" },
-            borderRadius: 3,
+            borderRadius: 2.5,
             textTransform: "none",
             fontWeight: 600,
-            fontSize: { xs: "0.75rem", sm: "0.8rem", lg: "0.9rem" },
-            px: { xs: 1.5, sm: 2, lg: 3 },
-            transition: "all 0.2s",
+            fontSize: { xs: "0.68rem", sm: "0.78rem", lg: "0.88rem" },
+            px: { xs: 1, sm: 1.75, lg: 2.5 },
+            transition: "all 0.15s ease",
             "&.Mui-selected": {
               bgcolor: "black",
               color: "white",
@@ -57,4 +61,4 @@ export function SeatSelectionTabs({ selectedSeat, onSelect }: SeatSelectionTabsP
       </Tabs>
     </Box>
   )
-}
+})

@@ -254,18 +254,22 @@ export default function AdminDashboard() {
     <Stack spacing={2}>
       {/* Hero Banner */}
       <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
-        <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
+        <CardContent sx={{ p: { xs: 1.5, sm: 2, md: 3 } }}>
           <Box
             sx={{
               display: "flex",
               alignItems: { xs: "flex-start", sm: "center" },
               justifyContent: "space-between",
-              gap: 2,
+              gap: { xs: 1.5, sm: 2 },
               flexDirection: { xs: "column", sm: "row" },
             }}
           >
             <Box>
-              <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1.1 }}>
+              <Typography
+                variant="h4"
+                fontWeight={800}
+                sx={{ lineHeight: 1.1, fontSize: { xs: "1.5rem", sm: "1.8rem", md: "2.125rem" } }}
+              >
                 Dashboard
               </Typography>
               <Typography color="text.secondary" sx={{ mt: 0.5, fontSize: 14 }}>
@@ -309,9 +313,9 @@ export default function AdminDashboard() {
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: "repeat(4, 1fr)",
-              gap: 1.5,
-              mt: 2.5,
+              gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" },
+              gap: { xs: 0.75, sm: 1.5 },
+              mt: { xs: 1.5, md: 2.5 },
             }}
           >
             {statCards.map((card) => (
@@ -321,10 +325,10 @@ export default function AdminDashboard() {
                 href={card.href}
                 sx={{
                   textDecoration: "none",
-                  borderRadius: 2,
+                  borderRadius: { xs: 1.5, sm: 2 },
                   border: "1px solid",
                   borderColor: "divider",
-                  p: 1.5,
+                  p: { xs: 1, sm: 1.5 },
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "center",
@@ -336,10 +340,17 @@ export default function AdminDashboard() {
                   },
                 }}
               >
-                <Typography variant="h4" fontWeight={800} sx={{ lineHeight: 1 }}>
+                <Typography
+                  variant="h4"
+                  fontWeight={800}
+                  sx={{
+                    lineHeight: 1,
+                    fontSize: { xs: "1.5rem", sm: "1.8rem", md: "2.125rem" },
+                  }}
+                >
                   {card.value}
                 </Typography>
-                <Typography color="text.secondary" sx={{ fontSize: 12, mt: 0.5 }}>
+                <Typography color="text.secondary" sx={{ fontSize: { xs: 11, sm: 12 }, mt: 0.5 }}>
                   {card.label}
                 </Typography>
               </Box>
@@ -349,7 +360,7 @@ export default function AdminDashboard() {
       </Card>
 
       {/* Charts row */}
-      <Grid container spacing={2} alignItems="stretch">
+      <Grid container spacing={{ xs: 1, sm: 2 }} alignItems="stretch">
         {/* Growth area chart */}
         <Grid size={{ xs: 12, lg: 8 }}>
           <Card
@@ -357,19 +368,21 @@ export default function AdminDashboard() {
           >
             <Box
               sx={{
-                px: 2.5,
-                pt: 2,
+                px: { xs: 1.5, sm: 2.5 },
+                pt: { xs: 1.5, sm: 2 },
                 pb: 0,
                 display: "flex",
-                alignItems: "center",
+                alignItems: { xs: "flex-start", sm: "center" },
                 justifyContent: "space-between",
+                flexDirection: { xs: "column", sm: "row" },
+                gap: { xs: 0.5, sm: 0 },
               }}
             >
               <Box>
-                <Typography fontWeight={700} fontSize={15}>
+                <Typography fontWeight={700} sx={{ fontSize: { xs: 13, sm: 15 } }}>
                   Catalog Growth
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: 10, sm: 12 } }}>
                   New records per month — last 6 months
                 </Typography>
               </Box>
@@ -388,8 +401,8 @@ export default function AdminDashboard() {
                 ))}
               </Stack>
             </Box>
-            <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
-              <Box sx={{ height: 220 }}>
+            <CardContent sx={{ p: { xs: 0.75, sm: 1.5 }, "&:last-child": { pb: { xs: 0.75, sm: 1.5 } } }}>
+              <Box sx={{ height: { xs: 180, sm: 220 } }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
                     data={data.monthlyGrowth}
@@ -586,7 +599,7 @@ export default function AdminDashboard() {
       </Grid>
 
       {/* Bottom row: recent activity + quick links + system health */}
-      <Grid container spacing={2} alignItems="stretch">
+      <Grid container spacing={{ xs: 1, sm: 2 }} alignItems="stretch">
         {/* Recent activity */}
         <Grid size={{ xs: 12, md: 5 }}>
           <Card
@@ -594,20 +607,21 @@ export default function AdminDashboard() {
           >
             <Box
               sx={{
-                px: 2.5,
-                pt: 2,
+                px: { xs: 1.5, sm: 2.5 },
+                pt: { xs: 1.5, sm: 2 },
                 pb: 1,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
+                gap: 1,
               }}
             >
-              <Box>
-                <Typography fontWeight={700} fontSize={15}>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography fontWeight={700} sx={{ fontSize: { xs: 13, sm: 15 } }}>
                   Recent Catalog Updates
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Latest additions across all types
+                <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: 10, sm: 12 } }}>
+                  Latest additions
                 </Typography>
               </Box>
               <Button
@@ -683,17 +697,17 @@ export default function AdminDashboard() {
           <Card
             sx={{ height: "100%", border: "1px solid", borderColor: "divider", boxShadow: "none" }}
           >
-            <Box sx={{ px: 2.5, pt: 2, pb: 1 }}>
-              <Typography fontWeight={700} fontSize={15}>
+            <Box sx={{ px: { xs: 1.5, sm: 2.5 }, pt: { xs: 1.5, sm: 2 }, pb: 1 }}>
+              <Typography fontWeight={700} sx={{ fontSize: { xs: 13, sm: 15 } }}>
                 Quick Access
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: 10, sm: 12 } }}>
                 Jump to any admin section
               </Typography>
             </Box>
             <Divider />
-            <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
-              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+            <CardContent sx={{ p: { xs: 1, sm: 1.5 }, "&:last-child": { pb: { xs: 1, sm: 1.5 } } }}>
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "1fr 1fr" }, gap: { xs: 0.75, sm: 1 } }}>
                 {visibleQuickLinks.map((q) => {
                   const Icon = q.icon
                   return (
@@ -737,11 +751,11 @@ export default function AdminDashboard() {
           <Card
             sx={{ height: "100%", border: "1px solid", borderColor: "divider", boxShadow: "none" }}
           >
-            <Box sx={{ px: 2.5, pt: 2, pb: 1 }}>
-              <Typography fontWeight={700} fontSize={15}>
+            <Box sx={{ px: { xs: 1.5, sm: 2.5 }, pt: { xs: 1.5, sm: 2 }, pb: 1 }}>
+              <Typography fontWeight={700} sx={{ fontSize: { xs: 13, sm: 15 } }}>
                 System Health
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: 10, sm: 12 } }}>
                 Environment status
               </Typography>
             </Box>

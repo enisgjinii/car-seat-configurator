@@ -1,14 +1,16 @@
 "use client"
 
-import { Box, CircularProgress, Typography } from "@mui/material"
+import { Box, CircularProgress, Typography, useTheme } from "@mui/material"
 import { Center, Html, OrbitControls, Stage, useGLTF } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
-import { Suspense, useEffect, useMemo } from "react"
+import { memo, Suspense, useEffect, useMemo } from "react"
 import * as THREE from "three"
 
 import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
 import type { CheckoutHeadrestDecalSettings } from "@/lib/checkout-data"
 import { buildHeadrestCompositeTexture, getHeadrestArtworkSource } from "@/lib/headrest-artwork"
+
+const DRACO_DECODER_PATH = "/draco/"
 
 interface PreviewSectionProps {
   partColors: Record<string, string>
@@ -194,7 +196,7 @@ function SeatModel({
   headrestDecalSettings: CheckoutHeadrestDecalSettings
   modelUrl: string
 }) {
-  const { scene: loadedScene } = useGLTF(modelUrl) as any
+  const { scene: loadedScene } = useGLTF(modelUrl, DRACO_DECODER_PATH) as any
   const scene = useMemo(() => loadedScene.clone(true), [loadedScene])
 
   useEffect(() => {
@@ -239,39 +241,47 @@ function SeatModel({
   )
 }
 
-export function PreviewSection({ partColors, headrestDecalSettings }: PreviewSectionProps) {
+export const PreviewSection = memo(function PreviewSection({
+  partColors,
+  headrestDecalSettings,
+}: PreviewSectionProps) {
+  const theme = useTheme()
   const { modelUrl } = useSecureModelUrl("chair")
 
   return (
     <Box
       sx={{
         width: "100%",
-        height: { xs: 320, sm: 400, lg: "clamp(420px, 58vh, 620px)" },
+        height: { xs: 260, sm: 340, md: 400, lg: "clamp(420px, 52vh, 580px)" },
         display: "flex",
         flexDirection: "column",
-        bgcolor: "transparent",
+        bgcolor: "background.paper",
         position: "relative",
-        borderRadius: 4,
+        borderRadius: 2,
         overflow: "hidden",
-        background:
-          "radial-gradient(circle at top, rgba(255,255,255,0.95) 0%, rgba(244,239,232,0.92) 55%, rgba(231,223,212,0.96) 100%)",
-        border: "1px solid rgba(33, 28, 20, 0.08)",
+        border: "1px solid",
+        borderColor: "divider",
       }}
     >
       <Box sx={{ width: "100%", height: "100%" }}>
         <Canvas
           shadows
-          dpr={[1.5, 3]}
+          dpr={[1, 2]}
           camera={{ fov: 27, position: [0.9, 0.25, 1.45], near: 0.1, far: 100 }}
           style={{ width: "100%", height: "100%" }}
-          gl={{ preserveDrawingBuffer: true, antialias: true, powerPreference: "high-performance" }}
+          gl={{
+            preserveDrawingBuffer: true,
+            antialias: true,
+            powerPreference: "high-performance",
+          }}
+          performance={{ min: 0.5 }}
           onCreated={({ gl }) => {
             gl.toneMapping = THREE.ACESFilmicToneMapping
             gl.toneMappingExposure = 1.05
             gl.outputColorSpace = THREE.SRGBColorSpace
           }}
         >
-          <color attach="background" args={["#f4efe8"]} />
+          <color attach="background" args={[theme.palette.background.default]} />
           <Suspense fallback={<Loader />}>
             {modelUrl && (
               <Stage
@@ -300,15 +310,6 @@ export function PreviewSection({ partColors, headrestDecalSettings }: PreviewSec
           />
         </Canvas>
       </Box>
-      <Box
-        sx={{
-          position: "absolute",
-          inset: 0,
-          pointerEvents: "none",
-          background:
-            "linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 26%, rgba(84,62,31,0.06) 100%)",
-        }}
-      />
     </Box>
   )
-}
+})

@@ -72,8 +72,27 @@ export default function AdminLogin() {
   }
 
   return (
-    <Card sx={{ maxWidth: 420, width: "100%", mx: "auto", p: { xs: 1, sm: 2 } }}>
-      <CardContent sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+    <Card
+      sx={{
+        maxWidth: { xs: "100%", sm: 420 },
+        width: "100%",
+        mx: "auto",
+        p: { xs: 0, sm: 2 },
+        borderRadius: { xs: 3, sm: 4 },
+        boxShadow: { xs: "0 4px 24px rgba(0,0,0,0.06)", sm: 1 },
+        overflow: "hidden",
+      }}
+    >
+      <CardContent
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: { xs: 1.5, sm: 2 },
+          px: { xs: 2, sm: 3 },
+          "&:last-child": { pb: { xs: 2, sm: 3 } },
+        }}
+      >
         <Box
           sx={{
             p: 1,
@@ -84,14 +103,28 @@ export default function AdminLogin() {
             borderColor: "divider",
           }}
         >
-          <Box component="img" src="/logo.jpg" alt="Logo" sx={{ height: 48, width: "auto" }} />
+          <Box
+            component="img"
+            src="/logo.jpg"
+            alt="Logo"
+            sx={{ height: { xs: 40, sm: 48 }, width: "auto" }}
+          />
         </Box>
 
-        <Box sx={{ textAlign: "center", mb: 1 }}>
-          <Typography variant="h5" component="h1" fontWeight="bold">
+        <Box sx={{ textAlign: "center", mb: 0.5 }}>
+          <Typography
+            variant="h5"
+            component="h1"
+            fontWeight="bold"
+            sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
+          >
             Welcome Back
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ fontSize: { xs: "0.78rem", sm: "0.875rem" } }}
+          >
             Sign in to access the admin dashboard
           </Typography>
         </Box>

@@ -253,20 +253,22 @@ export default function SeatConfigurator() {
             <Box
               sx={{
                 position: "absolute",
-                bottom: { xs: "max(10px, env(safe-area-inset-bottom))", sm: 14, md: 16 },
-                left: { xs: 8, sm: "50%", md: "auto" },
+                bottom: {
+                  xs: "max(8px, env(safe-area-inset-bottom))",
+                  sm: 12,
+                  md: 16,
+                },
+                left: { xs: 6, sm: "50%", md: "auto" },
                 right: {
-                  xs: 8,
+                  xs: 6,
                   sm: "auto",
-                  md: showPartSelector && !isCompactLayout ? partSelectorWidth + 20 : 20,
+                  md: showPartSelector && !isCompactLayout ? partSelectorWidth + 16 : 16,
                 },
                 transform: { xs: "none", sm: "translateX(-50%)", md: "none" },
                 zIndex: 10,
                 transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
                 width: { xs: "auto", sm: "max-content" },
-                maxWidth: { xs: "calc(100% - 16px)", sm: "calc(100% - 24px)" },
-                px: 0,
-                py: 0,
+                maxWidth: { xs: "calc(100% - 12px)", sm: "calc(100% - 24px)" },
               }}
             >
               <Box
@@ -275,7 +277,7 @@ export default function SeatConfigurator() {
                   gridTemplateColumns: { xs: "1fr", sm: "auto auto" },
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: { xs: 1, sm: 1.5, md: 2 },
+                  gap: { xs: 0.75, sm: 1.25, md: 2 },
                   width: "100%",
                 }}
               >
@@ -292,31 +294,24 @@ export default function SeatConfigurator() {
             <Box
               sx={{
                 position: "absolute",
-                /* Desktop: right side, vertical */
-                /* Mobile: horizontal row above bottom bar */
                 display: "flex",
                 flexDirection: { xs: "row", md: "column" },
-                gap: { xs: 1, md: 2 },
-                flexWrap: { xs: "nowrap", md: "nowrap" },
+                gap: { xs: 0.75, md: 1.5 },
+                flexWrap: "nowrap",
                 overflowX: { xs: "auto", md: "visible" },
                 zIndex: 10,
-                /* Mobile: centered horizontally above bottom bar */
-                bottom: { xs: 112, sm: 76, md: "auto" },
+                bottom: { xs: 100, sm: 70, md: "auto" },
                 left: { xs: "50%", md: "auto" },
                 transform: { xs: "translateX(-50%)", md: "translateY(-50%)" },
                 top: { xs: "auto", md: "30%" },
                 right: {
                   xs: "auto",
-                  md: showPartSelector && !isCompactLayout ? partSelectorWidth + 30 : 30,
+                  md: showPartSelector && !isCompactLayout ? partSelectorWidth + 24 : 24,
                 },
                 transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                maxWidth: { xs: "calc(100% - 24px)", md: "none" },
-                pb: { xs: 0.5, md: 0 },
-                pr: { xs: 0.5, md: 0 },
+                maxWidth: { xs: "calc(100% - 16px)", md: "none" },
                 scrollbarWidth: "none",
-                "&::-webkit-scrollbar": {
-                  display: "none",
-                },
+                "&::-webkit-scrollbar": { display: "none" },
               }}
             >
               <PartSelectionIcons

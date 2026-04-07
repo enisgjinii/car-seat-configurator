@@ -7,6 +7,7 @@ import {
   Card,
   Divider,
   InputAdornment,
+  Skeleton,
   Stack,
   Table,
   TableBody,
@@ -95,7 +96,20 @@ export default function EnhancedTable<T extends { id: string | number }>({
   }
   let compactTableContent: React.ReactNode
   if (isLoading) {
-    compactTableContent = <Box sx={{ py: 4, textAlign: "center" }}>Loading...</Box>
+    compactTableContent = (
+      <Stack spacing={1.25}>
+        {[1, 2, 3].map((i) => (
+          <Card key={i} variant="outlined" sx={{ borderRadius: 3, boxShadow: "none" }}>
+            <Stack spacing={1.1} sx={{ p: 1.5 }}>
+              <Skeleton variant="text" width="40%" height={20} />
+              <Skeleton variant="text" width="70%" height={24} />
+              <Skeleton variant="text" width="55%" height={20} />
+              <Skeleton variant="text" width="60%" height={24} />
+            </Stack>
+          </Card>
+        ))}
+      </Stack>
+    )
   } else if (paginatedData.length === 0) {
     compactTableContent = (
       <Box sx={{ py: 4, textAlign: "center" }}>
@@ -144,13 +158,15 @@ export default function EnhancedTable<T extends { id: string | number }>({
   /* Table Content Logic */
   let tableContent
   if (isLoading) {
-    tableContent = (
-      <TableRow>
-        <TableCell colSpan={columns.length} align="center" sx={{ py: 3 }}>
-          Loading...
-        </TableCell>
+    tableContent = [1, 2, 3, 4, 5].map((i) => (
+      <TableRow key={i}>
+        {columns.map((col) => (
+          <TableCell key={col.id}>
+            <Skeleton variant="text" width="80%" height={24} />
+          </TableCell>
+        ))}
       </TableRow>
-    )
+    ))
   } else if (paginatedData.length === 0) {
     tableContent = (
       <TableRow>

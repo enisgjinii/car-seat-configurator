@@ -366,12 +366,12 @@ export default function MaterialsPage() {
             render: (row: AdminMaterialRow) => (
               <>
                 <Tooltip title="Edit">
-                  <IconButton onClick={() => handleOpenDialog(row)} color="primary">
+                  <IconButton onClick={() => handleOpenDialog(row)} color="primary" aria-label="Edit material">
                     <EditIcon />
                   </IconButton>
                 </Tooltip>
                 <Tooltip title="Delete">
-                  <IconButton onClick={() => row.id && handleDelete(row.id)} color="error">
+                  <IconButton onClick={() => row.id && handleDelete(row.id)} color="error" aria-label="Delete material">
                     <DeleteIcon />
                   </IconButton>
                 </Tooltip>

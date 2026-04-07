@@ -1,6 +1,7 @@
 "use client"
 
 import { Box, Typography } from "@mui/material"
+import { memo } from "react"
 
 import type { VehicleInfo } from "./types"
 import { seatSelectionLabels } from "./types"
@@ -10,7 +11,10 @@ interface VehicleInfoTableProps {
   seatSelection: string
 }
 
-export function VehicleInfoTable({ vehicleInfo, seatSelection }: VehicleInfoTableProps) {
+export const VehicleInfoTable = memo(function VehicleInfoTable({
+  vehicleInfo,
+  seatSelection,
+}: VehicleInfoTableProps) {
   const seatLabel =
     seatSelection in seatSelectionLabels
       ? seatSelectionLabels[seatSelection as keyof typeof seatSelectionLabels]
@@ -20,46 +24,47 @@ export function VehicleInfoTable({ vehicleInfo, seatSelection }: VehicleInfoTabl
     { label: "Brand", value: vehicleInfo.brand },
     { label: "Model", value: vehicleInfo.model },
     { label: "Year", value: vehicleInfo.year },
-    { label: "Number of Seats", value: seatLabel },
-    { label: "Seat Type", value: "Custom Design" },
+    { label: "Seats", value: seatLabel },
+    { label: "Type", value: "Custom Design" },
   ]
 
   return (
     <Box
       sx={{
         display: "grid",
-        gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
-        gap: 1,
+        gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(2, minmax(0, 1fr))" },
+        gap: { xs: 0.6, sm: 1 },
       }}
     >
       <Box
         sx={{
-          gridColumn: { xs: "1 / -1", sm: "1 / -1" },
-          p: 1.35,
-          borderRadius: 3,
-          bgcolor: "#f3ede3",
-          border: "1px solid rgba(100,80,49,0.08)",
+          gridColumn: "1 / -1",
+          p: { xs: 1.25, sm: 1.5 },
+          borderRadius: 2,
+          bgcolor: "grey.900",
+          color: "white",
+          border: "1px solid",
+          borderColor: "grey.800",
         }}
       >
         <Typography
-          sx={{
-            fontSize: "0.68rem",
-            letterSpacing: "0.16em",
-            color: "#8e7b5e",
-            textTransform: "uppercase",
-            mb: 0.45,
-            fontWeight: 800,
-          }}
+          variant="caption"
+          sx={{ letterSpacing: "0.08em", color: "grey.400", fontSize: "0.62rem" }}
         >
           Selected Vehicle
         </Typography>
         <Typography
-          sx={{ fontSize: "1.15rem", color: "#211d18", fontWeight: 800, lineHeight: 1.2 }}
+          sx={{
+            mt: 0.35,
+            fontSize: { xs: "1rem", sm: "1.1rem" },
+            fontWeight: 800,
+            lineHeight: 1.2,
+          }}
         >
           {vehicleInfo.brand} {vehicleInfo.model}
         </Typography>
-        <Typography sx={{ mt: 0.35, color: "#736a5d", fontSize: "0.86rem" }}>
-          {vehicleInfo.year} model year with {seatLabel.toLowerCase()}.
+        <Typography variant="body2" sx={{ mt: 0.35, color: "grey.400", fontSize: "0.78rem" }}>
+          {vehicleInfo.year} &middot; {seatLabel.toLowerCase()}
         </Typography>
       </Box>
 
@@ -67,30 +72,29 @@ export function VehicleInfoTable({ vehicleInfo, seatSelection }: VehicleInfoTabl
         <Box
           key={row.label}
           sx={{
-            p: 1.15,
-            borderRadius: 2.5,
-            bgcolor: "#fbf9f5",
-            border: "1px solid rgba(33,28,20,0.08)",
+            p: { xs: 0.9, sm: 1.15 },
+            borderRadius: 1.5,
+            bgcolor: "background.paper",
+            border: "1px solid",
+            borderColor: "divider",
           }}
         >
           <Typography
-            sx={{
-              fontSize: "0.65rem",
-              letterSpacing: "0.12em",
-              color: "#9b917f",
-              textTransform: "uppercase",
-              mb: 0.45,
-              fontWeight: 700,
-            }}
+            variant="caption"
+            color="text.secondary"
+            sx={{ letterSpacing: "0.08em", fontSize: { xs: "0.58rem", sm: "0.65rem" } }}
           >
             {row.label}
           </Typography>
           <Typography
             sx={{
-              fontSize: "0.96rem",
-              color: "#1f1b17",
+              mt: 0.15,
+              fontSize: { xs: "0.82rem", sm: "0.96rem" },
               fontWeight: 700,
               lineHeight: 1.2,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
             }}
           >
             {row.value}
@@ -99,4 +103,4 @@ export function VehicleInfoTable({ vehicleInfo, seatSelection }: VehicleInfoTabl
       ))}
     </Box>
   )
-}
+})

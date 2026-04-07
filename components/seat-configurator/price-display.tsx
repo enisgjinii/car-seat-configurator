@@ -3,6 +3,7 @@
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart"
 import ViewInArIcon from "@mui/icons-material/ViewInAr"
 import { Box, Button, IconButton, Tooltip, Typography } from "@mui/material"
+import { memo } from "react"
 
 interface PriceDisplayProps {
   price: number
@@ -10,52 +11,54 @@ interface PriceDisplayProps {
   onViewAR?: () => void
 }
 
-export function PriceDisplay({ price, onBuyNow, onViewAR }: PriceDisplayProps) {
+export const PriceDisplay = memo(function PriceDisplay({
+  price,
+  onBuyNow,
+  onViewAR,
+}: PriceDisplayProps) {
   return (
     <Box
       sx={{
-        bgcolor: "rgba(255, 255, 255, 0.9)",
-        backdropFilter: "blur(10px)",
-        borderRadius: { xs: 3, md: 4 },
-        p: 0.5,
-        boxShadow: "0 8px 32px rgba(0,0,0,0.1)",
+        bgcolor: "rgba(255, 255, 255, 0.92)",
+        backdropFilter: "blur(12px)",
+        borderRadius: { xs: 2.5, md: 3.5 },
+        p: 0.4,
+        boxShadow: "0 4px 24px rgba(0,0,0,0.08)",
         display: "flex",
         alignItems: "center",
-        gap: 0.5,
+        gap: 0.4,
         justifyContent: "space-between",
         width: { xs: "100%", sm: "auto" },
         maxWidth: "100%",
         flexShrink: 0,
       }}
     >
-      {/* AR Button */}
       {onViewAR && (
         <Tooltip title="View in AR" arrow>
           <IconButton
             onClick={onViewAR}
             sx={{
-              minHeight: { xs: 36, md: 40 },
-              minWidth: { xs: 36, md: 40 },
-              borderRadius: 3,
-              bgcolor: "rgba(0, 0, 0, 0.05)",
-              transition: "all 0.2s",
+              minHeight: { xs: 34, md: 40 },
+              minWidth: { xs: 34, md: 40 },
+              borderRadius: 2.5,
+              bgcolor: "rgba(0, 0, 0, 0.04)",
+              transition: "all 0.15s ease",
               "&:hover": {
-                bgcolor: "rgba(0, 0, 0, 0.1)",
+                bgcolor: "rgba(0, 0, 0, 0.08)",
                 transform: "scale(1.05)",
               },
             }}
           >
-            <ViewInArIcon sx={{ fontSize: { xs: 18, md: 24 } }} />
+            <ViewInArIcon sx={{ fontSize: { xs: 16, sm: 18, md: 24 } }} />
           </IconButton>
         </Tooltip>
       )}
 
-      {/* Price Display - styled like a tab */}
       <Box
         sx={{
-          minHeight: { xs: 36, md: 40 },
-          borderRadius: 3,
-          px: { xs: 0.75, sm: 1.5, lg: 3 },
+          minHeight: { xs: 34, md: 40 },
+          borderRadius: 2.5,
+          px: { xs: 0.75, sm: 1.25, lg: 2.5 },
           display: "flex",
           alignItems: "center",
           gap: 0.5,
@@ -70,41 +73,40 @@ export function PriceDisplay({ price, onBuyNow, onViewAR }: PriceDisplayProps) {
           fontWeight={600}
           sx={{
             textTransform: "none",
-            fontSize: { xs: "0.7rem", sm: "0.8rem", lg: "0.9rem" },
+            fontSize: { xs: "0.65rem", sm: "0.75rem", lg: "0.85rem" },
             display: { xs: "none", sm: "block" },
           }}
         >
-          TOTAL PRICE
+          TOTAL
         </Typography>
         <Typography
           variant="body1"
-          fontWeight={600}
+          fontWeight={700}
           color="black"
-          sx={{ fontSize: { xs: "0.8rem", sm: "0.85rem", lg: "0.9rem" } }}
+          sx={{ fontSize: { xs: "0.78rem", sm: "0.82rem", lg: "0.9rem" } }}
         >
           ${price.toLocaleString()}
         </Typography>
       </Box>
 
-      {/* Buy Now Button - styled like a selected tab */}
       <Button
         variant="contained"
-        endIcon={<ShoppingCartIcon sx={{ fontSize: { xs: 16, md: 20 } }} />}
+        endIcon={<ShoppingCartIcon sx={{ fontSize: { xs: 14, sm: 16, md: 20 } }} />}
         onClick={onBuyNow}
         sx={{
-          minHeight: { xs: 36, md: 40 },
-          borderRadius: 3,
+          minHeight: { xs: 34, md: 40 },
+          borderRadius: 2.5,
           textTransform: "none",
-          fontWeight: 600,
-          fontSize: { xs: "0.75rem", sm: "0.8rem", lg: "0.9rem" },
-          px: { xs: 1.5, sm: 2, lg: 3 },
+          fontWeight: 700,
+          fontSize: { xs: "0.7rem", sm: "0.78rem", lg: "0.88rem" },
+          px: { xs: 1.25, sm: 1.75, lg: 2.5 },
           bgcolor: "black",
           color: "white",
           whiteSpace: "nowrap",
           flexShrink: 0,
-          transition: "all 0.2s",
+          transition: "all 0.15s ease",
           "&:hover": {
-            bgcolor: "#333",
+            bgcolor: "#222",
           },
         }}
       >
@@ -112,4 +114,4 @@ export function PriceDisplay({ price, onBuyNow, onViewAR }: PriceDisplayProps) {
       </Button>
     </Box>
   )
-}
+})

@@ -1,9 +1,20 @@
 "use client"
 
-import { OrbitControls, Stage, useGLTF } from "@react-three/drei"
+import { Html, OrbitControls, Stage, useGLTF } from "@react-three/drei"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react"
+import {
+  forwardRef,
+  memo,
+  Suspense,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+} from "react"
 import * as THREE from "three"
+
+const DRACO_DECODER_PATH = "/draco/"
 
 import type { HeadrestDecalSettings } from "@/hooks/use-seat-configurator"
 import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
@@ -364,7 +375,7 @@ function SeatModel({
   headrestDecalSettings: HeadrestDecalSettings
   modelUrl: string
 }) {
-  const { scene: loadedScene } = useGLTF(modelUrl) as any
+  const { scene: loadedScene } = useGLTF(modelUrl, DRACO_DECODER_PATH) as any
   const scene = useMemo(() => loadedScene.clone(true), [loadedScene])
   const { gl } = useThree()
   const modelRef = useRef<THREE.Group>(null)
@@ -603,7 +614,7 @@ function OrbitTargetOffset({ yOffset }: { yOffset?: number }) {
   )
 }
 
-export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
+export const SeatCanvas = memo(forwardRef<SeatCanvasRef, SeatCanvasProps>(
   (
     {
       partColors,
@@ -631,27 +642,70 @@ export const SeatCanvas = forwardRef<SeatCanvasRef, SeatCanvasProps>(
       <div className="relative h-full w-full overflow-hidden bg-gray-100">
         <Canvas
           shadows
-          dpr={[1, 1.5]}
+          dpr={[1, 2]}
           camera={{ fov: 50, position: [0, 0, 150] }}
-          gl={{ preserveDrawingBuffer: true }}
+          gl={{
+            preserveDrawingBuffer: true,
+            powerPreference: "high-performance",
+            antialias: true,
+          }}
+          performance={{ min: 0.5 }}
           style={{ position: "relative", zIndex: 0 }}
         >
           {/* Stage handles lighting and smooth camera animation */}
-          {modelUrl && (
-            <Stage environment="city" intensity={0.6} adjustCamera={cameraFit}>
-              <SeatModel
-                partColors={partColors}
-                headrestDecalSettings={headrestDecalSettings}
-                modelUrl={modelUrl}
-              />
-            </Stage>
-          )}
+          <Suspense
+            fallback={
+              <Html center>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: 8,
+                    userSelect: "none",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 28,
+                      height: 28,
+                      border: "2.5px solid #e0e0e0",
+                      borderTopColor: "#1a1a1a",
+                      borderRadius: "50%",
+                      animation: "spin 0.8s linear infinite",
+                    }}
+                  />
+                  <span
+                    style={{
+                      color: "#aaa",
+                      fontSize: "0.65rem",
+                      letterSpacing: "0.14em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Loading model…
+                  </span>
+                  <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+                </div>
+              </Html>
+            }
+          >
+            {modelUrl && (
+              <Stage environment="city" intensity={0.6} adjustCamera={cameraFit}>
+                <SeatModel
+                  partColors={partColors}
+                  headrestDecalSettings={headrestDecalSettings}
+                  modelUrl={modelUrl}
+                />
+              </Stage>
+            )}
+          </Suspense>
           <OrbitTargetOffset yOffset={orbitTargetYOffset} />
           <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
         </Canvas>
       </div>
     )
   }
-)
+))
 
 SeatCanvas.displayName = "SeatCanvas"

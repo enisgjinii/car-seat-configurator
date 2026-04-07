@@ -5,6 +5,7 @@ import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome"
 import ChairIcon from "@mui/icons-material/Chair"
 import WeekendIcon from "@mui/icons-material/Weekend"
 import { Box, Typography } from "@mui/material"
+import { memo } from "react"
 
 import type { SeatPart } from "../../hooks/use-seat-configurator"
 
@@ -14,7 +15,7 @@ interface PartSelectionIconsProps {
   partColors: Record<string, string>
 }
 
-export function PartSelectionIcons({
+export const PartSelectionIcons = memo(function PartSelectionIcons({
   activePart,
   onPartSelect,
   partColors,
@@ -23,7 +24,7 @@ export function PartSelectionIcons({
     { id: "center", label: "Center", icon: <WeekendIcon /> },
     { id: "side", label: "Side", icon: <AirlineSeatReclineExtraIcon /> },
     { id: "thread", label: "Thread", icon: <AutoAwesomeIcon /> },
-    { id: "head", label: "Headrest", icon: <ChairIcon /> },
+    { id: "head", label: "Head", icon: <ChairIcon /> },
   ]
 
   return (
@@ -35,8 +36,8 @@ export function PartSelectionIcons({
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: 0.4,
-            minWidth: { xs: 52, md: "auto" },
+            gap: 0.3,
+            minWidth: { xs: 46, md: "auto" },
           }}
         >
           <Box
@@ -44,38 +45,38 @@ export function PartSelectionIcons({
             role="button"
             aria-label={part.label}
             sx={{
-              width: { xs: 44, md: 56 },
-              height: { xs: 44, md: 56 },
-              borderRadius: 3,
-              bgcolor: activePart === part.id ? "black" : "white",
+              width: { xs: 40, sm: 44, md: 52 },
+              height: { xs: 40, sm: 44, md: 52 },
+              borderRadius: { xs: 2, md: 3 },
+              bgcolor: activePart === part.id ? "black" : "rgba(255,255,255,0.92)",
               color: activePart === part.id ? "white" : "text.secondary",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
-              boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
-              transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+              boxShadow: "0 2px 12px rgba(0,0,0,0.08)",
+              transition: "all 0.15s ease",
               position: "relative",
-              border: "2px solid",
-              borderColor: activePart === part.id ? "black" : "transparent",
-              "& svg": { fontSize: { xs: 20, md: 24 } },
+              border: "1.5px solid",
+              borderColor: activePart === part.id ? "black" : "rgba(0,0,0,0.06)",
+              backdropFilter: "blur(8px)",
+              "& svg": { fontSize: { xs: 18, sm: 20, md: 24 } },
               "&:hover": {
-                transform: "scale(1.1)",
+                transform: "scale(1.08)",
                 color: activePart === part.id ? "white" : "black",
               },
               "&:active": {
-                transform: "scale(0.95)",
+                transform: "scale(0.94)",
               },
             }}
           >
-            {/* Color indicator dot */}
             <Box
               sx={{
                 position: "absolute",
-                top: -4,
-                right: -4,
-                width: { xs: 12, md: 16 },
-                height: { xs: 12, md: 16 },
+                top: -3,
+                right: -3,
+                width: { xs: 10, sm: 12, md: 14 },
+                height: { xs: 10, sm: 12, md: 14 },
                 borderRadius: "50%",
                 bgcolor:
                   partColors[part.id] && !partColors[part.id].startsWith("/")
@@ -87,8 +88,8 @@ export function PartSelectionIcons({
                     : "none",
                 backgroundSize: "cover",
                 backgroundPosition: "center",
-                border: "2px solid white",
-                boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+                border: "1.5px solid white",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
               }}
             />
 
@@ -97,14 +98,13 @@ export function PartSelectionIcons({
 
           <Typography
             sx={{
-              fontSize: { xs: 10, md: 11 },
+              fontSize: { xs: 9, sm: 10, md: 11 },
               lineHeight: 1.1,
               fontWeight: activePart === part.id ? 700 : 600,
               color: activePart === part.id ? "text.primary" : "text.secondary",
               textAlign: "center",
               letterSpacing: "0.02em",
               userSelect: "none",
-              maxWidth: { xs: 52, md: 64 },
             }}
           >
             {part.label}
@@ -113,4 +113,4 @@ export function PartSelectionIcons({
       ))}
     </>
   )
-}
+})
