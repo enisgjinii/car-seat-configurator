@@ -229,19 +229,55 @@ function CheckoutPageContent() {
     })
   }, [data])
 
-  const handleCopyShareUrl = useCallback(async (url: string) => {
+  const copyTextToClipboard = useCallback(async (text: string): Promise<boolean> => {
+    if (!text) return false
+
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url)
-      } else {
-        globalThis.prompt("Copy this design link", url)
+        await navigator.clipboard.writeText(text)
+        return true
       }
-      setShareCopied(true)
-      setTimeout(() => setShareCopied(false), 2500)
     } catch {
-      setSnackbar({ open: true, severity: "error", message: "Could not copy link." })
+      // fall through to legacy/fallback strategies
+    }
+
+    try {
+      const textarea = document.createElement("textarea")
+      textarea.value = text
+      textarea.style.position = "fixed"
+      textarea.style.opacity = "0"
+      textarea.style.pointerEvents = "none"
+      document.body.append(textarea)
+      textarea.focus()
+      textarea.select()
+      const copied = document.execCommand("copy")
+      textarea.remove()
+      if (copied) return true
+    } catch {
+      // fall through to prompt fallback
+    }
+
+    try {
+      globalThis.prompt("Copy this design link", text)
+      return true
+    } catch {
+      return false
     }
   }, [])
+
+  const handleCopyShareUrl = useCallback(
+    async (url: string) => {
+      const copied = await copyTextToClipboard(url)
+      if (copied) {
+        setShareCopied(true)
+        setTimeout(() => setShareCopied(false), 2500)
+        return
+      }
+
+      setSnackbar({ open: true, severity: "error", message: "Could not copy link." })
+    },
+    [copyTextToClipboard]
+  )
 
   const handleSaveAndShare = useCallback(async () => {
     if (!data) return
@@ -249,8 +285,28 @@ function CheckoutPageContent() {
     handleSaveDesign()
     const url = getCheckoutShareUrl(data)
     setShareUrl(url)
+    setShareCopied(false)
 
-    // On mobile devices with native share support, use that first
+    // Validate generated URL payload before attempting to share.
+    try {
+      const parsedUrl = new URL(url)
+      const encodedConfig = parsedUrl.searchParams.get(CHECKOUT_SHARE_QUERY_PARAM)
+      if (!encodedConfig || !decodeCheckoutDataFromShare(encodedConfig)) {
+        setShareExpanded(true)
+        setSnackbar({
+          open: true,
+          severity: "error",
+          message: "Could not generate a valid share link. Please try again.",
+        })
+        return
+      }
+    } catch {
+      setShareExpanded(true)
+      setSnackbar({ open: true, severity: "error", message: "Could not copy link." })
+      return
+    }
+
+    // On devices with native share support, try native share first.
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         await navigator.share({
@@ -258,6 +314,7 @@ function CheckoutPageContent() {
           text: "Check out my custom seat setup.",
           url,
         })
+        setShareExpanded(false)
         setSnackbar({
           open: true,
           severity: "success",
@@ -271,9 +328,27 @@ function CheckoutPageContent() {
       }
     }
 
-    // Desktop: reveal inline share panel
-    setShareExpanded((prev) => !prev)
-  }, [data, handleSaveDesign])
+    const copied = await copyTextToClipboard(url)
+    if (copied) {
+      setShareCopied(true)
+      setTimeout(() => setShareCopied(false), 2500)
+      setShareExpanded(!isMobile)
+      setSnackbar({
+        open: true,
+        severity: "info",
+        message: "Share link copied to clipboard.",
+      })
+      return
+    }
+
+    // Last fallback: reveal inline share panel so users can copy manually.
+    setShareExpanded(true)
+    setSnackbar({
+      open: true,
+      severity: "error",
+      message: "Sharing is unavailable on this device. Copy the link manually.",
+    })
+  }, [data, handleSaveDesign, copyTextToClipboard, isMobile])
 
   const handleBuyNow = useCallback(() => {
     if (!data) return
