@@ -61,7 +61,8 @@ export const PriceDisplay = memo(function PriceDisplay({
         alignItems: "center",
         gap: { xs: 0.75, md: 0.4 },
         justifyContent: "space-between",
-        width: "100%",
+        width: { xs: "100%", md: "auto" },
+        minWidth: { xs: 0, md: 300 },
         flexShrink: 0,
       }}
     >

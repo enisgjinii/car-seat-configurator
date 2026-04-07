@@ -23,8 +23,9 @@ export const SeatSelectionTabs = memo(function SeatSelectionTabs({
         borderRadius: { xs: "10px", md: "14px" },
         p: { xs: "3px", md: 0.4 },
         boxShadow: { xs: "none", md: "0 4px 24px rgba(0,0,0,0.08)" },
-        width: "100%",
-        minWidth: 0,
+        width: { xs: "100%", md: "auto" },
+        minWidth: { xs: 0, md: 360 },
+        maxWidth: { xs: "100%", md: 560 },
         overflow: "hidden",
       }}
     >
@@ -34,12 +35,12 @@ export const SeatSelectionTabs = memo(function SeatSelectionTabs({
         variant="scrollable"
         scrollButtons={false}
         sx={{
-          width: "100%",
+          width: { xs: "100%", md: "auto" },
           minHeight: { xs: 30, sm: 34, md: 40 },
           "& .MuiTab-root": {
             minHeight: { xs: 30, sm: 34, md: 40 },
             minWidth: "auto",
-            flex: 1,
+            flex: { xs: 1, md: "0 0 auto" },
             borderRadius: "8px",
             textTransform: "none",
             fontWeight: 600,
