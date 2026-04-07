@@ -5,8 +5,8 @@ import CallMadeIcon from "@mui/icons-material/CallMade"
 import CheckIcon from "@mui/icons-material/Check"
 import CloseIcon from "@mui/icons-material/Close"
 import ContentCopyIcon from "@mui/icons-material/ContentCopy"
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore"
 import IosShareIcon from "@mui/icons-material/IosShare"
-import MoreHorizIcon from "@mui/icons-material/MoreHoriz"
 import RestartAltIcon from "@mui/icons-material/RestartAlt"
 import {
   Alert,
@@ -17,12 +17,10 @@ import {
   CircularProgress,
   Collapse,
   Dialog,
-  Fab,
   IconButton,
   InputAdornment,
+  Slide,
   Snackbar,
-  SpeedDial,
-  SpeedDialAction,
   TextField,
   Tooltip,
   Typography,
@@ -50,14 +48,26 @@ import { PreviewSection } from "./_components/PreviewSection"
 import type { ItemDetails } from "./_components/types"
 import { VehicleInfoTable } from "./_components/VehicleInfoTable"
 
-function SectionFrame({ title, children }: { title: string; children: ReactNode }) {
+function SectionFrame({
+  title,
+  children,
+  collapsible = false,
+  defaultExpanded = true,
+}: {
+  title: string
+  children: ReactNode
+  collapsible?: boolean
+  defaultExpanded?: boolean
+}) {
+  const [expanded, setExpanded] = useState(defaultExpanded)
+
   return (
     <Card
       sx={{
-        border: "1.5px solid",
-        borderColor: "divider",
-        boxShadow: "0 2px 20px rgba(0,0,0,0.06)",
+        border: "none",
+        boxShadow: { xs: "none", sm: "0 2px 20px rgba(0,0,0,0.06)" },
         borderRadius: { xs: 2.5, sm: 3 },
+        overflow: "hidden",
       }}
     >
       <CardContent
@@ -66,19 +76,42 @@ function SectionFrame({ title, children }: { title: string; children: ReactNode 
           "&:last-child": { pb: { xs: 1.5, sm: 2, md: 2.5 } },
         }}
       >
-        <Typography
-          variant="caption"
-          color="text.disabled"
+        <Box
+          onClick={collapsible ? () => setExpanded((v) => !v) : undefined}
           sx={{
-            letterSpacing: "0.12em",
-            fontSize: "0.6rem",
-            textTransform: "uppercase",
-            fontWeight: 600,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            cursor: collapsible ? "pointer" : "default",
+            userSelect: "none",
           }}
         >
-          {title}
-        </Typography>
-        <Box sx={{ mt: 1 }}>{children}</Box>
+          <Typography
+            variant="caption"
+            color="text.disabled"
+            sx={{
+              letterSpacing: "0.12em",
+              fontSize: "0.6rem",
+              textTransform: "uppercase",
+              fontWeight: 600,
+            }}
+          >
+            {title}
+          </Typography>
+          {collapsible && (
+            <ExpandMoreIcon
+              sx={{
+                fontSize: 18,
+                color: "text.disabled",
+                transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
+                transition: "transform 0.25s ease",
+              }}
+            />
+          )}
+        </Box>
+        <Collapse in={!collapsible || expanded} timeout={280}>
+          <Box sx={{ mt: 1 }}>{children}</Box>
+        </Collapse>
       </CardContent>
     </Card>
   )
@@ -117,7 +150,8 @@ function CheckoutPageContent() {
   const [shareUrl, setShareUrl] = useState("")
   const [shareCopied, setShareCopied] = useState(false)
   const [lightboxImg, setLightboxImg] = useState<string | null>(null)
-  const [mobileActionsOpen, setMobileActionsOpen] = useState(false)
+  const [mobileBarVisible, setMobileBarVisible] = useState(false)
+  const [activeThumbIndex, setActiveThumbIndex] = useState(0)
 
   // Keep desktop as a fixed viewport shell; on mobile allow natural document scrolling.
   useEffect(() => {
@@ -161,6 +195,14 @@ function CheckoutPageContent() {
         vv.removeEventListener("scroll", writeHeight)
       }
       window.removeEventListener("resize", writeHeight)
+    }
+  }, [isMobile])
+
+  // Animate mobile bottom bar in after mount
+  useEffect(() => {
+    if (isMobile) {
+      const timer = setTimeout(() => setMobileBarVisible(true), 400)
+      return () => clearTimeout(timer)
     }
   }, [isMobile])
 
@@ -362,91 +404,20 @@ function CheckoutPageContent() {
     }
   }, [data])
 
-  const closeMobileActions = useCallback(() => {
-    setMobileActionsOpen(false)
-  }, [])
-
-  const mobileActions = [
-    {
-      key: "buy-now",
-      name: "Buy Now",
-      icon: <CallMadeIcon sx={{ fontSize: 18 }} />,
-      onClick: () => {
-        closeMobileActions()
-        handleBuyNow()
-      },
-      sx: {
-        bgcolor: "grey.900",
-        color: "white",
-        "&:hover": { bgcolor: "grey.800" },
-      },
-      tooltipSx: {
-        bgcolor: "rgba(17,17,17,0.94)",
-        color: "white",
-        fontWeight: 700,
-      },
-    },
-    {
-      key: "share",
-      name: "Share",
-      icon: <IosShareIcon sx={{ fontSize: 18 }} />,
-      onClick: () => {
-        closeMobileActions()
-        void handleSaveAndShare()
-      },
-      sx: {
-        bgcolor: shareExpanded ? "primary.50" : "white",
-        color: shareExpanded ? "primary.main" : "text.primary",
-        border: "1px solid rgba(0,0,0,0.1)",
-      },
-      tooltipSx: {
-        bgcolor: "rgba(255,255,255,0.96)",
-        color: shareExpanded ? theme.palette.primary.main : theme.palette.text.primary,
-        border: "1px solid rgba(0,0,0,0.08)",
-        fontWeight: 600,
-      },
-    },
-    {
-      key: "save",
-      name: "Save",
-      icon: <BookmarkBorderIcon sx={{ fontSize: 18 }} />,
-      onClick: () => {
-        closeMobileActions()
-        handleSaveDesign()
-      },
-      sx: {
-        bgcolor: "white",
-        color: "text.primary",
-        border: "1px solid rgba(0,0,0,0.1)",
-      },
-      tooltipSx: {
-        bgcolor: "rgba(255,255,255,0.96)",
-        color: theme.palette.text.primary,
-        border: "1px solid rgba(0,0,0,0.08)",
-        fontWeight: 600,
-      },
-    },
-    {
-      key: "new",
-      name: "New",
-      icon: <RestartAltIcon sx={{ fontSize: 18 }} />,
-      onClick: () => {
-        closeMobileActions()
-        handleStartNewDesign()
-      },
-      sx: {
-        bgcolor: "white",
-        color: "text.primary",
-        border: "1px solid rgba(0,0,0,0.1)",
-      },
-      tooltipSx: {
-        bgcolor: "rgba(255,255,255,0.96)",
-        color: theme.palette.text.primary,
-        border: "1px solid rgba(0,0,0,0.08)",
-        fontWeight: 600,
-      },
-    },
-  ]
+  // Mobile icon button style
+  const mobileIconBtnSx = {
+    width: 38,
+    height: 38,
+    borderRadius: "10px",
+    bgcolor: "rgba(255,255,255,0.12)",
+    border: "1px solid rgba(255,255,255,0.15)",
+    color: "rgba(255,255,255,0.85)",
+    flexShrink: 0,
+    "& svg": { fontSize: 17 },
+    "&:hover": { bgcolor: "rgba(255,255,255,0.2)", color: "white" },
+    "&:active": { transform: "scale(0.93)" },
+    transition: "all 0.15s ease",
+  } as const
 
   if (loading) {
     return (
@@ -548,11 +519,11 @@ function CheckoutPageContent() {
             minHeight: 0,
           }}
         >
-          <SectionFrame title="Build">
+          <SectionFrame title="Build" collapsible={isMobile} defaultExpanded={!isMobile}>
             <VehicleInfoTable vehicleInfo={vehicleInfo} seatSelection={seatSelection} />
           </SectionFrame>
 
-          <SectionFrame title="Materials">
+          <SectionFrame title="Materials" collapsible={isMobile} defaultExpanded>
             <MaterialSelections
               partColors={partColors}
               appliedMaterials={appliedMaterials}
@@ -578,11 +549,11 @@ function CheckoutPageContent() {
               display: "flex",
               flexDirection: "column",
               minHeight: 0,
-              border: "1px solid",
-              borderColor: "divider",
+              border: "none",
               boxShadow: { xs: "none", sm: "0 2px 20px rgba(0,0,0,0.06)" },
-              borderRadius: { xs: 2, sm: 3 },
-              bgcolor: { xs: "rgba(255,255,255,0.96)", sm: "background.paper" },
+              borderRadius: { xs: 0, sm: 3 },
+              bgcolor: { xs: "transparent", sm: "background.paper" },
+              mx: { xs: -1, sm: 0 },
             }}
           >
             <CardContent
@@ -602,53 +573,129 @@ function CheckoutPageContent() {
                 />
               </Box>
 
-              {/* Thumbnail strip */}
+              {/* Thumbnail strip — swipeable on mobile, grid on desktop */}
               {validShots.length > 0 ? (
-                <Box
-                  sx={{
-                    mt: 1,
-                    display: "grid",
-                    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-                    gap: { xs: 0.5, sm: 0.75 },
-                  }}
-                >
-                  {validShots.slice(0, 4).map((img, i) => (
-                    <Box
-                      key={i}
-                      onClick={() => setLightboxImg(img)}
-                      sx={{
-                        height: "clamp(58px, calc(var(--checkout-vh, 100dvh) * 0.1), 100px)",
-                        borderRadius: { xs: 1, sm: 1.5 },
-                        border: "1.5px solid",
-                        borderColor: "divider",
-                        bgcolor: "#f7f7f7",
-                        overflow: "hidden",
-                        cursor: "zoom-in",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        transition: "border-color 0.18s, box-shadow 0.18s",
-                        "&:hover": {
-                          borderColor: "grey.500",
-                          boxShadow: "0 2px 8px rgba(0,0,0,0.10)",
-                        },
-                      }}
-                    >
+                <>
+                  {/* Mobile: horizontal swipeable strip */}
+                  <Box
+                    sx={{
+                      mt: 1,
+                      display: { xs: "flex", sm: "none" },
+                      gap: 0.75,
+                      overflowX: "auto",
+                      scrollSnapType: "x mandatory",
+                      WebkitOverflowScrolling: "touch",
+                      pb: 0.5,
+                      mx: -0.5,
+                      px: 0.5,
+                      "&::-webkit-scrollbar": { display: "none" },
+                      scrollbarWidth: "none",
+                    }}
+                  >
+                    {validShots.slice(0, 4).map((img, i) => (
                       <Box
-                        component="img"
-                        src={img}
-                        alt={`Seat angle ${i + 1}`}
+                        key={i}
+                        onClick={() => {
+                          setActiveThumbIndex(i)
+                          setLightboxImg(img)
+                        }}
                         sx={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "contain",
-                          p: 0.5,
-                          display: "block",
+                          scrollSnapAlign: "center",
+                          flexShrink: 0,
+                          width: "28%",
+                          height: 72,
+                          borderRadius: 1.5,
+                          border: "2px solid",
+                          borderColor: activeThumbIndex === i ? "grey.800" : "divider",
+                          bgcolor: "#f7f7f7",
+                          overflow: "hidden",
+                          cursor: "zoom-in",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          transition: "border-color 0.2s, transform 0.2s",
+                          "&:active": { transform: "scale(0.95)" },
+                        }}
+                      >
+                        <Box
+                          component="img"
+                          src={img}
+                          alt={`Seat angle ${i + 1}`}
+                          sx={{ width: "100%", height: "100%", objectFit: "contain", p: 0.5 }}
+                        />
+                      </Box>
+                    ))}
+                  </Box>
+                  {/* Dot indicators — mobile only */}
+                  <Box
+                    sx={{
+                      display: { xs: "flex", sm: "none" },
+                      justifyContent: "center",
+                      gap: 0.5,
+                      mt: 0.5,
+                    }}
+                  >
+                    {validShots.slice(0, 4).map((_, i) => (
+                      <Box
+                        key={i}
+                        sx={{
+                          width: activeThumbIndex === i ? 16 : 5,
+                          height: 5,
+                          borderRadius: 3,
+                          bgcolor: activeThumbIndex === i ? "grey.800" : "grey.300",
+                          transition: "all 0.25s ease",
                         }}
                       />
-                    </Box>
-                  ))}
-                </Box>
+                    ))}
+                  </Box>
+
+                  {/* Desktop: 4-column grid */}
+                  <Box
+                    sx={{
+                      mt: 1,
+                      display: { xs: "none", sm: "grid" },
+                      gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                      gap: 0.75,
+                    }}
+                  >
+                    {validShots.slice(0, 4).map((img, i) => (
+                      <Box
+                        key={i}
+                        onClick={() => setLightboxImg(img)}
+                        sx={{
+                          height: "clamp(58px, calc(var(--checkout-vh, 100dvh) * 0.1), 100px)",
+                          borderRadius: 1.5,
+                          border: "1.5px solid",
+                          borderColor: "divider",
+                          bgcolor: "#f7f7f7",
+                          overflow: "hidden",
+                          cursor: "zoom-in",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          transition: "border-color 0.18s, box-shadow 0.18s",
+                          "&:hover": {
+                            borderColor: "grey.500",
+                            boxShadow: "0 2px 8px rgba(0,0,0,0.10)",
+                          },
+                        }}
+                      >
+                        <Box
+                          component="img"
+                          src={img}
+                          alt={`Seat angle ${i + 1}`}
+                          sx={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "contain",
+                            p: 0.5,
+                            display: "block",
+                          }}
+                        />
+                      </Box>
+                    ))}
+                  </Box>
+                </>
               ) : null}
 
               {/* Action buttons below thumbnails */}
@@ -830,78 +877,88 @@ function CheckoutPageContent() {
         </Box>
       </Box>
 
-      {/* Mobile FAB action dock */}
+      {/* Mobile sticky bottom action bar */}
       {isMobile && (
-        <SpeedDial
-          ariaLabel="Checkout actions"
-          icon={
-            mobileActionsOpen ? (
-              <CloseIcon sx={{ fontSize: 20 }} />
-            ) : (
-              <MoreHorizIcon sx={{ fontSize: 22 }} />
-            )
-          }
-          onOpen={() => setMobileActionsOpen(true)}
-          onClose={closeMobileActions}
-          open={mobileActionsOpen}
-          direction="up"
-          FabProps={{
-            sx: {
-              width: 52,
-              height: 52,
-              borderRadius: "16px",
-              bgcolor: mobileActionsOpen ? "grey.900" : "rgba(255,255,255,0.97)",
-              color: mobileActionsOpen ? "white" : "text.primary",
-              border: mobileActionsOpen
-                ? "1px solid rgba(0,0,0,0.9)"
-                : "1px solid rgba(0,0,0,0.12)",
-              backdropFilter: "blur(18px)",
-              boxShadow: "0 10px 24px rgba(0,0,0,0.18)",
-              "&:hover": {
-                bgcolor: mobileActionsOpen ? "grey.800" : "white",
-              },
-            },
-          }}
-          sx={{
-            position: "fixed",
-            right: 12,
-            bottom: "max(12px, env(safe-area-inset-bottom))",
-            zIndex: 35,
-            "& .MuiSpeedDial-actions": {
-              pb: 1,
-            },
-          }}
-        >
-          {mobileActions.map((action) => (
-            <SpeedDialAction
-              key={action.key}
-              icon={action.icon}
-              tooltipTitle={action.name}
-              tooltipOpen
-              onClick={action.onClick}
-              FabProps={{
-                sx: {
-                  width: 46,
-                  height: 46,
-                  minHeight: 46,
-                  borderRadius: "14px",
-                  boxShadow: "0 8px 18px rgba(0,0,0,0.14)",
-                  ...action.sx,
-                },
-              }}
-              tooltipPlacement="left"
-              sx={{
-                "& .MuiSpeedDialAction-staticTooltipLabel": {
-                  borderRadius: "999px",
-                  px: 1,
-                  py: 0.55,
-                  boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
-                  ...action.tooltipSx,
-                },
-              }}
-            />
-          ))}
-        </SpeedDial>
+        <Slide direction="up" in={mobileBarVisible} timeout={450}>
+          <Box
+            sx={{
+              position: "fixed",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              zIndex: 35,
+              bgcolor: "rgba(20,20,20,0.95)",
+              backdropFilter: "blur(24px)",
+              borderTop: "1px solid rgba(255,255,255,0.08)",
+              pb: "max(10px, env(safe-area-inset-bottom))",
+              pt: 1,
+              px: 1.5,
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              {/* Price info */}
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography
+                  sx={{
+                    fontSize: "0.58rem",
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.1em",
+                    color: "rgba(255,255,255,0.5)",
+                    lineHeight: 1,
+                  }}
+                >
+                  Total
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: "1.1rem",
+                    fontWeight: 800,
+                    color: "white",
+                    lineHeight: 1.2,
+                  }}
+                >
+                  ${totalPrice.toLocaleString()}
+                </Typography>
+              </Box>
+
+              {/* Secondary actions */}
+              <IconButton onClick={handleStartNewDesign} size="small" sx={mobileIconBtnSx}>
+                <RestartAltIcon />
+              </IconButton>
+              <IconButton onClick={handleSaveDesign} size="small" sx={mobileIconBtnSx}>
+                <BookmarkBorderIcon />
+              </IconButton>
+              <IconButton onClick={handleSaveAndShare} size="small" sx={mobileIconBtnSx}>
+                <IosShareIcon />
+              </IconButton>
+
+              {/* Primary CTA */}
+              <Button
+                onClick={handleBuyNow}
+                endIcon={<CallMadeIcon sx={{ fontSize: 15 }} />}
+                variant="contained"
+                sx={{
+                  height: 42,
+                  borderRadius: "12px",
+                  textTransform: "none",
+                  fontWeight: 700,
+                  fontSize: "0.82rem",
+                  px: 2,
+                  bgcolor: "white",
+                  color: "grey.900",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                  boxShadow: "none",
+                  "&:hover": { bgcolor: "grey.100", boxShadow: "none" },
+                  "&:active": { transform: "scale(0.97)" },
+                }}
+              >
+                Buy Now
+              </Button>
+            </Box>
+          </Box>
+        </Slide>
       )}
 
       {/* Lightbox modal */}

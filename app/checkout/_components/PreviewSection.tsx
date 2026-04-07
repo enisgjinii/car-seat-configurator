@@ -1,9 +1,9 @@
 "use client"
 
-import { Box, CircularProgress, Typography, useTheme } from "@mui/material"
+import { Box, CircularProgress, Fade, Typography, useMediaQuery, useTheme } from "@mui/material"
 import { Center, Html, OrbitControls, Stage, useGLTF } from "@react-three/drei"
 import { Canvas } from "@react-three/fiber"
-import { memo, Suspense, useEffect, useMemo } from "react"
+import { memo, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
 
 import { useSecureModelUrl } from "@/hooks/use-secure-model-url"
@@ -246,39 +246,98 @@ export const PreviewSection = memo(function PreviewSection({
   headrestDecalSettings,
 }: PreviewSectionProps) {
   const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"))
   const { modelUrl } = useSecureModelUrl("chair")
+
+  // Gesture hint for mobile
+  const [showHint, setShowHint] = useState(false)
+  const hintShown = useRef(false)
+  useEffect(() => {
+    if (isMobile && !hintShown.current) {
+      hintShown.current = true
+      const t = setTimeout(() => {
+        setShowHint(true)
+        setTimeout(() => setShowHint(false), 3000)
+      }, 0)
+      return () => clearTimeout(t)
+    }
+  }, [isMobile])
 
   return (
     <Box
+      onPointerDown={() => setShowHint(false)}
       sx={{
         width: "100%",
         height: "100%",
         minHeight: {
-          xs: "clamp(220px, 42dvh, 360px)",
+          xs: "clamp(240px, 50dvh, 400px)",
           md: "clamp(150px, calc(var(--checkout-vh, 100dvh) * 0.28), 360px)",
         },
         display: "flex",
         flexDirection: "column",
         bgcolor: "background.paper",
         position: "relative",
-        borderRadius: 2,
+        borderRadius: { xs: 0, sm: 2 },
         overflow: "hidden",
-        border: "1px solid",
+        border: { xs: "none", sm: "1px solid" },
         borderColor: "divider",
       }}
     >
+      {/* Touch hint overlay */}
+      <Fade in={showHint} timeout={400}>
+        <Box
+          sx={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            zIndex: 5,
+            display: { xs: "flex", sm: "none" },
+            alignItems: "center",
+            gap: 2,
+            bgcolor: "rgba(0,0,0,0.55)",
+            backdropFilter: "blur(8px)",
+            borderRadius: 2.5,
+            px: 2.5,
+            py: 1.5,
+            pointerEvents: "none",
+          }}
+        >
+          <Box sx={{ textAlign: "center" }}>
+            <Typography sx={{ fontSize: 18, lineHeight: 1 }}>
+              <span role="img" aria-label="drag">
+                &#x1F91A;
+              </span>
+            </Typography>
+            <Typography sx={{ color: "white", fontSize: "0.6rem", fontWeight: 600, mt: 0.3 }}>
+              Rotate
+            </Typography>
+          </Box>
+          <Box sx={{ textAlign: "center" }}>
+            <Typography sx={{ fontSize: 18, lineHeight: 1 }}>
+              <span role="img" aria-label="pinch">
+                &#x1F90F;
+              </span>
+            </Typography>
+            <Typography sx={{ color: "white", fontSize: "0.6rem", fontWeight: 600, mt: 0.3 }}>
+              Zoom
+            </Typography>
+          </Box>
+        </Box>
+      </Fade>
+
       <Box sx={{ width: "100%", height: "100%" }}>
         <Canvas
           shadows
-          dpr={[1, 2]}
+          dpr={isMobile ? [1, 1.5] : [1, 2]}
           camera={{ fov: 27, position: [0.9, 0.25, 1.45], near: 0.1, far: 100 }}
           style={{ width: "100%", height: "100%" }}
           gl={{
             preserveDrawingBuffer: true,
-            antialias: true,
+            antialias: !isMobile,
             powerPreference: "high-performance",
           }}
-          performance={{ min: 0.5 }}
+          performance={{ min: isMobile ? 0.3 : 0.5 }}
           onCreated={({ gl }) => {
             gl.toneMapping = THREE.ACESFilmicToneMapping
             gl.toneMappingExposure = 1.05
@@ -305,12 +364,15 @@ export const PreviewSection = memo(function PreviewSection({
           <OrbitControls
             makeDefault
             enablePan={false}
+            enableDamping
+            dampingFactor={isMobile ? 0.08 : 0.12}
+            rotateSpeed={isMobile ? 0.5 : 0.8}
             minDistance={1}
             maxDistance={4}
             minPolarAngle={Math.PI / 6}
             maxPolarAngle={(Math.PI * 2) / 3}
             autoRotate
-            autoRotateSpeed={0.6}
+            autoRotateSpeed={isMobile ? 0.8 : 0.6}
           />
         </Canvas>
       </Box>

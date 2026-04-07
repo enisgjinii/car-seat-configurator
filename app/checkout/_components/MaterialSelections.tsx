@@ -76,7 +76,6 @@ export const MaterialSelections = memo(function MaterialSelections({
 
         const materialPrice = materialInfo?.price ?? fromColor?.price ?? fromId?.price ?? 0
         const isTexture = isTextureSource(colorCode)
-        const valueLabel = getValueLabel(colorCode || "")
 
         return (
           <Box
@@ -87,9 +86,7 @@ export const MaterialSelections = memo(function MaterialSelections({
               gap: { xs: 0.65, sm: 0.9 },
               p: { xs: 0.85, sm: 0.9 },
               borderRadius: { xs: 1.5, sm: 1.5 },
-              border: "1px solid",
-              borderColor: "divider",
-              bgcolor: { xs: "rgba(255,255,255,0.96)", sm: "background.paper" },
+              bgcolor: { xs: "rgba(0,0,0,0.03)", sm: "background.paper" },
               minWidth: 0,
             }}
           >
@@ -103,8 +100,6 @@ export const MaterialSelections = memo(function MaterialSelections({
                 backgroundImage: isTexture && colorCode ? `url(${colorCode})` : "none",
                 backgroundSize: "cover",
                 backgroundPosition: "center",
-                border: "1px solid",
-                borderColor: "divider",
               }}
             />
 

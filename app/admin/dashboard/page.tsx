@@ -253,8 +253,15 @@ export default function AdminDashboard() {
   return (
     <Stack spacing={2}>
       {/* Hero Banner */}
-      <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
-        <CardContent sx={{ p: { xs: 1.5, sm: 2, md: 3 } }}>
+      <Card
+        sx={{
+          boxShadow: "none",
+          overflow: "hidden",
+          position: "relative",
+          bgcolor: "background.paper",
+        }}
+      >
+        <CardContent sx={{ p: { xs: 1.5, sm: 2, md: 3 }, position: "relative" }}>
           <Box
             sx={{
               display: "flex",
@@ -274,7 +281,7 @@ export default function AdminDashboard() {
               </Typography>
               <Typography color="text.secondary" sx={{ mt: 0.5, fontSize: 14 }}>
                 Welcome back,{" "}
-                <Box component="span" sx={{ color: "text.primary", fontWeight: 600 }}>
+                <Box component="span" sx={{ color: "primary.main", fontWeight: 700 }}>
                   {session?.user?.name || session?.user?.email}
                 </Box>
               </Typography>
@@ -289,18 +296,20 @@ export default function AdminDashboard() {
                       <ErrorIcon sx={{ fontSize: "14px !important" }} />
                     )
                   }
+                  color={readyCount === 4 ? "success" : "warning"}
                   variant="outlined"
                 />
                 <Chip
                   size="small"
                   label={`${activeRate}% materials active`}
                   icon={<TrendingUpIcon sx={{ fontSize: "14px !important" }} />}
+                  color="primary"
                   variant="outlined"
                 />
               </Stack>
             </Box>
             <Button
-              variant="outlined"
+              variant="contained"
               startIcon={<RefreshIcon />}
               onClick={() => void fetchDashboard({ notify: true })}
               sx={{ flexShrink: 0 }}
@@ -318,43 +327,66 @@ export default function AdminDashboard() {
               mt: { xs: 1.5, md: 2.5 },
             }}
           >
-            {statCards.map((card) => (
-              <Box
-                key={card.label}
-                component={Link}
-                href={card.href}
-                sx={{
-                  textDecoration: "none",
-                  borderRadius: { xs: 1.5, sm: 2 },
-                  border: "1px solid",
-                  borderColor: "divider",
-                  p: { xs: 1, sm: 1.5 },
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "center",
-                  transition: "all 0.2s",
-                  "&:hover": {
-                    borderColor: "text.primary",
-                    transform: "translateY(-1px)",
-                    bgcolor: "action.hover",
-                  },
-                }}
-              >
-                <Typography
-                  variant="h4"
-                  fontWeight={800}
+            {statCards.map((card) => {
+              const Icon = card.icon
+              return (
+                <Box
+                  key={card.label}
+                  component={Link}
+                  href={card.href}
                   sx={{
-                    lineHeight: 1,
-                    fontSize: { xs: "1.5rem", sm: "1.8rem", md: "2.125rem" },
+                    textDecoration: "none",
+                    borderRadius: { xs: 2, sm: 2.5 },
+                    p: { xs: 1.25, sm: 1.5 },
+                    display: "flex",
+                    alignItems: "flex-start",
+                    gap: 1.25,
+                    transition: "all 0.2s cubic-bezier(0.4,0,0.2,1)",
+                    bgcolor: "background.paper",
+                    "&:hover": {
+                      transform: "translateY(-2px)",
+                      bgcolor: "action.hover",
+                    },
                   }}
                 >
-                  {card.value}
-                </Typography>
-                <Typography color="text.secondary" sx={{ fontSize: { xs: 11, sm: 12 }, mt: 0.5 }}>
-                  {card.label}
-                </Typography>
-              </Box>
-            ))}
+                  <Avatar
+                    sx={{
+                      width: { xs: 32, sm: 36 },
+                      height: { xs: 32, sm: 36 },
+                      bgcolor: alpha(card.color, 0.12),
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Icon sx={{ fontSize: { xs: 16, sm: 18 }, color: card.color }} />
+                  </Avatar>
+                  <Box>
+                    <Typography
+                      variant="h5"
+                      fontWeight={800}
+                      sx={{
+                        lineHeight: 1,
+                        fontSize: { xs: "1.35rem", sm: "1.6rem", md: "1.85rem" },
+                        color: card.color,
+                      }}
+                    >
+                      {card.value}
+                    </Typography>
+                    <Typography
+                      fontWeight={600}
+                      sx={{ fontSize: { xs: 11, sm: 12 }, mt: 0.3, color: "text.primary" }}
+                    >
+                      {card.label}
+                    </Typography>
+                    <Typography
+                      color="text.secondary"
+                      sx={{ fontSize: { xs: 10, sm: 11 }, mt: 0.15 }}
+                    >
+                      {card.sub}
+                    </Typography>
+                  </Box>
+                </Box>
+              )
+            })}
           </Box>
         </CardContent>
       </Card>
@@ -364,7 +396,11 @@ export default function AdminDashboard() {
         {/* Growth area chart */}
         <Grid size={{ xs: 12, lg: 8 }}>
           <Card
-            sx={{ height: "100%", border: "1px solid", borderColor: "divider", boxShadow: "none" }}
+            sx={{
+              height: "100%",
+              boxShadow: "none",
+              bgcolor: "background.paper",
+            }}
           >
             <Box
               sx={{
@@ -408,7 +444,7 @@ export default function AdminDashboard() {
             <CardContent
               sx={{ p: { xs: 0.75, sm: 1.5 }, "&:last-child": { pb: { xs: 0.75, sm: 1.5 } } }}
             >
-              <Box sx={{ height: { xs: 180, sm: 220 } }}>
+              <Box sx={{ height: { xs: 200, sm: 240 } }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
                     data={data.monthlyGrowth}
@@ -479,7 +515,7 @@ export default function AdminDashboard() {
         {/* Donut + visibility */}
         <Grid size={{ xs: 12, lg: 4 }}>
           <Stack spacing={2} sx={{ height: "100%" }}>
-            <Card sx={{ flex: 1, border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
+            <Card sx={{ flex: 1, boxShadow: "none", bgcolor: "background.paper" }}>
               <Box sx={{ px: 2.5, pt: 2, pb: 0 }}>
                 <Typography fontWeight={700} fontSize={15}>
                   Material Mix
@@ -558,7 +594,7 @@ export default function AdminDashboard() {
             </Card>
 
             {/* Active rate card */}
-            <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
+            <Card sx={{ boxShadow: "none", bgcolor: "background.paper" }}>
               <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
                 <Box
                   sx={{
@@ -608,9 +644,7 @@ export default function AdminDashboard() {
       <Grid container spacing={{ xs: 1, sm: 2 }} alignItems="stretch">
         {/* Recent activity */}
         <Grid size={{ xs: 12, md: 5 }}>
-          <Card
-            sx={{ height: "100%", border: "1px solid", borderColor: "divider", boxShadow: "none" }}
-          >
+          <Card sx={{ height: "100%", boxShadow: "none", bgcolor: "background.paper" }}>
             <Box
               sx={{
                 px: { xs: 1.5, sm: 2.5 },
@@ -668,7 +702,7 @@ export default function AdminDashboard() {
                           py: 0.85,
                           px: 1,
                           borderRadius: 2,
-                          "&:hover": { bgcolor: alpha(theme.palette.text.primary, 0.03) },
+                          "&:hover": { bgcolor: "action.hover" },
                         }}
                       >
                         <Avatar sx={{ width: 30, height: 30, bgcolor: alpha(item.color, 0.12) }}>
@@ -704,9 +738,7 @@ export default function AdminDashboard() {
 
         {/* Quick links */}
         <Grid size={{ xs: 12, md: 4 }}>
-          <Card
-            sx={{ height: "100%", border: "1px solid", borderColor: "divider", boxShadow: "none" }}
-          >
+          <Card sx={{ height: "100%", boxShadow: "none", bgcolor: "background.paper" }}>
             <Box sx={{ px: { xs: 1.5, sm: 2.5 }, pt: { xs: 1.5, sm: 2 }, pb: 1 }}>
               <Typography fontWeight={700} sx={{ fontSize: { xs: 13, sm: 15 } }}>
                 Quick Access
@@ -744,11 +776,13 @@ export default function AdminDashboard() {
                         borderRadius: 2,
                         border: "1px solid",
                         borderColor: "divider",
+                        bgcolor: isDark ? alpha(q.color, 0.05) : "transparent",
                         transition: "all 0.15s",
                         "&:hover": {
                           borderColor: q.color,
-                          bgcolor: alpha(q.color, 0.06),
+                          bgcolor: alpha(q.color, isDark ? 0.12 : 0.07),
                           transform: "translateY(-1px)",
+                          boxShadow: `0 4px 12px ${alpha(q.color, 0.18)}`,
                         },
                       }}
                     >
@@ -768,9 +802,7 @@ export default function AdminDashboard() {
 
         {/* System health */}
         <Grid size={{ xs: 12, md: 3 }}>
-          <Card
-            sx={{ height: "100%", border: "1px solid", borderColor: "divider", boxShadow: "none" }}
-          >
+          <Card sx={{ height: "100%", boxShadow: "none", bgcolor: "background.paper" }}>
             <Box sx={{ px: { xs: 1.5, sm: 2.5 }, pt: { xs: 1.5, sm: 2 }, pb: 1 }}>
               <Typography fontWeight={700} sx={{ fontSize: { xs: 13, sm: 15 } }}>
                 System Health

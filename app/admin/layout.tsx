@@ -37,6 +37,7 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Paper,
   Toolbar,
   Tooltip,
   Typography,
@@ -587,6 +588,217 @@ function SidebarNav({
   )
 }
 
+const BOTTOM_NAV_ITEMS = [
+  { text: "Dashboard", href: "/admin/dashboard", icon: <DashboardIcon /> },
+  { text: "Brands", href: "/admin/brands", icon: <CategoryIcon /> },
+  { text: "Models", href: "/admin/models", icon: <ModelIcon /> },
+  { text: "Materials", href: "/admin/materials", icon: <TextureIcon /> },
+  { text: "Years", href: "/admin/years", icon: <YearIcon /> },
+  { text: "Trash", href: "/admin/trash", icon: <DeleteSweepIcon /> },
+  { text: "Analytics", href: "/admin/analytics", icon: <BarChartIcon /> },
+  { text: "System Map", href: "/admin/system-map", icon: <AccountTreeIcon /> },
+  { text: "Audit Log", href: "/admin/audit-log", icon: <HistoryIcon /> },
+  { text: "REST API", href: "/admin/rest-api", icon: <ApiIcon /> },
+  { text: "Settings", href: "/admin/settings", icon: <SettingsIcon /> },
+  { text: "Users", href: "/admin/users", icon: <AdminPanelSettingsIcon /> },
+  { text: "Password", href: "/admin/password-reset", icon: <LockResetIcon /> },
+]
+
+function MobileBottomNav({ pathname, navItems }: { pathname: string; navItems: SidebarNavItem[] }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === "dark"
+  const scrollRef = React.useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = React.useState(false)
+  const [canScrollRight, setCanScrollRight] = React.useState(false)
+
+  const visibleItems = BOTTOM_NAV_ITEMS.filter((item) => navItems.some((n) => n.href === item.href))
+
+  const updateScrollState = React.useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+    setCanScrollLeft(el.scrollLeft > 4)
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+  }, [])
+
+  React.useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    updateScrollState()
+    el.addEventListener("scroll", updateScrollState, { passive: true })
+    const ro = new ResizeObserver(updateScrollState)
+    ro.observe(el)
+    return () => {
+      el.removeEventListener("scroll", updateScrollState)
+      ro.disconnect()
+    }
+  }, [updateScrollState])
+
+  const fadeColor = isDark ? "22,27,34" : "255,255,255"
+  const bgSolid = isDark ? "rgba(22,27,34,0.95)" : "rgba(255,255,255,0.95)"
+  const primaryColor = isDark ? "#ffffff" : "#000000"
+
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        display: { xs: "block", lg: "none" },
+        position: "fixed",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        zIndex: 1300,
+        borderTop: "1px solid",
+        borderColor: "divider",
+        backdropFilter: "blur(20px)",
+        bgcolor: bgSolid,
+        overflow: "hidden",
+        pb: "env(safe-area-inset-bottom)",
+      }}
+    >
+      {/* Left fade + chevron */}
+      <Box
+        sx={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 44,
+          zIndex: 2,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "flex-start",
+          pl: 0.5,
+          pointerEvents: "none",
+          opacity: canScrollLeft ? 1 : 0,
+          transition: "opacity 0.25s",
+          background: `linear-gradient(to right, rgba(${fadeColor},1) 40%, rgba(${fadeColor},0) 100%)`,
+        }}
+      >
+        <Box
+          sx={{
+            width: 20,
+            height: 20,
+            borderRadius: "50%",
+            bgcolor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <ChevronLeftIcon sx={{ fontSize: 14, color: "text.secondary" }} />
+        </Box>
+      </Box>
+
+      {/* Right fade + chevron */}
+      <Box
+        sx={{
+          position: "absolute",
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: 44,
+          zIndex: 2,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          pr: 0.5,
+          pointerEvents: "none",
+          opacity: canScrollRight ? 1 : 0,
+          transition: "opacity 0.25s",
+          background: `linear-gradient(to left, rgba(${fadeColor},1) 40%, rgba(${fadeColor},0) 100%)`,
+        }}
+      >
+        <Box
+          sx={{
+            width: 20,
+            height: 20,
+            borderRadius: "50%",
+            bgcolor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <ChevronRightIcon sx={{ fontSize: 14, color: "text.secondary" }} />
+        </Box>
+      </Box>
+
+      <Box
+        ref={scrollRef}
+        sx={{
+          display: "flex",
+          overflowX: "auto",
+          height: 68,
+          alignItems: "center",
+          px: 0.75,
+          gap: 0.25,
+          scrollbarWidth: "none",
+          "&::-webkit-scrollbar": { display: "none" },
+          WebkitOverflowScrolling: "touch",
+          touchAction: "pan-x",
+        }}
+      >
+        {visibleItems.map((item) => {
+          const isActive = pathname.startsWith(item.href)
+          const activeBg = isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.07)"
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              style={{
+                textDecoration: "none",
+                flexShrink: 0,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 4,
+                minWidth: 62,
+                padding: "6px 4px",
+                borderRadius: 10,
+                backgroundColor: isActive ? activeBg : "transparent",
+                transition: "background-color 0.18s",
+                cursor: "pointer",
+                touchAction: "manipulation",
+                WebkitTapHighlightColor: "transparent",
+              }}
+            >
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: isActive ? primaryColor : "text.secondary",
+                  transition: "color 0.18s, transform 0.18s",
+                  transform: isActive ? "scale(1.08)" : "scale(1)",
+                }}
+              >
+                {React.cloneElement(item.icon as React.ReactElement<{ sx?: object }>, {
+                  sx: { fontSize: isActive ? 22 : 20 },
+                })}
+              </Box>
+              <Typography
+                sx={{
+                  fontSize: "0.56rem",
+                  fontWeight: isActive ? 700 : 500,
+                  lineHeight: 1,
+                  textAlign: "center",
+                  whiteSpace: "nowrap",
+                  color: isActive ? primaryColor : "text.secondary",
+                  transition: "color 0.18s",
+                  letterSpacing: isActive ? "0.01em" : 0,
+                }}
+              >
+                {item.text}
+              </Typography>
+            </Link>
+          )
+        })}
+      </Box>
+    </Paper>
+  )
+}
+
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const theme = useTheme()
@@ -629,6 +841,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const currentPageLabel =
     navItems.find((item) => pathname.startsWith(item.href))?.text ??
     (pathname.startsWith("/admin/unauthorized") ? "Access denied" : "Admin")
+
+  const colorMode = React.useContext(ColorModeContext)
 
   React.useEffect(() => {
     if (isCompactNav) {
@@ -706,7 +920,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
             display: { xs: "block", lg: "none" },
             borderBottom: "1px solid",
             borderColor: "divider",
-            bgcolor: "rgba(255,255,255,0.82)",
+            bgcolor:
+              theme.palette.mode === "dark" ? "rgba(22,27,34,0.88)" : "rgba(255,255,255,0.88)",
             backdropFilter: "blur(18px)",
             color: "text.primary",
           }}
@@ -745,6 +960,15 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
                 {profileEmail}
               </Typography>
             </Box>
+            <IconButton
+              onClick={colorMode.toggleColorMode}
+              color="inherit"
+              size="small"
+              aria-label="Toggle dark mode"
+              sx={{ flexShrink: 0 }}
+            >
+              {theme.palette.mode === "dark" ? <Brightness7Icon /> : <Brightness4Icon />}
+            </IconButton>
             <Chip
               size="small"
               color="primary"
@@ -760,6 +984,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
           sx={{
             flexGrow: 1,
             p: { xs: 1, sm: 1.5, md: 2.25, lg: 4 },
+            pb: { xs: "76px", lg: 4 },
             width: "100%",
             minHeight: "100dvh",
             bgcolor: "background.default",
@@ -769,6 +994,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
           {children}
         </Box>
       </Box>
+
+      <MobileBottomNav pathname={pathname} navItems={navItems} />
     </Box>
   )
 }

@@ -4,15 +4,17 @@ import {
   Alert,
   Box,
   Drawer,
+  Fade,
   Skeleton,
   Slide,
   Snackbar,
+  Typography,
   useMediaQuery,
   useTheme,
 } from "@mui/material"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
 import {
@@ -28,6 +30,11 @@ import { BrandSidebar } from "./brand-sidebar"
 import { PartSelector } from "./part-selector"
 import { SeatCanvas } from "./seat-canvas"
 import { ConfiguratorHeader } from "./seat-configurator/configurator-header"
+import {
+  MobileBottomSheet,
+  type MobileBottomSheetRef,
+  type SnapPoint,
+} from "./seat-configurator/mobile-bottom-sheet"
 import { MobileControls } from "./seat-configurator/mobile-controls"
 import { PartSelectionIcons } from "./seat-configurator/part-selection-icons"
 import { PriceDisplay } from "./seat-configurator/price-display"
@@ -46,7 +53,8 @@ export default function SeatConfigurator() {
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
   useEffect(() => {
-    setMounted(true)
+    const t = setTimeout(() => setMounted(true), 0)
+    return () => clearTimeout(t)
   }, [])
   const [showARViewer, setShowARViewer] = useState(false)
   const [showPresetsDialog, setShowPresetsDialog] = useState(false)
@@ -106,6 +114,42 @@ export default function SeatConfigurator() {
     handleCaptureScreenshots,
     hydrateFromCheckoutData,
   } = useSeatConfigurator()
+
+  // ── Mobile gesture hint ──
+  const [showGestureHint, setShowGestureHint] = useState(false)
+  const gestureHintShown = useRef(false)
+  useEffect(() => {
+    if (isSelectionComplete && isMobile && !gestureHintShown.current) {
+      gestureHintShown.current = true
+      const timer = setTimeout(() => {
+        setShowGestureHint(true)
+        setTimeout(() => setShowGestureHint(false), 3500)
+      }, 0)
+      return () => clearTimeout(timer)
+    }
+  }, [isSelectionComplete, isMobile])
+
+  // ── Auto-hide header/controls on 3D touch ──
+  const [controlsVisible, setControlsVisible] = useState(true)
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const handleCanvasPointerDown = useCallback(() => {
+    if (!isMobile) return
+    setControlsVisible(false)
+    setShowGestureHint(false)
+    if (hideTimer.current) clearTimeout(hideTimer.current)
+  }, [isMobile])
+  const handleCanvasPointerUp = useCallback(() => {
+    if (!isMobile) return
+    if (hideTimer.current) clearTimeout(hideTimer.current)
+    hideTimer.current = setTimeout(() => setControlsVisible(true), 1800)
+  }, [isMobile])
+
+  // ── Mobile bottom sheet for part selector ──
+  const sheetRef = useRef<MobileBottomSheetRef>(null)
+
+  const handleSheetSnapChange = useCallback((_snap: SnapPoint) => {
+    // snap state tracked internally by sheet
+  }, [])
 
   const shouldShowSeatModel = Boolean(selectedBrand && selectedModel)
 
@@ -360,6 +404,9 @@ export default function SeatConfigurator() {
       >
         {/* 3D Canvas — full bleed everywhere */}
         <Box
+          onPointerDown={handleCanvasPointerDown}
+          onPointerUp={handleCanvasPointerUp}
+          onPointerLeave={handleCanvasPointerUp}
           sx={{
             position: "absolute",
             top: 0,
@@ -369,17 +416,21 @@ export default function SeatConfigurator() {
             transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
           }}
         >
-          {/* Header Overlay */}
-          {isSelectionComplete && selectedBrand && selectedModel && (
-            <ConfiguratorHeader
-              logo={undefined}
-              brand={selectedBrand}
-              model={selectedModel}
-              year={selectedYear || ""}
-              onEditVehicle={() => setShowBrandSidebar(true)}
-              showEditButton={!showBrandSidebar}
-            />
-          )}
+          {/* Header Overlay — auto-hides on mobile during 3D interaction */}
+          <Fade in={!isMobile || controlsVisible} timeout={300}>
+            <Box>
+              {isSelectionComplete && selectedBrand && selectedModel && (
+                <ConfiguratorHeader
+                  logo={undefined}
+                  brand={selectedBrand}
+                  model={selectedModel}
+                  year={selectedYear || ""}
+                  onEditVehicle={() => setShowBrandSidebar(true)}
+                  showEditButton={!showBrandSidebar}
+                />
+              )}
+            </Box>
+          </Fade>
 
           {shouldShowSeatModel ? (
             <SeatCanvas
@@ -399,14 +450,74 @@ export default function SeatConfigurator() {
               }}
             />
           )}
+
+          {/* Gesture hint overlay — mobile only, shows once */}
+          <Fade in={showGestureHint} timeout={500}>
+            <Box
+              sx={{
+                position: "absolute",
+                top: "50%",
+                left: "50%",
+                transform: "translate(-50%, -50%)",
+                zIndex: 15,
+                display: { xs: "flex", md: "none" },
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 1,
+                bgcolor: "rgba(0,0,0,0.6)",
+                backdropFilter: "blur(10px)",
+                borderRadius: 3,
+                px: 3,
+                py: 2,
+                pointerEvents: "none",
+              }}
+            >
+              <Box sx={{ display: "flex", gap: 3 }}>
+                <Box sx={{ textAlign: "center" }}>
+                  <Typography sx={{ fontSize: 22, lineHeight: 1 }}>
+                    <span role="img" aria-label="drag">
+                      &#x1F91A;
+                    </span>
+                  </Typography>
+                  <Typography
+                    sx={{ color: "white", fontSize: "0.65rem", fontWeight: 600, mt: 0.5 }}
+                  >
+                    Drag to rotate
+                  </Typography>
+                </Box>
+                <Box sx={{ textAlign: "center" }}>
+                  <Typography sx={{ fontSize: 22, lineHeight: 1 }}>
+                    <span role="img" aria-label="pinch">
+                      &#x1F90F;
+                    </span>
+                  </Typography>
+                  <Typography
+                    sx={{ color: "white", fontSize: "0.65rem", fontWeight: 600, mt: 0.5 }}
+                  >
+                    Pinch to zoom
+                  </Typography>
+                </Box>
+              </Box>
+            </Box>
+          </Fade>
         </Box>
 
-        {/* Mobile Controls (top-right) */}
-        <MobileControls
-          onToggleSidebar={() => setShowBrandSidebar(true)}
-          onTogglePartSelector={() => setShowPartSelector(true)}
-          showCustomizer={isSelectionComplete}
-        />
+        {/* Mobile Controls (top-right) — auto-hides during 3D interaction */}
+        <Fade in={!isMobile || controlsVisible} timeout={300}>
+          <Box>
+            <MobileControls
+              onToggleSidebar={() => setShowBrandSidebar(true)}
+              onTogglePartSelector={() => {
+                if (isMobile) {
+                  sheetRef.current?.snapTo("full")
+                } else {
+                  setShowPartSelector(true)
+                }
+              }}
+              showCustomizer={isSelectionComplete}
+            />
+          </Box>
+        </Fade>
 
         {/* ── Desktop-only floating controls ── */}
         {isSelectionComplete && (
@@ -455,124 +566,128 @@ export default function SeatConfigurator() {
                   setShowPartSelector(true)
                 }}
                 partColors={partColors}
+                appliedMaterials={appliedMaterials}
               />
             </Box>
           </>
         )}
 
-        {/* ── Mobile compact bottom toolbar ── */}
-        {isSelectionComplete && (
-          <Box
-            sx={{
-              display: { xs: "flex", md: "none" },
-              position: "absolute",
-              bottom: 0,
-              left: 0,
-              right: 0,
-              flexDirection: "column",
-              zIndex: 10,
-              bgcolor: "rgba(255,255,255,0.97)",
-              backdropFilter: "blur(20px)",
-              borderTop: "1px solid rgba(0,0,0,0.07)",
-              pb: "max(8px, env(safe-area-inset-bottom))",
-              pt: 0.75,
-              px: 1,
-              gap: 0.75,
-            }}
-          >
-            {/* Row 1: Part icons | vertical rule | Seat tabs */}
-            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-              <Box sx={{ display: "flex", gap: 0.5, flexShrink: 0 }}>
-                <PartSelectionIcons
-                  activePart={activePart}
-                  onPartSelect={(part) => {
-                    setActivePart(part)
-                    setShowPartSelector(true)
-                  }}
-                  partColors={partColors}
+        {/* ── Mobile: Bottom Sheet Part Selector with Snap Points ── */}
+        {isMobile && isSelectionComplete && (
+          <MobileBottomSheet
+            ref={sheetRef}
+            peekHeight={120}
+            halfHeight="48dvh"
+            fullHeight="84dvh"
+            defaultSnap="peek"
+            onSnapChange={handleSheetSnapChange}
+            peekContent={
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
+                {/* Row 1: Part chips with progress indicators */}
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                  <Box sx={{ display: "flex", gap: 0.5, flexShrink: 0 }}>
+                    <PartSelectionIcons
+                      activePart={activePart}
+                      onPartSelect={(part) => {
+                        setActivePart(part)
+                        sheetRef.current?.snapTo("full")
+                      }}
+                      partColors={partColors}
+                      appliedMaterials={appliedMaterials}
+                    />
+                  </Box>
+
+                  <Box
+                    sx={{
+                      width: "1px",
+                      height: 24,
+                      bgcolor: "rgba(0,0,0,0.1)",
+                      flexShrink: 0,
+                      mx: 0.25,
+                    }}
+                  />
+
+                  <Box sx={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+                    <SeatSelectionTabs selectedSeat={individualSeat} onSelect={setIndividualSeat} />
+                  </Box>
+                </Box>
+
+                {/* Row 2: Price + Buy Now */}
+                <PriceDisplay
+                  price={totalPrice}
+                  onBuyNow={handleBuyNow}
+                  onViewAR={() => setShowARViewer(true)}
+                  onSavePreset={handleSavePreset}
+                  onViewPresets={handleOpenPresets}
                 />
               </Box>
-
-              <Box sx={{ width: "1px", height: 24, bgcolor: "rgba(0,0,0,0.1)", flexShrink: 0 }} />
-
-              {/* Seat tabs — fill remaining */}
-              <Box sx={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
-                <SeatSelectionTabs selectedSeat={individualSeat} onSelect={setIndividualSeat} />
-              </Box>
-            </Box>
-
-            {/* Row 2: Price + actions */}
-            <PriceDisplay
-              price={totalPrice}
-              onBuyNow={handleBuyNow}
-              onViewAR={() => setShowARViewer(true)}
-              onSavePreset={handleSavePreset}
-              onViewPresets={handleOpenPresets}
+            }
+          >
+            <PartSelector
+              activePart={activePart}
+              setActivePart={setActivePart}
+              designTab={designTab}
+              onColorChange={handlePartColorChange}
+              onPriceUpdate={handlePriceUpdate}
+              totalPrice={totalPrice}
+              partColors={partColors}
+              headrestDecalSettings={headrestDecalSettings}
+              onHeadrestDecalSettingsChange={setHeadrestDecalSettings}
+              isMember={isMember}
+              seatSelection={seatSelection}
+              individualSeat={individualSeat}
+              vehicleInfo={{
+                brand: selectedBrand || "Unknown",
+                model: selectedModel || "Unknown",
+                year: selectedYear || "Unknown",
+              }}
+              onCaptureScreenshots={handleCaptureScreenshots}
+              appliedMaterials={appliedMaterials}
+              onAppliedMaterialsChange={setAppliedMaterials}
             />
-          </Box>
+          </MobileBottomSheet>
         )}
       </Box>
 
-      {/* 3. Right Sidebar: Part/Material Customization */}
-      <Drawer
-        anchor={isMobile ? "bottom" : "right"}
-        open={showPartSelector}
-        onClose={() => setShowPartSelector(false)}
-        variant={isMobile ? "temporary" : "persistent"}
-        PaperProps={{
-          sx: isMobile
-            ? {
-                width: "100%",
-                maxHeight: "82dvh",
-                borderRadius: "20px 20px 0 0",
-                boxShadow: "0 -4px 30px rgba(0,0,0,0.14)",
-                overflow: "hidden",
-                display: "flex",
-                flexDirection: "column",
-              }
-            : {
-                width: isTablet ? 360 : partSelectorWidth,
-                borderLeft: "none",
-                boxShadow: "-4px 0 20px rgba(0,0,0,0.1)",
-              },
-        }}
-      >
-        {/* Bottom sheet handle — mobile only */}
-        {isMobile && (
-          <Box sx={{ display: "flex", justifyContent: "center", pt: 1.25, pb: 0.5, flexShrink: 0 }}>
-            <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: "grey.300" }} />
-          </Box>
-        )}
-        <PartSelector
-          activePart={activePart}
-          setActivePart={setActivePart}
-          designTab={designTab}
-          // onDesignChange removed as it is not part of PartSelectorProps
-          onColorChange={handlePartColorChange}
-          onPriceUpdate={handlePriceUpdate}
-          totalPrice={totalPrice} // Changed from basePrice to totalPrice or passed explicitly
-          // BasePrice was passed as basePrice, but interface asks for totalPrice?
-          // Interface: totalPrice?: number. BasePrice not in interface?
-          // Let's check PartSelectorProps again: totalPrice?: number.
-          // So passing basePrice={basePrice} was wrong.
-          partColors={partColors} // Interface: partColors: { ... }
-          headrestDecalSettings={headrestDecalSettings}
-          onHeadrestDecalSettingsChange={setHeadrestDecalSettings}
-          // selectedColors={partColors} // Wrong prop name
-          isMember={isMember}
-          seatSelection={seatSelection}
-          individualSeat={individualSeat}
-          vehicleInfo={{
-            brand: selectedBrand || "Unknown",
-            model: selectedModel || "Unknown",
-            year: selectedYear || "Unknown",
+      {/* 3. Right Sidebar: Part/Material Customization (Desktop only) */}
+      {!isMobile && (
+        <Drawer
+          anchor="right"
+          open={showPartSelector}
+          onClose={() => setShowPartSelector(false)}
+          variant="persistent"
+          PaperProps={{
+            sx: {
+              width: isTablet ? 360 : partSelectorWidth,
+              borderLeft: "none",
+              boxShadow: "-4px 0 20px rgba(0,0,0,0.1)",
+            },
           }}
-          onCaptureScreenshots={handleCaptureScreenshots}
-          appliedMaterials={appliedMaterials}
-          onAppliedMaterialsChange={setAppliedMaterials}
-          // onClose removed
-        />
-      </Drawer>
+        >
+          <PartSelector
+            activePart={activePart}
+            setActivePart={setActivePart}
+            designTab={designTab}
+            onColorChange={handlePartColorChange}
+            onPriceUpdate={handlePriceUpdate}
+            totalPrice={totalPrice}
+            partColors={partColors}
+            headrestDecalSettings={headrestDecalSettings}
+            onHeadrestDecalSettingsChange={setHeadrestDecalSettings}
+            isMember={isMember}
+            seatSelection={seatSelection}
+            individualSeat={individualSeat}
+            vehicleInfo={{
+              brand: selectedBrand || "Unknown",
+              model: selectedModel || "Unknown",
+              year: selectedYear || "Unknown",
+            }}
+            onCaptureScreenshots={handleCaptureScreenshots}
+            appliedMaterials={appliedMaterials}
+            onAppliedMaterialsChange={setAppliedMaterials}
+          />
+        </Drawer>
+      )}
 
       {/* AR Viewer Dialog */}
       <ARViewer

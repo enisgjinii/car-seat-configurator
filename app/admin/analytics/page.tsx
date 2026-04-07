@@ -1,8 +1,17 @@
 "use client"
 
-import { Refresh as RefreshIcon, TrendingUp as TrendingUpIcon } from "@mui/icons-material"
+import {
+  BarChart as BarChartIcon,
+  Category as CategoryIcon,
+  Inventory as InventoryIcon,
+  MonetizationOn as MonetizationOnIcon,
+  Percent as PercentIcon,
+  Refresh as RefreshIcon,
+  TrendingUp as TrendingUpIcon,
+} from "@mui/icons-material"
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Card,
@@ -16,6 +25,7 @@ import {
 } from "@mui/material"
 import { alpha, useTheme } from "@mui/material/styles"
 import { useRouter } from "next/navigation"
+import React from "react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   Bar,
@@ -70,29 +80,59 @@ function SummaryCard({
   value,
   sub,
   accent,
+  Icon,
 }: {
   label: string
   value: string | number
   sub?: string
   accent: string
+  Icon: React.ComponentType<{ sx?: object }>
 }) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === "dark"
   return (
-    <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none", height: "100%" }}>
-      <CardContent sx={{ p: 2.25, "&:last-child": { pb: 2.25 } }}>
-        <Stack spacing={0.75}>
-          <Box sx={{ width: 36, height: 5, borderRadius: 999, bgcolor: accent }} />
-          <Typography variant="body2" color="text.secondary">
-            {label}
-          </Typography>
-          <Typography variant="h4" fontWeight={800} lineHeight={1}>
-            {value}
-          </Typography>
-          {sub && (
-            <Typography variant="body2" color="text.secondary">
-              {sub}
+    <Card
+      sx={{
+        boxShadow: "none",
+        height: "100%",
+        bgcolor: "background.paper",
+        transition: "all 0.18s",
+        "&:hover": {
+          transform: "translateY(-2px)",
+        },
+      }}
+    >
+      <CardContent sx={{ p: { xs: 1.5, sm: 2 }, "&:last-child": { pb: { xs: 1.5, sm: 2 } } }}>
+        <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.25 }}>
+          <Avatar
+            sx={{
+              width: 34,
+              height: 34,
+              bgcolor: alpha(accent, isDark ? 0.2 : 0.12),
+              flexShrink: 0,
+            }}
+          >
+            <Icon sx={{ fontSize: 17, color: accent }} />
+          </Avatar>
+          <Box>
+            <Typography
+              variant="h5"
+              fontWeight={800}
+              lineHeight={1}
+              sx={{ color: accent, fontSize: { xs: "1.35rem", sm: "1.6rem" } }}
+            >
+              {value}
             </Typography>
-          )}
-        </Stack>
+            <Typography variant="body2" fontWeight={600} sx={{ mt: 0.3, fontSize: 12 }}>
+              {label}
+            </Typography>
+            {sub && (
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                {sub}
+              </Typography>
+            )}
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   )
@@ -117,8 +157,11 @@ function EmptyState({ message }: { message: string }) {
   )
 }
 
+const PAGE_COLOR = "#ec4899"
+
 export default function AnalyticsPage() {
   const theme = useTheme()
+  const isDark = theme.palette.mode === "dark"
   const router = useRouter()
   const [data, setData] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -179,56 +222,86 @@ export default function AnalyticsPage() {
           label: "Total Materials",
           value: s.total,
           sub: `${s.active} active · ${s.hidden} hidden`,
-          accent: theme.palette.primary.main,
+          accent: "#6366f1",
+          Icon: InventoryIcon,
         },
         {
           label: "Average Price",
           value: `$${Number(s.avg_price).toFixed(2)}`,
           sub: `Range: $${s.min_price} – $${s.max_price}`,
-          accent: theme.palette.success.main,
+          accent: "#10b981",
+          Icon: MonetizationOnIcon,
         },
         {
           label: "Catalog Value",
           value: `$${Number(s.total_catalog_value).toLocaleString()}`,
           sub: "Sum of all material prices",
-          accent: theme.palette.warning.main,
+          accent: "#f59e0b",
+          Icon: CategoryIcon,
         },
         {
           label: "Active Rate",
           value: s.total > 0 ? `${Math.round((s.active / s.total) * 100)}%` : "—",
           sub: "Materials visible on storefront",
-          accent: theme.palette.info.main,
+          accent: PAGE_COLOR,
+          Icon: PercentIcon,
         },
       ]
     : []
 
   return (
     <Stack spacing={2.5}>
-      <Box
+      {/* Hero header */}
+      <Card
         sx={{
-          display: "flex",
-          alignItems: { xs: "flex-start", md: "center" },
-          justifyContent: "space-between",
-          gap: 2,
-          flexDirection: { xs: "column", md: "row" },
+          boxShadow: "none",
+          overflow: "hidden",
+          position: "relative",
+          bgcolor: "background.paper",
         }}
       >
-        <Box>
-          <Typography variant="h4" fontWeight={800}>
-            Analytics
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            Deep-dive into pricing, coverage, and catalog composition.
-          </Typography>
-        </Box>
-        <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={() => void fetchAnalytics({ notify: true })}
+        <CardContent
+          sx={{
+            p: { xs: 1.75, sm: 2.25 },
+            "&:last-child": { pb: { xs: 1.75, sm: 2.25 } },
+            position: "relative",
+          }}
         >
-          Refresh
-        </Button>
-      </Box>
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: { xs: "flex-start", sm: "center" },
+              justifyContent: "space-between",
+              flexDirection: { xs: "column", sm: "row" },
+              gap: 1.5,
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+              <Avatar
+                sx={{ width: 44, height: 44, bgcolor: alpha(PAGE_COLOR, isDark ? 0.2 : 0.12) }}
+              >
+                <BarChartIcon sx={{ color: PAGE_COLOR, fontSize: 22 }} />
+              </Avatar>
+              <Box>
+                <Typography variant="h5" fontWeight={800} sx={{ lineHeight: 1.1 }}>
+                  Analytics
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.3 }}>
+                  Deep-dive into pricing, coverage, and catalog composition.
+                </Typography>
+              </Box>
+            </Box>
+            <Button
+              variant="contained"
+              startIcon={<RefreshIcon />}
+              onClick={() => void fetchAnalytics({ notify: true })}
+              sx={{ flexShrink: 0 }}
+            >
+              Refresh
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
 
       {error && (
         <Alert
@@ -262,7 +335,14 @@ export default function AnalyticsPage() {
           }}
         >
           {summaryCards.map((c) => (
-            <SummaryCard key={c.label} {...c} />
+            <SummaryCard
+              key={c.label}
+              label={c.label}
+              value={c.value}
+              sub={c.sub}
+              accent={c.accent}
+              Icon={c.Icon}
+            />
           ))}
         </Box>
       )}
@@ -270,7 +350,7 @@ export default function AnalyticsPage() {
       <Grid container spacing={2} alignItems="flex-start">
         {/* Models per brand */}
         <Grid size={{ xs: 12, lg: 8 }}>
-          <Card sx={{ boxShadow: "none", border: "1px solid", borderColor: "divider" }}>
+          <Card sx={{ boxShadow: "none", bgcolor: "background.paper" }}>
             <CardHeader
               title="Models per Brand"
               subheader="Number of vehicle models associated with each brand."
@@ -330,7 +410,7 @@ export default function AnalyticsPage() {
 
         {/* Seat capacity distribution */}
         <Grid size={{ xs: 12, lg: 4 }}>
-          <Card sx={{ boxShadow: "none", border: "1px solid", borderColor: "divider" }}>
+          <Card sx={{ boxShadow: "none", bgcolor: "background.paper" }}>
             <CardHeader
               title="Seat Capacity"
               subheader="Distribution of seat configurations across models."
@@ -376,7 +456,7 @@ export default function AnalyticsPage() {
       <Grid container spacing={2} alignItems="flex-start">
         {/* Price bands */}
         <Grid size={{ xs: 12, md: 6 }}>
-          <Card sx={{ boxShadow: "none", border: "1px solid", borderColor: "divider" }}>
+          <Card sx={{ boxShadow: "none", bgcolor: "background.paper" }}>
             <CardHeader
               title="Price Distribution"
               subheader="How materials are distributed across price ranges."
@@ -428,7 +508,7 @@ export default function AnalyticsPage() {
 
         {/* Category price comparison */}
         <Grid size={{ xs: 12, md: 6 }}>
-          <Card sx={{ boxShadow: "none", border: "1px solid", borderColor: "divider" }}>
+          <Card sx={{ boxShadow: "none", bgcolor: "background.paper" }}>
             <CardHeader
               title="Category Breakdown"
               subheader="Material counts and average pricing by category."
@@ -503,7 +583,7 @@ export default function AnalyticsPage() {
       </Grid>
 
       {/* Top designs */}
-      <Card sx={{ boxShadow: "none", border: "1px solid", borderColor: "divider" }}>
+      <Card sx={{ boxShadow: "none", bgcolor: "background.paper" }}>
         <CardHeader
           title="Top Design Families"
           subheader="Designs ranked by number of material variants."

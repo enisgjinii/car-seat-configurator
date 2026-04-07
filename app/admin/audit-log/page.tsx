@@ -9,6 +9,7 @@ import {
 } from "@mui/icons-material"
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Card,
@@ -33,6 +34,7 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
 } from "@mui/material"
 import { alpha, useTheme } from "@mui/material/styles"
 import { useRouter } from "next/navigation"
@@ -99,8 +101,19 @@ function EntityChip({ type }: { type: string }) {
   )
 }
 
+const PAGE_COLOR = "#14b8a6"
+
+const ACTION_HEX: Record<AuditAction, string> = {
+  CREATE: "#10b981",
+  UPDATE: "#3b82f6",
+  DELETE: "#ef4444",
+  RESTORE: "#f59e0b",
+}
+
 export default function AuditLogPage() {
   const theme = useTheme()
+  const isDark = theme.palette.mode === "dark"
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"))
   const router = useRouter()
   const { data: session, status } = useSession()
   const [data, setData] = useState<AuditLogResponse | null>(null)
@@ -189,50 +202,93 @@ export default function AuditLogPage() {
 
   return (
     <Stack spacing={2.5}>
-      <Box
+      {/* Hero header */}
+      <Card
         sx={{
-          display: "flex",
-          alignItems: { xs: "flex-start", md: "center" },
-          justifyContent: "space-between",
-          gap: 2,
-          flexDirection: { xs: "column", md: "row" },
+          boxShadow: "none",
+          overflow: "hidden",
+          position: "relative",
+          bgcolor: "background.paper",
         }}
       >
-        <Box>
-          <Typography variant="h4" fontWeight={800}>
-            Audit Log
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            Every create, update, delete, and restore action performed by admins.
-          </Typography>
-        </Box>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          {isOwner && (
-            <Button
-              variant="outlined"
-              color="error"
-              startIcon={<DeleteSweepIcon />}
-              onClick={() => setClearDialogOpen(true)}
-            >
-              Clear Old
-            </Button>
-          )}
-          <Button
-            variant="outlined"
-            startIcon={<RefreshIcon />}
-            onClick={() => void fetchLogs({ notify: true })}
+        <CardContent
+          sx={{
+            p: { xs: 1.75, sm: 2.25 },
+            "&:last-child": { pb: { xs: 1.75, sm: 2.25 } },
+            position: "relative",
+          }}
+        >
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: { xs: "flex-start", sm: "center" },
+              justifyContent: "space-between",
+              flexDirection: { xs: "column", sm: "row" },
+              gap: 1.5,
+            }}
           >
-            Refresh
-          </Button>
-        </Stack>
-      </Box>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+              <Avatar
+                sx={{ width: 44, height: 44, bgcolor: alpha(PAGE_COLOR, isDark ? 0.2 : 0.12) }}
+              >
+                <HistoryIcon sx={{ color: PAGE_COLOR, fontSize: 22 }} />
+              </Avatar>
+              <Box>
+                <Typography variant="h5" fontWeight={800} sx={{ lineHeight: 1.1 }}>
+                  Audit Log
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.3 }}>
+                  Every create, update, delete, and restore action performed by admins.
+                </Typography>
+              </Box>
+            </Box>
+            <Stack direction="row" spacing={1} flexShrink={0}>
+              {isOwner && (
+                <Button
+                  variant="outlined"
+                  color="error"
+                  size="small"
+                  startIcon={<DeleteSweepIcon />}
+                  onClick={() => setClearDialogOpen(true)}
+                >
+                  Clear Old
+                </Button>
+              )}
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<RefreshIcon />}
+                onClick={() => void fetchLogs({ notify: true })}
+              >
+                Refresh
+              </Button>
+            </Stack>
+          </Box>
+
+          {/* Action legend */}
+          <Stack direction="row" spacing={1} sx={{ mt: 1.75 }} flexWrap="wrap" useFlexGap>
+            {(Object.entries(ACTION_HEX) as [AuditAction, string][]).map(([action, color]) => (
+              <Box key={action} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color }} />
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontSize: "0.68rem", fontWeight: 600 }}
+                >
+                  {action}
+                </Typography>
+              </Box>
+            ))}
+          </Stack>
+        </CardContent>
+      </Card>
 
       {/* Filters */}
-      <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
+      <Card sx={{ boxShadow: "none", bgcolor: "background.paper" }}>
         <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
-            <FilterListIcon fontSize="small" color="action" />
-            <Typography variant="subtitle2" fontWeight={700}>
+            <FilterListIcon fontSize="small" sx={{ color: PAGE_COLOR }} />
+            <Typography variant="subtitle2" fontWeight={700} sx={{ color: PAGE_COLOR }}>
               Filters
             </Typography>
           </Stack>
@@ -303,92 +359,168 @@ export default function AuditLogPage() {
       {error && <Alert severity="error">{error}</Alert>}
 
       {data && (
-        <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
-          <Box sx={{ px: 2, py: 1.5, display: "flex", alignItems: "center", gap: 1 }}>
-            <HistoryIcon fontSize="small" color="action" />
-            <Typography variant="subtitle2" fontWeight={700}>
-              {data.total.toLocaleString()} total entries
-            </Typography>
+        <Card sx={{ boxShadow: "none", bgcolor: "background.paper", overflow: "hidden" }}>
+          <Box
+            sx={{
+              px: 2,
+              py: 1.5,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 1,
+              borderBottom: "1px solid",
+              borderColor: "divider",
+              bgcolor: "background.paper",
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+              <HistoryIcon fontSize="small" sx={{ color: PAGE_COLOR }} />
+              <Typography variant="subtitle2" fontWeight={700}>
+                {data.total.toLocaleString()} total entries
+              </Typography>
+            </Box>
+            <Chip
+              size="small"
+              label={`Page ${page}`}
+              sx={{
+                bgcolor: alpha(PAGE_COLOR, isDark ? 0.15 : 0.1),
+                color: PAGE_COLOR,
+                fontWeight: 700,
+                border: "none",
+              }}
+            />
           </Box>
-          <Divider />
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow
-                  sx={{
-                    bgcolor: alpha(
-                      theme.palette.text.primary,
-                      theme.palette.mode === "dark" ? 0.04 : 0.03
-                    ),
-                  }}
-                >
-                  <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>When</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Action</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Entity</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Name</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Performed by</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Role</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {data.logs.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
-                      <Typography color="text.secondary">No audit log entries found.</Typography>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  data.logs.map((log) => (
-                    <TableRow
-                      key={log.id}
-                      hover
-                      sx={{
-                        "&:last-child td": { border: 0 },
-                        bgcolor:
-                          log.action === "DELETE"
-                            ? alpha(theme.palette.error.main, 0.03)
-                            : undefined,
-                        outline:
-                          log.action === "CREATE"
-                            ? `1px solid ${alpha(theme.palette.success.main, 0.1)}`
-                            : undefined,
-                      }}
-                    >
-                      <TableCell
-                        sx={{ whiteSpace: "nowrap", color: "text.secondary", fontSize: 12 }}
+
+          {isMobile ? (
+            /* Mobile card list */
+            <Stack spacing={0} divider={<Divider />}>
+              {data.logs.length === 0 ? (
+                <Box sx={{ py: 6, textAlign: "center" }}>
+                  <Typography color="text.secondary">No audit log entries found.</Typography>
+                </Box>
+              ) : (
+                data.logs.map((log) => {
+                  return (
+                    <Box key={log.id} sx={{ px: 2, py: 1.5 }}>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          mb: 0.5,
+                        }}
                       >
-                        {new Date(log.created_at).toLocaleString()}
-                      </TableCell>
-                      <TableCell>
                         <ActionChip action={log.action as AuditAction} />
-                      </TableCell>
-                      <TableCell>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                          {new Date(log.created_at).toLocaleString()}
+                        </Typography>
+                      </Box>
+                      <Typography variant="body2" fontWeight={700} noWrap>
+                        {log.entity_name || log.entity_id || "—"}
+                      </Typography>
+                      <Box sx={{ display: "flex", gap: 0.75, mt: 0.5, flexWrap: "wrap" }}>
                         <EntityChip type={log.entity_type} />
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" fontWeight={600} noWrap sx={{ maxWidth: 200 }}>
-                          {log.entity_name || log.entity_id || "—"}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" noWrap sx={{ maxWidth: 220 }}>
-                          {log.user_email}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
+                        <Chip
+                          label={log.user_email}
+                          size="small"
+                          variant="outlined"
+                          sx={{ fontSize: 10, height: 20 }}
+                        />
                         <Chip
                           label={log.user_role}
                           size="small"
                           variant="outlined"
-                          sx={{ textTransform: "capitalize", fontSize: 11 }}
+                          sx={{ textTransform: "capitalize", fontSize: 10, height: 20 }}
                         />
+                      </Box>
+                    </Box>
+                  )
+                })
+              )}
+            </Stack>
+          ) : (
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow sx={{ bgcolor: isDark ? alpha("#fff", 0.02) : alpha("#000", 0.02) }}>
+                    {["When", "Action", "Entity", "Name", "Performed by", "Role"].map((col) => (
+                      <TableCell
+                        key={col}
+                        sx={{
+                          fontWeight: 800,
+                          fontSize: 11,
+                          py: 1.25,
+                          color: "text.secondary",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.05em",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {col}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.logs.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                        <Typography color="text.secondary">No audit log entries found.</Typography>
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                  ) : (
+                    data.logs.map((log) => {
+                      return (
+                        <TableRow
+                          key={log.id}
+                          hover
+                          sx={{
+                            "&:last-child td": { border: 0 },
+                            "&:hover": { bgcolor: "action.hover" },
+                          }}
+                        >
+                          <TableCell
+                            sx={{ whiteSpace: "nowrap", color: "text.secondary", fontSize: 12 }}
+                          >
+                            {new Date(log.created_at).toLocaleString()}
+                          </TableCell>
+                          <TableCell>
+                            <ActionChip action={log.action as AuditAction} />
+                          </TableCell>
+                          <TableCell>
+                            <EntityChip type={log.entity_type} />
+                          </TableCell>
+                          <TableCell>
+                            <Typography
+                              variant="body2"
+                              fontWeight={600}
+                              noWrap
+                              sx={{ maxWidth: 200 }}
+                            >
+                              {log.entity_name || log.entity_id || "—"}
+                            </Typography>
+                          </TableCell>
+                          <TableCell>
+                            <Typography variant="body2" noWrap sx={{ maxWidth: 220 }}>
+                              {log.user_email}
+                            </Typography>
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              label={log.user_role}
+                              size="small"
+                              variant="outlined"
+                              sx={{ textTransform: "capitalize", fontSize: 11 }}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
 
           {totalPages > 1 && (
             <>

@@ -143,6 +143,35 @@
     }
   }
 
+  /* Bottom sheet smooth transitions */
+  .bottom-sheet-transition {
+    transition:
+      height 0.42s cubic-bezier(0.32, 0.72, 0, 1),
+      transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+    will-change: height, transform;
+  }
+
+  /* Animated number counter */
+  @keyframes count-up {
+    from {
+      opacity: 0.6;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .price-animate {
+    animation: count-up 0.3s ease-out;
+  }
+
+  /* Overscroll containment for bottom sheets and panels */
+  .overscroll-contain {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
   /* Print styles */
   @media print {
     nav,

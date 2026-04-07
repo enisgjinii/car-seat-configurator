@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Card,
-  Divider,
   InputAdornment,
   Skeleton,
   Stack,
@@ -17,7 +16,6 @@ import {
   TablePagination,
   TableRow,
   TextField,
-  Toolbar,
   Typography,
   useMediaQuery,
   useTheme,
@@ -118,39 +116,79 @@ export default function EnhancedTable<T extends { id: string | number }>({
     )
   } else {
     compactTableContent = (
-      <Stack spacing={1.25}>
-        {paginatedData.map((row) => (
-          <Card
-            key={row.id}
-            variant="outlined"
-            sx={{
-              borderRadius: 3,
-              boxShadow: "none",
-            }}
-          >
-            <Stack spacing={1.1} divider={<Divider flexItem />} sx={{ p: 1.5 }}>
-              {columns.map((column) => {
-                return (
-                  <Box key={column.id}>
+      <Stack spacing={1}>
+        {paginatedData.map((row) => {
+          const [primaryCol, ...restCols] = columns
+          return (
+            <Card
+              key={row.id}
+              variant="outlined"
+              sx={{
+                borderRadius: 2.5,
+                boxShadow: "none",
+                overflow: "hidden",
+              }}
+            >
+              {/* Primary column as card header */}
+              <Box
+                sx={{
+                  px: 1.75,
+                  py: 1.25,
+                  bgcolor: "action.hover",
+                  borderBottom: "1px solid",
+                  borderColor: "divider",
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ textTransform: "uppercase", letterSpacing: "0.05em", fontSize: "0.6rem" }}
+                >
+                  {primaryCol.label}
+                </Typography>
+                <Box sx={{ fontWeight: 700, fontSize: 14, mt: 0.25 }}>
+                  {renderCompactValue(row, primaryCol)}
+                </Box>
+              </Box>
+              {/* Rest of columns */}
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 0,
+                }}
+              >
+                {restCols.map((column, idx) => (
+                  <Box
+                    key={column.id}
+                    sx={{
+                      px: 1.5,
+                      py: 1,
+                      borderRight: idx % 2 === 0 ? "1px solid" : "none",
+                      borderBottom: idx < restCols.length - 2 ? "1px solid" : "none",
+                      borderColor: "divider",
+                    }}
+                  >
                     <Typography
                       variant="caption"
                       color="text.secondary"
                       sx={{
                         display: "block",
-                        mb: 0.4,
+                        mb: 0.3,
                         textTransform: "uppercase",
                         letterSpacing: "0.04em",
+                        fontSize: "0.58rem",
                       }}
                     >
                       {column.label}
                     </Typography>
-                    <Box sx={{ fontSize: 14 }}>{renderCompactValue(row, column)}</Box>
+                    <Box sx={{ fontSize: 13 }}>{renderCompactValue(row, column)}</Box>
                   </Box>
-                )
-              })}
-            </Stack>
-          </Card>
-        ))}
+                ))}
+              </Box>
+            </Card>
+          )
+        })}
       </Stack>
     )
   }
@@ -205,73 +243,55 @@ export default function EnhancedTable<T extends { id: string | number }>({
       }}
     >
       {/* Toolbar */}
-      <Toolbar
+      <Box
         sx={{
-          px: { xs: 2, sm: 2.5 },
+          px: { xs: 1.5, sm: 2.5 },
+          pt: { xs: 1.5, sm: 2 },
+          pb: { xs: 1.25, sm: 1.5 },
           display: "flex",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          alignItems: { xs: "stretch", md: "center" },
-          gap: 1.5,
-          py: 1.5,
+          flexDirection: "column",
+          gap: 1.25,
         }}
       >
-        <Typography
-          sx={{ flex: "1 1 100%", display: { xs: "block", md: "block" } }}
-          variant="h6"
-          id="tableTitle"
-          component="div"
-          fontWeight="bold"
-        >
-          {title}
-        </Typography>
-
         <Box
-          sx={{
-            display: "flex",
-            alignItems: { xs: "stretch", sm: "center" },
-            flexDirection: { xs: "column", sm: "row" },
-            gap: 1.25,
-            flex: "1 1 auto",
-            justifyContent: "space-between",
-            width: "100%",
-          }}
+          sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}
         >
-          {/* Search Input */}
-          <TextField
-            variant="outlined"
-            size="small"
-            placeholder="Search..."
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value)
-              setPage(0) // Reset to first page on search
-            }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon color="action" />
-                </InputAdornment>
-              ),
-            }}
-            sx={{ flexGrow: 1, maxWidth: { xs: "100%", sm: 360 }, bgcolor: "background.paper" }}
-          />
-
+          <Typography variant="h6" component="div" fontWeight="bold" id="tableTitle">
+            {title}
+          </Typography>
           {onAdd && (
             <Button
               variant="contained"
               startIcon={<AddIcon />}
               onClick={onAdd}
-              sx={{
-                whiteSpace: "nowrap",
-                width: { xs: "100%", sm: "auto" },
-              }}
+              size="small"
+              sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
             >
-              Add {title.slice(0, -1)} {/* Crude singularization */}
+              Add
             </Button>
           )}
         </Box>
-      </Toolbar>
+
+        {/* Search Input */}
+        <TextField
+          variant="outlined"
+          size="small"
+          placeholder={`Search ${title.toLowerCase()}…`}
+          value={searchTerm}
+          onChange={(e) => {
+            setSearchTerm(e.target.value)
+            setPage(0)
+          }}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon color="action" fontSize="small" />
+              </InputAdornment>
+            ),
+          }}
+          sx={{ width: "100%", maxWidth: { sm: 400 }, bgcolor: "background.paper" }}
+        />
+      </Box>
 
       {isCompactTable ? (
         <Box sx={{ px: { xs: 1.5, sm: 2 }, pb: 1.5 }}>{compactTableContent}</Box>

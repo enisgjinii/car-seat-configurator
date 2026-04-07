@@ -8,52 +8,147 @@ export const getTheme = (mode: "light" | "dark") =>
       mode,
       ...(mode === "light"
         ? {
-            // Light mode palette
             primary: {
-              main: "#000000", // Black
+              main: "#000000",
+              contrastText: "#ffffff",
             },
             secondary: {
-              main: "#424242",
+              main: "#64748b",
+              contrastText: "#ffffff",
             },
             background: {
-              default: "#f5f5f5",
+              default: "#f1f5f9",
               paper: "#ffffff",
+            },
+            text: {
+              primary: "#0f172a",
+              secondary: "#64748b",
+            },
+            divider: "rgba(15,23,42,0.08)",
+            action: {
+              hover: "rgba(15,23,42,0.04)",
+              selected: "rgba(0,0,0,0.06)",
             },
           }
         : {
-            // Dark mode palette
             primary: {
-              main: "#ffffff", // White
+              main: "#ffffff",
+              contrastText: "#000000",
             },
             secondary: {
-              main: "#bdbdbd",
+              main: "#94a3b8",
+              contrastText: "#ffffff",
             },
             background: {
-              default: "#121212",
-              paper: "#1e1e1e",
+              default: "#0d1117",
+              paper: "#161b22",
+            },
+            text: {
+              primary: "#f1f5f9",
+              secondary: "#94a3b8",
+            },
+            divider: "rgba(241,245,249,0.08)",
+            action: {
+              hover: "rgba(241,245,249,0.05)",
+              selected: "rgba(255,255,255,0.08)",
             },
           }),
     },
+    shape: {
+      borderRadius: 10,
+    },
     typography: {
-      fontFamily: '"Segoe UI", "Helvetica Neue", Helvetica, Arial, "Noto Sans", sans-serif',
+      fontFamily: '"Geist", "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+      h4: { fontWeight: 800 },
+      h5: { fontWeight: 700 },
+      h6: { fontWeight: 700 },
     },
     components: {
+      MuiCssBaseline: {
+        styleOverrides: {
+          body: {
+            scrollbarWidth: "thin",
+            scrollbarColor: mode === "dark" ? "#334155 transparent" : "#cbd5e1 transparent",
+            "&::-webkit-scrollbar": { width: 6 },
+            "&::-webkit-scrollbar-track": { background: "transparent" },
+            "&::-webkit-scrollbar-thumb": {
+              background: mode === "dark" ? "#334155" : "#cbd5e1",
+              borderRadius: 99,
+            },
+          },
+        },
+      },
       MuiButton: {
         styleOverrides: {
           root: {
-            textTransform: "none", // Disable uppercase buttons
+            textTransform: "none",
             borderRadius: 8,
+            fontWeight: 600,
           },
         },
       },
       MuiCard: {
         styleOverrides: {
           root: {
-            borderRadius: 12,
+            borderRadius: 14,
             boxShadow:
               mode === "light"
-                ? "0px 4px 6px -1px rgba(0,0,0,0.1), 0px 2px 4px -1px rgba(0,0,0,0.06)"
-                : "0px 4px 6px -1px rgba(0,0,0,0.5), 0px 2px 4px -1px rgba(0,0,0,0.3)",
+                ? "0 1px 3px rgba(15,23,42,0.07), 0 1px 2px rgba(15,23,42,0.04)"
+                : "0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3)",
+            backgroundImage: "none",
+          },
+        },
+      },
+      MuiChip: {
+        styleOverrides: {
+          root: {
+            borderRadius: 8,
+            fontWeight: 600,
+          },
+        },
+      },
+      MuiPaper: {
+        styleOverrides: {
+          root: { backgroundImage: "none" },
+        },
+      },
+      MuiDrawer: {
+        styleOverrides: {
+          paper: {
+            backgroundImage: "none",
+            background: mode === "dark" ? "#161b22" : "#ffffff",
+          },
+        },
+      },
+      MuiListItemButton: {
+        styleOverrides: {
+          root: {
+            borderRadius: 10,
+            "&.Mui-selected": {
+              backgroundColor: mode === "dark" ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)",
+              "&:hover": {
+                backgroundColor: mode === "dark" ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.12)",
+              },
+            },
+          },
+        },
+      },
+      MuiTextField: {
+        styleOverrides: {
+          root: {
+            "& .MuiOutlinedInput-root": { borderRadius: 10 },
+          },
+        },
+      },
+      MuiAppBar: {
+        styleOverrides: {
+          root: { backgroundImage: "none" },
+        },
+      },
+      MuiDivider: {
+        styleOverrides: {
+          root: {
+            borderColor: mode === "dark" ? "rgba(241,245,249,0.08)" : "rgba(15,23,42,0.08)",
           },
         },
       },

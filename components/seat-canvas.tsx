@@ -11,6 +11,7 @@ import {
   useImperativeHandle,
   useMemo,
   useRef,
+  useState,
 } from "react"
 import * as THREE from "three"
 
@@ -41,8 +42,8 @@ export interface SeatCanvasRef {
 type MeshTargetPart = "side" | "center" | "head" | "thread"
 
 function hasSurfaceId(meshName: string, surfaceId: number): boolean {
-  const escapedId = String(surfaceId).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-  const re = new RegExp(`(?:poly|ply)surface${escapedId}(?!\\d)`, "i")
+  const escapedId = String(surfaceId).replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
+  const re = new RegExp(String.raw`(?:poly|ply)surface${escapedId}(?!\d)`, "i")
   return re.test(meshName)
 }
 
@@ -629,26 +630,56 @@ function ScreenshotHandler({
 // nudges the orbit target upward so the model visually sits above the bottom
 // UI bar, without fighting Stage's own camera work.
 function OrbitTargetOffset({ yOffset }: { yOffset?: number }) {
-  const { scene } = useThree()
-  const controlsRef = useRef<any>(null)
+  const { scene, controls } = useThree() as any
 
   useEffect(() => {
-    // After Stage has framed, compute the model center and shift the target up
     const timer = setTimeout(() => {
       const box = new THREE.Box3().setFromObject(scene)
       if (box.isEmpty()) return
       const center = new THREE.Vector3()
       box.getCenter(center)
 
-      const controls = controlsRef.current
-      if (controls) {
+      if (controls && controls.target) {
         controls.target.set(center.x, center.y + (yOffset ?? 3), center.z)
         controls.update()
       }
-    }, 300) // After Stage's adjustCamera animation settles
+    }, 300)
 
     return () => clearTimeout(timer)
-  }, [scene, yOffset])
+  }, [scene, yOffset, controls])
+
+  return null
+}
+
+// ─── Auto-rotate controller ───────────────────────────────────────────
+function AutoRotateController({
+  isMobile,
+  idleTimeout = 4000,
+}: {
+  isMobile: boolean
+  idleTimeout?: number
+}) {
+  const controlsRef = useRef<any>(null)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [autoRotate, setAutoRotate] = useState(isMobile)
+  const { gl } = useThree()
+
+  useEffect(() => {
+    if (!isMobile) return
+
+    const canvas = gl.domElement
+    const stopRotate = () => {
+      setAutoRotate(false)
+      if (timerRef.current) clearTimeout(timerRef.current)
+      timerRef.current = setTimeout(() => setAutoRotate(true), idleTimeout)
+    }
+
+    canvas.addEventListener("pointerdown", stopRotate)
+    return () => {
+      canvas.removeEventListener("pointerdown", stopRotate)
+      if (timerRef.current) clearTimeout(timerRef.current)
+    }
+  }, [gl, isMobile, idleTimeout])
 
   return (
     <OrbitControls
@@ -657,6 +688,11 @@ function OrbitTargetOffset({ yOffset }: { yOffset?: number }) {
       minPolarAngle={0}
       maxPolarAngle={Math.PI / 1.5}
       enablePan={false}
+      enableDamping
+      dampingFactor={isMobile ? 0.08 : 0.12}
+      rotateSpeed={isMobile ? 0.5 : 0.8}
+      autoRotate={autoRotate}
+      autoRotateSpeed={0.4}
     />
   )
 }
@@ -676,6 +712,18 @@ export const SeatCanvas = memo(
     ) => {
       const captureRef = useRef<(() => Promise<string[]>) | null>(null)
       const { modelUrl } = useSecureModelUrl("chair")
+      const [isMobileCanvas, setIsMobileCanvas] = useState(false)
+
+      useEffect(() => {
+        const mq = globalThis.matchMedia("(max-width: 960px)")
+        const handler = (e: MediaQueryListEvent) => setIsMobileCanvas(e.matches)
+        mq.addEventListener("change", handler)
+        const t = setTimeout(() => setIsMobileCanvas(mq.matches), 0)
+        return () => {
+          mq.removeEventListener("change", handler)
+          clearTimeout(t)
+        }
+      }, [])
 
       useImperativeHandle(ref, () => ({
         captureScreenshots: async () => {
@@ -690,14 +738,14 @@ export const SeatCanvas = memo(
         <div className="relative h-full w-full overflow-hidden bg-gray-100">
           <Canvas
             shadows
-            dpr={[1, 2]}
+            dpr={isMobileCanvas ? [1, 1.5] : [1, 2]}
             camera={{ fov: 50, position: [0, 0, 150] }}
             gl={{
               preserveDrawingBuffer: true,
               powerPreference: "high-performance",
-              antialias: true,
+              antialias: !isMobileCanvas,
             }}
-            performance={{ min: 0.5 }}
+            performance={{ min: isMobileCanvas ? 0.3 : 0.5 }}
             style={{ position: "relative", zIndex: 0 }}
           >
             {/* Stage handles lighting and smooth camera animation */}
@@ -748,7 +796,10 @@ export const SeatCanvas = memo(
                 </Stage>
               )}
             </Suspense>
-            <OrbitTargetOffset yOffset={orbitTargetYOffset} />
+            <AutoRotateController isMobile={isMobileCanvas} />
+            <OrbitTargetOffset
+              yOffset={isMobileCanvas ? orbitTargetYOffset + 2 : orbitTargetYOffset}
+            />
             <ScreenshotHandler onReady={(captureFunc) => (captureRef.current = captureFunc)} />
           </Canvas>
         </div>

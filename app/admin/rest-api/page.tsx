@@ -1,12 +1,14 @@
 "use client"
 
 import {
+  Api as ApiIcon,
   ContentCopy as ContentCopyIcon,
   OpenInNew as OpenInNewIcon,
   PlayArrow as PlayArrowIcon,
   Search as SearchIcon,
 } from "@mui/icons-material"
 import {
+  Avatar,
   Box,
   Button,
   Card,
@@ -20,7 +22,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material"
-import { alpha } from "@mui/material/styles"
+import { alpha, useTheme } from "@mui/material/styles"
 import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 
@@ -81,7 +83,59 @@ async function copyText(value: string, label: string) {
   }
 }
 
+const PAGE_COLOR = "#3b82f6"
+
+const METHOD_HEX: Record<ApiMethod, string> = {
+  GET: "#3b82f6",
+  POST: "#10b981",
+  PUT: "#f59e0b",
+  PATCH: "#8b5cf6",
+  DELETE: "#ef4444",
+}
+
+function parseResponseBody(rawText: string): string {
+  if (!rawText) return "No response body returned."
+  try {
+    return formatJson(JSON.parse(rawText) as unknown)
+  } catch {
+    return rawText
+  }
+}
+
+function buildFetchInit(method: string, payload: unknown): RequestInit {
+  return {
+    method,
+    credentials: "include",
+    headers: method === "GET" ? undefined : { "Content-Type": "application/json" },
+    body: method === "GET" || payload === undefined ? undefined : JSON.stringify(payload),
+  }
+}
+
+function filterEndpoints(
+  category: (typeof CATEGORY_TABS)[number],
+  search: string
+): typeof ADMIN_API_ENDPOINTS {
+  const q = search.trim().toLowerCase()
+  return ADMIN_API_ENDPOINTS.filter((endpoint) => {
+    if (category !== "ALL" && endpoint.category !== category) return false
+    const haystack = [
+      endpoint.title,
+      endpoint.path,
+      endpoint.description,
+      endpoint.category,
+      endpoint.tags.join(" "),
+      endpoint.methods.map((m) => `${m.method} ${m.summary}`).join(" "),
+    ]
+      .join(" ")
+      .toLowerCase()
+    return haystack.includes(q)
+  })
+}
+
+// eslint-disable-next-line sonarjs/cognitive-complexity
 export default function RestApiPage() {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === "dark"
   const [selectedCategory, setSelectedCategory] = useState<(typeof CATEGORY_TABS)[number]>("ALL")
   const [search, setSearch] = useState("")
   const [selectedEndpointId, setSelectedEndpointId] = useState<string>("")
@@ -97,26 +151,10 @@ export default function RestApiPage() {
   const baseUrl =
     globalThis.window === undefined ? "http://localhost:3000" : globalThis.location.origin
 
-  const visibleEndpoints = useMemo(() => {
-    return ADMIN_API_ENDPOINTS.filter((endpoint) => {
-      if (selectedCategory !== "ALL" && endpoint.category !== selectedCategory) {
-        return false
-      }
-
-      const haystack = [
-        endpoint.title,
-        endpoint.path,
-        endpoint.description,
-        endpoint.category,
-        endpoint.tags.join(" "),
-        endpoint.methods.map((method) => `${method.method} ${method.summary}`).join(" "),
-      ]
-        .join(" ")
-        .toLowerCase()
-
-      return haystack.includes(search.trim().toLowerCase())
-    })
-  }, [search, selectedCategory])
+  const visibleEndpoints = useMemo(
+    () => filterEndpoints(selectedCategory, search),
+    [selectedCategory, search]
+  )
 
   const selectedEndpoint =
     visibleEndpoints.find((endpoint) => endpoint.id === selectedEndpointId) ??
@@ -159,51 +197,25 @@ export default function RestApiPage() {
   }, [baseUrl, selectedEndpoint, selectedMethod])
 
   const handleSendRequest = async () => {
-    if (!selectedEndpoint || !selectedMethod) {
-      return
-    }
+    if (!selectedEndpoint || !selectedMethod) return
 
     setLoading(true)
     setResponseError("")
 
     try {
-      let payload: unknown
-
-      if (selectedMethod.method !== "GET" && requestBody.trim()) {
-        payload = JSON.parse(requestBody)
-      }
+      const payload =
+        selectedMethod.method !== "GET" && requestBody.trim()
+          ? (JSON.parse(requestBody) as unknown)
+          : undefined
 
       const startedAt = performance.now()
-      const response = await fetch(requestUrl, {
-        method: selectedMethod.method,
-        credentials: "include",
-        headers:
-          selectedMethod.method === "GET"
-            ? undefined
-            : {
-                "Content-Type": "application/json",
-              },
-        body:
-          selectedMethod.method === "GET" || payload === undefined
-            ? undefined
-            : JSON.stringify(payload),
-      })
+      const response = await fetch(requestUrl, buildFetchInit(selectedMethod.method, payload))
       const endedAt = performance.now()
       const rawText = await response.text()
 
       setResponseStatus(response.status)
       setResponseTime(Math.round(endedAt - startedAt))
-
-      if (!rawText) {
-        setResponseBody("No response body returned.")
-        return
-      }
-
-      try {
-        setResponseBody(formatJson(JSON.parse(rawText)))
-      } catch {
-        setResponseBody(rawText)
-      }
+      setResponseBody(parseResponseBody(rawText))
     } catch (error) {
       setResponseStatus(null)
       setResponseTime(null)
@@ -216,29 +228,85 @@ export default function RestApiPage() {
 
   return (
     <Stack spacing={2}>
+      {/* Hero header */}
       <Card
         sx={{
-          border: "1px solid",
-          borderColor: "divider",
           boxShadow: "none",
-          position: "sticky",
-          top: { xs: 8, lg: 16 },
-          zIndex: 2,
+          overflow: "hidden",
+          position: "relative",
+          bgcolor: "background.paper",
         }}
       >
-        <CardContent sx={{ p: 1.25, "&:last-child": { pb: 1.25 } }}>
-          <Stack spacing={1.25}>
+        <CardContent
+          sx={{
+            p: { xs: 1.75, sm: 2.25 },
+            "&:last-child": { pb: { xs: 1.75, sm: 2.25 } },
+            position: "relative",
+          }}
+        >
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: { xs: "flex-start", sm: "center" },
+              justifyContent: "space-between",
+              flexDirection: { xs: "column", sm: "row" },
+              gap: 1.5,
+              mb: 1.75,
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+              <Avatar
+                sx={{ width: 44, height: 44, bgcolor: alpha(PAGE_COLOR, isDark ? 0.2 : 0.12) }}
+              >
+                <ApiIcon sx={{ color: PAGE_COLOR, fontSize: 22 }} />
+              </Avatar>
+              <Box>
+                <Typography variant="h5" fontWeight={800} sx={{ lineHeight: 1.1 }}>
+                  REST API
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.3 }}>
+                  Browse, test, and copy live API endpoints for this deployment.
+                </Typography>
+              </Box>
+            </Box>
+            <Stack direction="row" spacing={1} flexShrink={0}>
+              <Chip
+                size="small"
+                label={`${visibleEndpoints.length} endpoints`}
+                sx={{
+                  bgcolor: alpha(PAGE_COLOR, isDark ? 0.15 : 0.1),
+                  color: PAGE_COLOR,
+                  fontWeight: 700,
+                  border: "none",
+                }}
+              />
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<ContentCopyIcon />}
+                onClick={() => void copyText(baseUrl, "Base URL")}
+              >
+                Base URL
+              </Button>
+            </Stack>
+          </Box>
+
+          {/* Category + search bar */}
+          <Stack spacing={1}>
             <Tabs
               value={selectedCategory}
               onChange={(_, value) => setSelectedCategory(value)}
               variant="scrollable"
               allowScrollButtonsMobile
+              TabIndicatorProps={{ style: { backgroundColor: PAGE_COLOR } }}
               sx={{
-                minHeight: 42,
+                minHeight: 40,
                 "& .MuiTab-root": {
-                  minHeight: 42,
+                  minHeight: 40,
                   textTransform: "none",
                   fontWeight: 700,
+                  fontSize: 13,
+                  "&.Mui-selected": { color: PAGE_COLOR },
                 },
               }}
             >
@@ -250,41 +318,21 @@ export default function RestApiPage() {
                 />
               ))}
             </Tabs>
-
-            <Stack
-              direction={{ xs: "column", md: "row" }}
-              spacing={1}
-              alignItems={{ xs: "stretch", md: "center" }}
-              justifyContent="space-between"
-            >
-              <TextField
-                size="small"
-                fullWidth
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search endpoints"
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon color="action" />
-                    </InputAdornment>
-                  ),
-                }}
-                sx={{ maxWidth: { md: 360 } }}
-              />
-
-              <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                <Chip size="small" label={`${visibleEndpoints.length} endpoints`} />
-                <Button
-                  size="small"
-                  variant="outlined"
-                  startIcon={<ContentCopyIcon />}
-                  onClick={() => void copyText(baseUrl, "Base URL")}
-                >
-                  Base URL
-                </Button>
-              </Stack>
-            </Stack>
+            <TextField
+              size="small"
+              fullWidth
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search endpoints, paths, methods…"
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon color="action" fontSize="small" />
+                  </InputAdornment>
+                ),
+              }}
+              sx={{ maxWidth: { sm: 440 } }}
+            />
           </Stack>
         </CardContent>
       </Card>
@@ -297,26 +345,33 @@ export default function RestApiPage() {
           alignItems: "start",
         }}
       >
-        <Card
-          sx={{
-            border: "1px solid",
-            borderColor: "divider",
-            boxShadow: "none",
-            overflow: "hidden",
-          }}
-        >
+        <Card sx={{ boxShadow: "none", overflow: "hidden", bgcolor: "background.paper" }}>
           <CardContent sx={{ p: 0, "&:last-child": { pb: 0 } }}>
-            <Box sx={{ px: 2, py: 1.5, borderBottom: "1px solid", borderColor: "divider" }}>
-              <Typography variant="subtitle1" fontWeight={800}>
+            <Box
+              sx={{
+                px: 2,
+                py: 1.25,
+                borderBottom: "1px solid",
+                borderColor: "divider",
+                bgcolor: "background.paper",
+              }}
+            >
+              <Typography variant="subtitle2" fontWeight={800} sx={{ color: PAGE_COLOR }}>
                 Endpoints
               </Typography>
             </Box>
             <Stack
               divider={<Divider flexItem />}
-              sx={{ maxHeight: { xl: "calc(100vh - 240px)" }, overflowY: "auto" }}
+              sx={{ maxHeight: { xl: "calc(100vh - 260px)" }, overflowY: "auto" }}
             >
               {visibleEndpoints.map((endpoint) => {
                 const isActive = endpoint.id === selectedEndpoint?.id
+                const primaryMethod = endpoint.methods[0]?.method
+                const methodColor = primaryMethod ? METHOD_HEX[primaryMethod] : PAGE_COLOR
+                const activeAlpha = isDark ? 0.1 : 0.06
+                const hoverAlpha = isDark ? 0.12 : 0.08
+                const activeBg = alpha(methodColor, activeAlpha)
+                const hoverBg = isActive ? alpha(methodColor, hoverAlpha) : "action.hover"
 
                 return (
                   <Box
@@ -324,11 +379,11 @@ export default function RestApiPage() {
                     onClick={() => setSelectedEndpointId(endpoint.id)}
                     sx={{
                       px: 2,
-                      py: 1.5,
+                      py: 1.25,
                       cursor: "pointer",
-                      bgcolor: isActive ? alpha("#1976d2", 0.06) : "transparent",
-                      borderLeft: "3px solid",
-                      borderLeftColor: isActive ? "primary.main" : "transparent",
+                      bgcolor: isActive ? activeBg : "transparent",
+                      transition: "all 0.15s",
+                      "&:hover": { bgcolor: hoverBg },
                     }}
                   >
                     <Typography variant="body2" fontWeight={800}>
@@ -339,21 +394,32 @@ export default function RestApiPage() {
                       color="text.secondary"
                       sx={{
                         display: "block",
-                        mt: 0.35,
+                        mt: 0.3,
                         fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                        fontSize: "0.65rem",
                       }}
                     >
                       {endpoint.path}
                     </Typography>
-                    <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap" sx={{ mt: 1 }}>
+                    <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.75 }}>
                       {endpoint.methods.map((method) => (
-                        <Chip
+                        <Box
                           key={`${endpoint.id}-${method.method}`}
-                          size="small"
-                          color={getMethodTone(method.method)}
-                          label={method.method}
-                          variant={isActive ? "filled" : "outlined"}
-                        />
+                          sx={{
+                            px: 0.75,
+                            py: 0.15,
+                            borderRadius: 1,
+                            fontSize: "0.6rem",
+                            fontWeight: 800,
+                            bgcolor: alpha(
+                              METHOD_HEX[method.method] ?? "#888",
+                              isActive ? 0.2 : 0.12
+                            ),
+                            color: METHOD_HEX[method.method],
+                          }}
+                        >
+                          {method.method}
+                        </Box>
                       ))}
                     </Stack>
                   </Box>
@@ -364,7 +430,7 @@ export default function RestApiPage() {
         </Card>
 
         <Stack spacing={2}>
-          <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
+          <Card sx={{ boxShadow: "none", bgcolor: "background.paper" }}>
             <CardContent sx={{ p: 2.25, "&:last-child": { pb: 2.25 } }}>
               {selectedEndpoint && selectedMethod ? (
                 <Stack spacing={2}>
@@ -497,7 +563,7 @@ export default function RestApiPage() {
             </CardContent>
           </Card>
 
-          <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
+          <Card sx={{ boxShadow: "none", bgcolor: "background.paper" }}>
             <CardContent sx={{ p: 2.25, "&:last-child": { pb: 2.25 } }}>
               <Stack spacing={1.5}>
                 <Box

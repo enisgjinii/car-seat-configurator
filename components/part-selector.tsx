@@ -250,6 +250,11 @@ export function PartSelector({
   }
   const sidebarMessageColor = isHeadrestCustomizeView ? "text.secondary" : "error.main"
 
+  // Progress calculation
+  const appliedCount = (["center", "side", "thread", "head"] as SeatPart[]).filter(
+    (p) => appliedMaterials[p] != null
+  ).length
+
   return (
     <Box
       sx={{
@@ -260,8 +265,43 @@ export function PartSelector({
         bgcolor: "background.paper",
       }}
     >
-      {/* "Please select the material..." Text */}
-      <Box sx={{ bgcolor: "#f5f5f5", px: 2, py: 1.5, textAlign: "center" }}>
+      {/* Progress bar + instruction */}
+      <Box sx={{ bgcolor: "#f5f5f5", px: 2, py: 1.25, textAlign: "center" }}>
+        {/* Progress indicator */}
+        <Box
+          sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 1, mb: 0.75 }}
+        >
+          <Box
+            sx={{
+              flex: 1,
+              maxWidth: 160,
+              height: 3,
+              borderRadius: 2,
+              bgcolor: "grey.300",
+              overflow: "hidden",
+            }}
+          >
+            <Box
+              sx={{
+                width: `${(appliedCount / 4) * 100}%`,
+                height: "100%",
+                bgcolor: appliedCount === 4 ? "success.main" : "grey.800",
+                borderRadius: 2,
+                transition: "width 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+              }}
+            />
+          </Box>
+          <Typography
+            sx={{
+              fontSize: "0.62rem",
+              fontWeight: 700,
+              color: "text.disabled",
+              letterSpacing: "0.08em",
+            }}
+          >
+            {appliedCount}/4
+          </Typography>
+        </Box>
         <Typography
           variant="body2"
           sx={{
@@ -275,6 +315,66 @@ export function PartSelector({
         >
           {sidebarMessage}
         </Typography>
+      </Box>
+
+      {/* Horizontal part tab strip */}
+      <Box
+        sx={{
+          display: "flex",
+          gap: 0.5,
+          px: 1.5,
+          py: 1,
+          borderBottom: "1px solid",
+          borderColor: "divider",
+          overflowX: "auto",
+          flexShrink: 0,
+          "&::-webkit-scrollbar": { display: "none" },
+          scrollbarWidth: "none",
+        }}
+      >
+        {seatParts.map((part) => {
+          const isActive = activePart === part.id
+          const isApplied = appliedMaterials[part.id] != null
+          return (
+            <Box
+              key={part.id}
+              onClick={() => {
+                setActivePart(part.id)
+                setActiveTab("material")
+                setSelectedDesignId(null)
+              }}
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 0.5,
+                px: 1.25,
+                py: 0.5,
+                borderRadius: "8px",
+                cursor: "pointer",
+                flexShrink: 0,
+                bgcolor: isActive ? "grey.900" : "rgba(0,0,0,0.04)",
+                color: isActive ? "white" : "text.secondary",
+                border: "1px solid",
+                borderColor: isActive ? "grey.900" : "rgba(0,0,0,0.08)",
+                transition: "all 0.15s ease",
+                "&:hover": {
+                  bgcolor: isActive ? "grey.900" : "rgba(0,0,0,0.08)",
+                },
+                "&:active": { transform: "scale(0.96)" },
+              }}
+            >
+              <Box sx={{ "& svg": { fontSize: 16 } }}>{part.icon}</Box>
+              <Typography sx={{ fontSize: "0.72rem", fontWeight: 600, whiteSpace: "nowrap" }}>
+                {part.label}
+              </Typography>
+              {isApplied && (
+                <DoneIcon
+                  sx={{ fontSize: 13, color: isActive ? "rgba(255,255,255,0.7)" : "success.main" }}
+                />
+              )}
+            </Box>
+          )
+        })}
       </Box>
 
       {/* Tabs - Only show Customize tab for Headrest */}

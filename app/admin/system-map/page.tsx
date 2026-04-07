@@ -2,18 +2,25 @@
 
 import {
   AccountTree as AccountTreeIcon,
+  Api as ApiIcon,
   Hub as HubIcon,
   Inventory2 as Inventory2Icon,
+  LightbulbOutlined as LightbulbIcon,
   OpenInFull as OpenInFullIcon,
+  Pages as PagesIcon,
+  Settings as SystemIcon,
+  ZoomOutMap as ZoomOutMapIcon,
 } from "@mui/icons-material"
 import {
+  Avatar,
   Box,
-  Button,
   Card,
   CardContent,
   Chip,
   Divider,
   Drawer,
+  IconButton,
+  Skeleton,
   Stack,
   Tab,
   Table,
@@ -23,6 +30,7 @@ import {
   TableHead,
   TableRow,
   Tabs,
+  Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
@@ -52,6 +60,22 @@ type SystemMapSection = {
   mermaid: string
   highlights: string[]
   rows: SystemRow[]
+}
+
+const TYPE_CONFIG: Record<
+  SystemRow["type"],
+  { color: string; Icon: React.ComponentType<{ sx?: object }> }
+> = {
+  Page: { color: "#6366f1", Icon: PagesIcon },
+  API: { color: "#10b981", Icon: ApiIcon },
+  System: { color: "#f59e0b", Icon: SystemIcon },
+}
+
+const SECTION_COLORS: Record<SystemTabId, string> = {
+  overview: "#e0611a",
+  client: "#6366f1",
+  admin: "#10b981",
+  api: "#3b82f6",
 }
 
 const SYSTEM_SECTIONS: SystemMapSection[] = [
@@ -339,15 +363,8 @@ flowchart TD
 
 function toMermaidNodeId(value: string) {
   let normalized = value.toLowerCase().replaceAll(/[^a-z0-9]+/g, "_")
-
-  while (normalized.startsWith("_")) {
-    normalized = normalized.slice(1)
-  }
-
-  while (normalized.endsWith("_")) {
-    normalized = normalized.slice(0, -1)
-  }
-
+  while (normalized.startsWith("_")) normalized = normalized.slice(1)
+  while (normalized.endsWith("_")) normalized = normalized.slice(0, -1)
   return normalized || "node"
 }
 
@@ -381,14 +398,25 @@ function buildDependencyDiagram(section: SystemMapSection) {
   return lines.join("\n")
 }
 
-function MermaidDiagram({ chart, title }: { chart: string; title: string }) {
+function MermaidDiagram({
+  chart,
+  title,
+  accentColor,
+}: {
+  chart: string
+  title: string
+  accentColor: string
+}) {
   const theme = useTheme()
+  const isDark = theme.palette.mode === "dark"
   const diagramId = useId().replaceAll(":", "")
   const [svg, setSvg] = useState("")
   const [error, setError] = useState("")
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     let disposed = false
+    setLoading(true)
 
     const renderDiagram = async () => {
       try {
@@ -396,20 +424,33 @@ function MermaidDiagram({ chart, title }: { chart: string; title: string }) {
         mermaid.initialize({
           startOnLoad: false,
           securityLevel: "loose",
-          theme: theme.palette.mode === "dark" ? "dark" : "neutral",
+          theme: isDark ? "dark" : "neutral",
           fontFamily: "inherit",
-          flowchart: {
-            curve: "basis",
-          },
+          flowchart: { curve: "basis", padding: 16 },
+          themeVariables: isDark
+            ? {
+                primaryColor: "#1e293b",
+                primaryTextColor: "#f1f5f9",
+                primaryBorderColor: accentColor,
+                lineColor: alpha(accentColor, 0.6),
+                secondaryColor: "#0f172a",
+                tertiaryColor: "#1e293b",
+              }
+            : {
+                primaryColor: alpha(accentColor, 0.08),
+                primaryTextColor: "#0f172a",
+                primaryBorderColor: accentColor,
+                lineColor: alpha(accentColor, 0.5),
+              },
         })
         const { svg: renderedSvg } = await mermaid.render(
-          `system-map-${diagramId}-${theme.palette.mode}`,
+          `system-map-${diagramId}-${isDark ? "dark" : "light"}`,
           chart
         )
-
         if (!disposed) {
           setSvg(renderedSvg)
           setError("")
+          setLoading(false)
         }
       } catch (renderError) {
         if (!disposed) {
@@ -417,47 +458,217 @@ function MermaidDiagram({ chart, title }: { chart: string; title: string }) {
           setError(
             renderError instanceof Error ? renderError.message : "Could not render this diagram."
           )
+          setLoading(false)
         }
       }
     }
 
     void renderDiagram()
-
     return () => {
       disposed = true
     }
-  }, [chart, diagramId, theme.palette.mode])
+  }, [chart, diagramId, isDark, accentColor])
 
   return (
-    <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none", height: "100%" }}>
-      <CardContent sx={{ p: 2.25, "&:last-child": { pb: 2.25 } }}>
-        <Typography variant="h6" fontWeight={800} sx={{ mb: 0.75 }}>
-          {title}
-        </Typography>
-        {error ? (
-          <Typography color="error.main" variant="body2">
-            {error}
-          </Typography>
-        ) : (
-          <Box
-            sx={{
-              mt: 1,
-              overflowX: "auto",
-              "& svg": {
-                width: "100%",
-                height: "auto",
-              },
-            }}
-            dangerouslySetInnerHTML={{ __html: svg }}
-          />
-        )}
+    <Card
+      sx={{
+        boxShadow: "none",
+        height: "100%",
+        bgcolor: "background.paper",
+      }}
+    >
+      <CardContent
+        sx={{
+          p: 0,
+          "&:last-child": { pb: 0 },
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <Box
+          sx={{
+            px: 2.25,
+            py: 1.5,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
+            borderBottom: "1px solid",
+            borderColor: "divider",
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Box
+              sx={{
+                width: 8,
+                height: 8,
+                borderRadius: "50%",
+                bgcolor: accentColor,
+                flexShrink: 0,
+              }}
+            />
+            <Typography variant="subtitle2" fontWeight={800} sx={{ fontSize: 13 }}>
+              {title}
+            </Typography>
+          </Box>
+          <Tooltip title="Open in full">
+            <IconButton size="small" sx={{ opacity: 0.5, "&:hover": { opacity: 1 } }}>
+              <ZoomOutMapIcon sx={{ fontSize: 16 }} />
+            </IconButton>
+          </Tooltip>
+        </Box>
+
+        <Box sx={{ p: { xs: 1.5, sm: 2 }, flex: 1 }}>
+          {loading && (
+            <Stack spacing={1.25}>
+              <Skeleton variant="rounded" height={24} width="60%" />
+              <Skeleton variant="rounded" height={180} />
+            </Stack>
+          )}
+          {!loading && error && (
+            <Typography color="error.main" variant="body2">
+              {error}
+            </Typography>
+          )}
+          {!loading && !error && (
+            <Box
+              sx={{
+                overflowX: "auto",
+                "& svg": { width: "100%", height: "auto", minHeight: 160 },
+              }}
+              dangerouslySetInnerHTML={{ __html: svg }}
+            />
+          )}
+        </Box>
       </CardContent>
     </Card>
   )
 }
 
+function SurfaceCard({
+  row,
+  isSelected,
+  onClick,
+}: {
+  row: SystemRow
+  isSelected: boolean
+  onClick: () => void
+}) {
+  const theme = useTheme()
+  const isDark = theme.palette.mode === "dark"
+  const { color, Icon } = TYPE_CONFIG[row.type]
+
+  const selectedBg = isDark ? alpha(color, 0.12) : alpha(color, 0.06)
+  const defaultBg = isDark ? alpha(color, 0.04) : "background.paper"
+  const hoverBg = isDark ? alpha(color, 0.1) : alpha(color, 0.05)
+  const shadowAlpha = isDark ? 0.2 : 0.14
+
+  return (
+    <Box
+      onClick={onClick}
+      sx={{
+        cursor: "pointer",
+        borderRadius: 2.5,
+        border: "1px solid",
+        borderColor: isSelected ? color : "divider",
+        p: { xs: 1.5, sm: 1.75 },
+        display: "flex",
+        flexDirection: "column",
+        gap: 1,
+        transition: "all 0.18s cubic-bezier(0.4,0,0.2,1)",
+        bgcolor: isSelected ? selectedBg : defaultBg,
+        "&:hover": {
+          borderColor: color,
+          bgcolor: hoverBg,
+          transform: "translateY(-2px)",
+          boxShadow: `0 4px 14px ${alpha(color, shadowAlpha)}`,
+        },
+        minHeight: 110,
+      }}
+    >
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <Avatar
+          sx={{
+            width: 28,
+            height: 28,
+            bgcolor: alpha(color, isDark ? 0.2 : 0.12),
+          }}
+        >
+          <Icon sx={{ fontSize: 14, color }} />
+        </Avatar>
+        <Chip
+          size="small"
+          label={row.type}
+          sx={{
+            height: 18,
+            fontSize: "0.6rem",
+            fontWeight: 700,
+            bgcolor: alpha(color, isDark ? 0.18 : 0.1),
+            color,
+            border: "none",
+          }}
+        />
+      </Box>
+
+      <Box>
+        <Typography variant="body2" fontWeight={800} sx={{ lineHeight: 1.3 }}>
+          {row.title}
+        </Typography>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{
+            display: "block",
+            mt: 0.4,
+            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+            fontSize: "0.65rem",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {row.route}
+        </Typography>
+      </Box>
+
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{
+          fontSize: "0.68rem",
+          lineHeight: 1.4,
+          display: "-webkit-box",
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: "vertical",
+          overflow: "hidden",
+        }}
+      >
+        {row.summary}
+      </Typography>
+
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap", mt: "auto" }}>
+        {row.dependencies.slice(0, 2).map((dep) => (
+          <Chip
+            key={dep}
+            label={dep}
+            size="small"
+            sx={{ height: 16, fontSize: "0.55rem", bgcolor: "action.hover" }}
+          />
+        ))}
+        {row.dependencies.length > 2 && (
+          <Typography variant="caption" color="text.disabled" sx={{ fontSize: "0.55rem" }}>
+            +{row.dependencies.length - 2} more
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  )
+}
+
 export default function SystemMapPage() {
   const theme = useTheme()
+  const isDark = theme.palette.mode === "dark"
   const isMobile = useMediaQuery(theme.breakpoints.down("md"))
   const [currentTab, setCurrentTab] = useState<SystemTabId>("overview")
   const [viewMode, setViewMode] = useState<SystemViewMode>("diagrams")
@@ -469,36 +680,84 @@ export default function SystemMapPage() {
   const selectedRow =
     activeSection.rows.find((row) => row.id === selectedRowId) ?? activeSection.rows[0] ?? null
   const dependencyDiagram = buildDependencyDiagram(activeSection)
+  const sectionColor = SECTION_COLORS[currentTab]
+
+  const handleRowOpen = (rowId: string) => {
+    setSelectedRowId(rowId)
+    setDetailsOpen(true)
+  }
 
   return (
     <Stack spacing={2.25}>
-      <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
-        <CardContent sx={{ p: 2.25, "&:last-child": { pb: 2.25 } }}>
-          <Stack spacing={1.5}>
-            <Stack
-              direction={{ xs: "column", lg: "row" }}
-              spacing={1.5}
-              justifyContent="space-between"
-              alignItems={{ xs: "flex-start", lg: "center" }}
+      {/* Header */}
+      <Card
+        sx={{
+          boxShadow: "none",
+          overflow: "hidden",
+          position: "relative",
+          bgcolor: "background.paper",
+        }}
+      >
+        <CardContent
+          sx={{ p: { xs: 1.75, sm: 2.25 }, "&:last-child": { pb: 0 }, position: "relative" }}
+        >
+          <Stack spacing={1.75}>
+            {/* Title row */}
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: { xs: "flex-start", sm: "center" },
+                justifyContent: "space-between",
+                flexDirection: { xs: "column", sm: "row" },
+                gap: 1.5,
+              }}
             >
-              <Box>
-                <Typography variant="h4" fontWeight={800}>
-                  System Map
-                </Typography>
-                <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5, maxWidth: 720 }}>
-                  Visual architecture for the storefront, admin, APIs, and shared data flows.
-                </Typography>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                <Avatar
+                  sx={{
+                    width: 44,
+                    height: 44,
+                    bgcolor: alpha(sectionColor, isDark ? 0.2 : 0.12),
+                    flexShrink: 0,
+                  }}
+                >
+                  <AccountTreeIcon sx={{ color: sectionColor, fontSize: 22 }} />
+                </Avatar>
+                <Box>
+                  <Typography
+                    variant="h5"
+                    fontWeight={800}
+                    sx={{ lineHeight: 1.1, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
+                  >
+                    System Map
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.3 }}>
+                    {activeSection.description}
+                  </Typography>
+                </Box>
               </Box>
-              <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                <Chip icon={<AccountTreeIcon />} label="Mermaid diagrams" color="primary" />
+              <Stack direction="row" spacing={1} flexShrink={0}>
                 <Chip
-                  icon={<HubIcon />}
+                  icon={<HubIcon sx={{ fontSize: "14px !important" }} />}
                   label={`${activeSection.rows.length} surfaces`}
+                  size="small"
                   variant="outlined"
                 />
+                <Chip
+                  icon={<AccountTreeIcon sx={{ fontSize: "14px !important" }} />}
+                  label="Mermaid"
+                  size="small"
+                  sx={{
+                    bgcolor: alpha(sectionColor, isDark ? 0.15 : 0.1),
+                    color: sectionColor,
+                    border: "none",
+                    fontWeight: 700,
+                  }}
+                />
               </Stack>
-            </Stack>
+            </Box>
 
+            {/* Section tabs */}
             <Tabs
               value={currentTab}
               onChange={(_, value: SystemTabId) => {
@@ -508,12 +767,15 @@ export default function SystemMapPage() {
               }}
               variant="scrollable"
               allowScrollButtonsMobile
+              TabIndicatorProps={{ style: { backgroundColor: sectionColor } }}
               sx={{
-                minHeight: 46,
+                minHeight: 44,
                 "& .MuiTab-root": {
-                  minHeight: 46,
+                  minHeight: 44,
                   textTransform: "none",
-                  fontWeight: 800,
+                  fontWeight: 700,
+                  fontSize: 13,
+                  "&.Mui-selected": { color: sectionColor },
                 },
               }}
             >
@@ -522,39 +784,61 @@ export default function SystemMapPage() {
               ))}
             </Tabs>
 
-            <Tabs
-              value={viewMode}
-              onChange={(_, value: SystemViewMode) => setViewMode(value)}
-              variant="scrollable"
-              allowScrollButtonsMobile
+            {/* View mode tabs */}
+            <Box
               sx={{
-                minHeight: 38,
-                "& .MuiTab-root": {
-                  minHeight: 38,
-                  textTransform: "none",
-                  fontWeight: 700,
-                },
+                display: "flex",
+                gap: 0.75,
+                pb: 1.75,
               }}
             >
-              <Tab
-                value="diagrams"
-                icon={<AccountTreeIcon fontSize="small" />}
-                iconPosition="start"
-                label="Diagrams"
-              />
-              <Tab
-                value="inventory"
-                icon={<Inventory2Icon fontSize="small" />}
-                iconPosition="start"
-                label="Inventory"
-              />
-            </Tabs>
+              {(["diagrams", "inventory"] as SystemViewMode[]).map((mode) => {
+                const modeActiveBg = alpha(sectionColor, isDark ? 0.15 : 0.08)
+                return (
+                  <Box
+                    key={mode}
+                    onClick={() => setViewMode(mode)}
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 0.6,
+                      px: 1.5,
+                      py: 0.6,
+                      borderRadius: 99,
+                      cursor: "pointer",
+                      border: "1px solid",
+                      borderColor: viewMode === mode ? sectionColor : "divider",
+                      bgcolor: viewMode === mode ? modeActiveBg : "transparent",
+                      color: viewMode === mode ? sectionColor : "text.secondary",
+                      fontWeight: 700,
+                      fontSize: 12,
+                      transition: "all 0.15s",
+                      "&:hover": {
+                        borderColor: sectionColor,
+                        bgcolor: alpha(sectionColor, 0.06),
+                      },
+                      userSelect: "none",
+                    }}
+                  >
+                    {mode === "diagrams" ? (
+                      <AccountTreeIcon sx={{ fontSize: 14 }} />
+                    ) : (
+                      <Inventory2Icon sx={{ fontSize: 14 }} />
+                    )}
+                    <Typography sx={{ fontSize: "inherit", fontWeight: "inherit", lineHeight: 1 }}>
+                      {mode === "diagrams" ? "Diagrams" : "Inventory"}
+                    </Typography>
+                  </Box>
+                )
+              })}
+            </Box>
           </Stack>
         </CardContent>
       </Card>
 
       {viewMode === "diagrams" ? (
         <Stack spacing={2}>
+          {/* Diagrams */}
           <Box
             sx={{
               display: "grid",
@@ -563,233 +847,537 @@ export default function SystemMapPage() {
               alignItems: "stretch",
             }}
           >
-            <MermaidDiagram chart={activeSection.mermaid} title={activeSection.title} />
+            <MermaidDiagram
+              chart={activeSection.mermaid}
+              title={activeSection.title}
+              accentColor={sectionColor}
+            />
             <MermaidDiagram
               chart={dependencyDiagram}
-              title={`${activeSection.label} dependencies`}
+              title={`${activeSection.label} — dependency map`}
+              accentColor={sectionColor}
             />
           </Box>
 
-          <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
-            <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
-              <Stack spacing={1.25}>
-                <Stack
-                  direction={{ xs: "column", sm: "row" }}
-                  spacing={1}
-                  alignItems={{ xs: "flex-start", sm: "center" }}
-                  justifyContent="space-between"
-                >
-                  <Typography variant="subtitle1" fontWeight={800}>
-                    Surfaces
-                  </Typography>
-                  <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                    {activeSection.highlights.map((highlight) => (
-                      <Chip
-                        key={highlight}
-                        size="small"
-                        variant="outlined"
-                        label={highlight}
-                        sx={{ maxWidth: { xs: "100%", md: 280 } }}
-                      />
-                    ))}
-                  </Stack>
-                </Stack>
-
-                <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: {
-                      xs: "1fr",
-                      md: "repeat(2, minmax(0, 1fr))",
-                      xl: "repeat(4, minmax(0, 1fr))",
-                    },
-                    gap: 1.25,
-                  }}
-                >
-                  {activeSection.rows.map((row) => (
-                    <Button
-                      key={row.id}
-                      variant="outlined"
-                      onClick={() => {
-                        setSelectedRowId(row.id)
-                        setDetailsOpen(true)
-                      }}
+          {/* Highlights */}
+          <Card
+            sx={{
+              boxShadow: "none",
+              bgcolor: "background.paper",
+            }}
+          >
+            <CardContent sx={{ p: { xs: 1.5, sm: 2 }, "&:last-child": { pb: { xs: 1.5, sm: 2 } } }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 1.25 }}>
+                <LightbulbIcon sx={{ fontSize: 16, color: sectionColor }} />
+                <Typography variant="subtitle2" fontWeight={800} sx={{ color: sectionColor }}>
+                  Key Insights
+                </Typography>
+              </Box>
+              <Stack spacing={0.75}>
+                {activeSection.highlights.map((highlight, i) => (
+                  <Box key={i} sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
+                    <Box
                       sx={{
-                        justifyContent: "flex-start",
-                        textAlign: "left",
-                        borderRadius: 2.5,
-                        borderColor:
-                          selectedRow?.id === row.id
-                            ? "primary.main"
-                            : alpha(theme.palette.divider, 1),
-                        p: 1.5,
-                        minHeight: 98,
+                        width: 6,
+                        height: 6,
+                        borderRadius: "50%",
+                        bgcolor: sectionColor,
+                        mt: 0.7,
+                        flexShrink: 0,
                       }}
+                    />
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ fontSize: 13, lineHeight: 1.6 }}
                     >
-                      <Stack spacing={0.5} sx={{ alignItems: "flex-start" }}>
-                        <Chip size="small" label={row.type} color="primary" variant="outlined" />
-                        <Typography variant="body2" fontWeight={800}>
-                          {row.title}
-                        </Typography>
-                        <Typography
-                          variant="caption"
-                          color="text.secondary"
-                          sx={{
-                            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-                            whiteSpace: "normal",
-                          }}
-                        >
-                          {row.route}
-                        </Typography>
-                      </Stack>
-                    </Button>
-                  ))}
-                </Box>
+                      {highlight}
+                    </Typography>
+                  </Box>
+                ))}
               </Stack>
+            </CardContent>
+          </Card>
+
+          {/* Surface cards */}
+          <Card sx={{ boxShadow: "none", bgcolor: "background.paper" }}>
+            <CardContent sx={{ p: { xs: 1.5, sm: 2 }, "&:last-child": { pb: { xs: 1.5, sm: 2 } } }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  mb: 1.5,
+                }}
+              >
+                <Typography variant="subtitle2" fontWeight={800}>
+                  Surfaces
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Click a card to inspect
+                </Typography>
+              </Box>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: {
+                    xs: "1fr",
+                    sm: "repeat(2, minmax(0,1fr))",
+                    xl: "repeat(4, minmax(0,1fr))",
+                  },
+                  gap: { xs: 1, sm: 1.25 },
+                }}
+              >
+                {activeSection.rows.map((row) => (
+                  <SurfaceCard
+                    key={row.id}
+                    row={row}
+                    isSelected={selectedRow?.id === row.id}
+                    onClick={() => handleRowOpen(row.id)}
+                  />
+                ))}
+              </Box>
             </CardContent>
           </Card>
         </Stack>
       ) : (
-        <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
-          <CardContent sx={{ p: 0, "&:last-child": { pb: 0 } }}>
-            <Box sx={{ px: 2.25, py: 1.5 }}>
-              <Typography variant="h6" fontWeight={800}>
+        /* Inventory table */
+        <Card sx={{ boxShadow: "none", bgcolor: "background.paper", overflow: "hidden" }}>
+          <Box
+            sx={{
+              px: 2.25,
+              py: 1.5,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: "1px solid",
+              borderColor: "divider",
+            }}
+          >
+            <Box>
+              <Typography variant="subtitle1" fontWeight={800}>
                 {activeSection.label} Inventory
               </Typography>
+              <Typography variant="caption" color="text.secondary">
+                {activeSection.rows.length} surfaces
+              </Typography>
             </Box>
-            <Divider />
-            <TableContainer sx={{ overflowX: "auto" }}>
+            <Chip
+              size="small"
+              label={`${activeSection.rows.length} rows`}
+              sx={{
+                bgcolor: alpha(sectionColor, isDark ? 0.15 : 0.1),
+                color: sectionColor,
+                fontWeight: 700,
+                border: "none",
+              }}
+            />
+          </Box>
+
+          {isMobile ? (
+            /* Mobile card list */
+            <Stack spacing={0} divider={<Divider />}>
+              {activeSection.rows.map((row) => {
+                const { color, Icon } = TYPE_CONFIG[row.type]
+                return (
+                  <Box
+                    key={row.id}
+                    onClick={() => handleRowOpen(row.id)}
+                    sx={{
+                      px: 2,
+                      py: 1.5,
+                      cursor: "pointer",
+                      display: "flex",
+                      gap: 1.5,
+                      alignItems: "flex-start",
+                      "&:hover": { bgcolor: "action.hover" },
+                      transition: "background 0.15s",
+                    }}
+                  >
+                    <Avatar
+                      sx={{ width: 32, height: 32, bgcolor: alpha(color, 0.12), flexShrink: 0 }}
+                    >
+                      <Icon sx={{ fontSize: 15, color }} />
+                    </Avatar>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.3 }}>
+                        <Typography variant="body2" fontWeight={800} noWrap>
+                          {row.title}
+                        </Typography>
+                        <Chip
+                          size="small"
+                          label={row.type}
+                          sx={{
+                            height: 16,
+                            fontSize: "0.58rem",
+                            fontWeight: 700,
+                            bgcolor: alpha(color, 0.1),
+                            color,
+                            border: "none",
+                            flexShrink: 0,
+                          }}
+                        />
+                      </Box>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{
+                          fontFamily: "ui-monospace, monospace",
+                          fontSize: "0.65rem",
+                          display: "block",
+                          mb: 0.4,
+                        }}
+                        noWrap
+                      >
+                        {row.route}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ fontSize: "0.7rem", lineHeight: 1.5 }}
+                      >
+                        {row.summary}
+                      </Typography>
+                    </Box>
+                    <OpenInFullIcon
+                      sx={{ fontSize: 14, color: "text.disabled", flexShrink: 0, mt: 0.25 }}
+                    />
+                  </Box>
+                )
+              })}
+            </Stack>
+          ) : (
+            <TableContainer>
               <Table sx={{ minWidth: 760 }}>
                 <TableHead>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 800 }}>Surface</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Route / Scope</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Audience</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Type</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>Summary</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 800 }}>
-                      Details
-                    </TableCell>
+                  <TableRow sx={{ bgcolor: isDark ? alpha("#fff", 0.02) : alpha("#000", 0.02) }}>
+                    {["Surface", "Route / Scope", "Audience", "Type", "Summary", ""].map((col) => (
+                      <TableCell
+                        key={col}
+                        sx={{
+                          fontWeight: 800,
+                          fontSize: 12,
+                          py: 1.25,
+                          color: "text.secondary",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.05em",
+                        }}
+                      >
+                        {col}
+                      </TableCell>
+                    ))}
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {activeSection.rows.map((row) => (
-                    <TableRow hover key={row.id}>
-                      <TableCell sx={{ minWidth: 180 }}>
-                        <Typography variant="body2" fontWeight={800}>
-                          {row.title}
-                        </Typography>
-                      </TableCell>
-                      <TableCell
+                  {activeSection.rows.map((row) => {
+                    const { color, Icon } = TYPE_CONFIG[row.type]
+                    return (
+                      <TableRow
+                        hover
+                        key={row.id}
+                        onClick={() => handleRowOpen(row.id)}
                         sx={{
-                          fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-                          fontSize: 13,
-                          color: "text.secondary",
+                          cursor: "pointer",
+                          "&:hover": { bgcolor: alpha(sectionColor, isDark ? 0.06 : 0.03) },
                         }}
                       >
-                        {row.route}
-                      </TableCell>
-                      <TableCell>{row.audience}</TableCell>
-                      <TableCell>
-                        <Chip size="small" label={row.type} variant="outlined" />
-                      </TableCell>
-                      <TableCell sx={{ minWidth: 260 }}>{row.summary}</TableCell>
-                      <TableCell align="right">
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          startIcon={<OpenInFullIcon />}
-                          onClick={() => {
-                            setSelectedRowId(row.id)
-                            setDetailsOpen(true)
+                        <TableCell sx={{ minWidth: 180 }}>
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                            <Avatar sx={{ width: 26, height: 26, bgcolor: alpha(color, 0.12) }}>
+                              <Icon sx={{ fontSize: 13, color }} />
+                            </Avatar>
+                            <Typography variant="body2" fontWeight={800}>
+                              {row.title}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+                        <TableCell
+                          sx={{
+                            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                            fontSize: 12,
+                            color: "text.secondary",
+                            maxWidth: 200,
                           }}
                         >
-                          Open
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                          <Typography
+                            variant="caption"
+                            sx={{ fontFamily: "inherit", fontSize: "inherit", display: "block" }}
+                            noWrap
+                          >
+                            {row.route}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="caption" color="text.secondary">
+                            {row.audience}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            size="small"
+                            label={row.type}
+                            sx={{
+                              height: 20,
+                              fontSize: "0.65rem",
+                              fontWeight: 700,
+                              bgcolor: alpha(color, isDark ? 0.15 : 0.1),
+                              color,
+                              border: "none",
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ minWidth: 260, maxWidth: 360 }}>
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ lineHeight: 1.5 }}
+                          >
+                            {row.summary}
+                          </Typography>
+                        </TableCell>
+                        <TableCell align="right">
+                          <Tooltip title="View details">
+                            <IconButton
+                              size="small"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleRowOpen(row.id)
+                              }}
+                              sx={{ color: "text.disabled", "&:hover": { color: sectionColor } }}
+                            >
+                              <OpenInFullIcon sx={{ fontSize: 15 }} />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
                 </TableBody>
               </Table>
             </TableContainer>
-          </CardContent>
+          )}
         </Card>
       )}
 
+      {/* Details drawer */}
       <Drawer
         anchor="right"
         open={detailsOpen}
         onClose={() => setDetailsOpen(false)}
         PaperProps={{
           sx: {
-            width: { xs: "100%", sm: 420 },
-            borderTopLeftRadius: isMobile ? 0 : 20,
-            borderBottomLeftRadius: isMobile ? 0 : 20,
+            width: { xs: "100%", sm: 440 },
+            borderTopLeftRadius: isMobile ? 0 : 16,
+            borderBottomLeftRadius: isMobile ? 0 : 16,
+            bgcolor: "background.paper",
           },
         }}
       >
-        <Box sx={{ p: 2.25, display: "flex", flexDirection: "column", gap: 2, height: "100%" }}>
-          <Box>
-            <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: "0.08em" }}>
-              {activeSection.label} details
-            </Typography>
-            <Typography variant="h5" fontWeight={800} sx={{ mt: 0.5 }}>
-              {selectedRow?.title ?? "Select a row"}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-              {selectedRow?.summary ??
-                "Choose a route, page, or system from the table to inspect its responsibilities."}
-            </Typography>
-          </Box>
-
-          {selectedRow ? (
-            <>
-              <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                <Chip size="small" color="primary" label={selectedRow.type} />
-                <Chip size="small" variant="outlined" label={selectedRow.audience} />
-              </Stack>
-
-              <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
-                <CardContent sx={{ p: 1.75, "&:last-child": { pb: 1.75 } }}>
-                  <Typography variant="body2" fontWeight={800}>
-                    Route / Scope
-                  </Typography>
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ mt: 0.75, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}
+        {selectedRow
+          ? (() => {
+              const { color, Icon } = TYPE_CONFIG[selectedRow.type]
+              return (
+                <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+                  {/* Drawer header */}
+                  <Box
+                    sx={{
+                      p: 2.5,
+                      background: isDark
+                        ? `linear-gradient(135deg, ${alpha(color, 0.18)} 0%, transparent 100%)`
+                        : `linear-gradient(135deg, ${alpha(color, 0.1)} 0%, transparent 100%)`,
+                      borderBottom: "1px solid",
+                      borderColor: "divider",
+                      position: "relative",
+                      overflow: "hidden",
+                    }}
                   >
-                    {selectedRow.route}
-                  </Typography>
-                </CardContent>
-              </Card>
+                    <Box
+                      sx={{
+                        position: "absolute",
+                        top: -30,
+                        right: -30,
+                        width: 100,
+                        height: 100,
+                        borderRadius: "50%",
+                        background: `radial-gradient(circle, ${alpha(color, 0.2)} 0%, transparent 70%)`,
+                        pointerEvents: "none",
+                      }}
+                    />
+                    <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
+                      <Avatar
+                        sx={{ width: 40, height: 40, bgcolor: alpha(color, isDark ? 0.25 : 0.15) }}
+                      >
+                        <Icon sx={{ color, fontSize: 20 }} />
+                      </Avatar>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography
+                          variant="overline"
+                          sx={{ color, fontSize: "0.65rem", letterSpacing: "0.1em" }}
+                        >
+                          {activeSection.label} · {selectedRow.type}
+                        </Typography>
+                        <Typography
+                          variant="h6"
+                          fontWeight={800}
+                          sx={{ lineHeight: 1.2, mt: 0.25 }}
+                        >
+                          {selectedRow.title}
+                        </Typography>
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ mt: 0.5, lineHeight: 1.5 }}
+                        >
+                          {selectedRow.summary}
+                        </Typography>
+                      </Box>
+                    </Box>
 
-              <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
-                <CardContent sx={{ p: 1.75, "&:last-child": { pb: 1.75 } }}>
-                  <Typography variant="body2" fontWeight={800}>
-                    Dependencies
-                  </Typography>
-                  <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mt: 1 }}>
-                    {selectedRow.dependencies.map((dependency) => (
-                      <Chip key={dependency} size="small" label={dependency} />
-                    ))}
-                  </Stack>
-                </CardContent>
-              </Card>
+                    <Stack
+                      direction="row"
+                      spacing={0.75}
+                      sx={{ mt: 1.5 }}
+                      flexWrap="wrap"
+                      useFlexGap
+                    >
+                      <Chip
+                        size="small"
+                        label={selectedRow.type}
+                        sx={{
+                          bgcolor: alpha(color, isDark ? 0.2 : 0.12),
+                          color,
+                          fontWeight: 700,
+                          border: "none",
+                          height: 22,
+                          fontSize: "0.65rem",
+                        }}
+                      />
+                      <Chip
+                        size="small"
+                        label={selectedRow.audience}
+                        variant="outlined"
+                        sx={{ height: 22, fontSize: "0.65rem" }}
+                      />
+                    </Stack>
+                  </Box>
 
-              <Card sx={{ border: "1px solid", borderColor: "divider", boxShadow: "none" }}>
-                <CardContent sx={{ p: 1.75, "&:last-child": { pb: 1.75 } }}>
-                  <Typography variant="body2" fontWeight={800}>
-                    Implementation Notes
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-                    {selectedRow.notes}
-                  </Typography>
-                </CardContent>
-              </Card>
-            </>
-          ) : null}
-        </Box>
+                  {/* Drawer body */}
+                  <Box sx={{ flex: 1, overflowY: "auto", p: 2.25 }}>
+                    <Stack spacing={1.5}>
+                      {/* Route */}
+                      <Box>
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{
+                            textTransform: "uppercase",
+                            letterSpacing: "0.07em",
+                            fontWeight: 700,
+                            fontSize: "0.62rem",
+                          }}
+                        >
+                          Route / Scope
+                        </Typography>
+                        <Box
+                          sx={{
+                            mt: 0.75,
+                            p: 1.25,
+                            borderRadius: 2,
+                            bgcolor: isDark ? alpha("#fff", 0.04) : alpha("#000", 0.03),
+                            border: "1px solid",
+                            borderColor: "divider",
+                            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                            fontSize: 13,
+                            color: "text.primary",
+                            lineHeight: 1.6,
+                          }}
+                        >
+                          {selectedRow.route}
+                        </Box>
+                      </Box>
+
+                      <Divider />
+
+                      {/* Dependencies */}
+                      <Box>
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{
+                            textTransform: "uppercase",
+                            letterSpacing: "0.07em",
+                            fontWeight: 700,
+                            fontSize: "0.62rem",
+                          }}
+                        >
+                          Dependencies
+                        </Typography>
+                        <Stack
+                          direction="row"
+                          spacing={0.75}
+                          useFlexGap
+                          flexWrap="wrap"
+                          sx={{ mt: 0.75 }}
+                        >
+                          {selectedRow.dependencies.map((dep) => (
+                            <Chip
+                              key={dep}
+                              size="small"
+                              label={dep}
+                              sx={{
+                                height: 22,
+                                fontSize: "0.65rem",
+                                bgcolor: alpha(color, isDark ? 0.12 : 0.08),
+                                color: isDark ? alpha(color, 0.9) : color,
+                                fontWeight: 600,
+                                border: "none",
+                              }}
+                            />
+                          ))}
+                        </Stack>
+                      </Box>
+
+                      <Divider />
+
+                      {/* Notes */}
+                      <Box>
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{
+                            textTransform: "uppercase",
+                            letterSpacing: "0.07em",
+                            fontWeight: 700,
+                            fontSize: "0.62rem",
+                          }}
+                        >
+                          Implementation Notes
+                        </Typography>
+                        <Box
+                          sx={{
+                            mt: 0.75,
+                            p: 1.5,
+                            borderRadius: 2,
+                            border: "1px solid",
+                            borderColor: "divider",
+                            bgcolor: "action.hover",
+                          }}
+                        >
+                          <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ lineHeight: 1.7 }}
+                          >
+                            {selectedRow.notes}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Stack>
+                  </Box>
+                </Box>
+              )
+            })()
+          : null}
       </Drawer>
     </Stack>
   )
