@@ -26,18 +26,19 @@ export const ConfiguratorHeader = memo(function ConfiguratorHeader({
       sx={{
         position: "absolute",
         top: { xs: 10, sm: 12, md: 20 },
-        left: { xs: 10, sm: 12, md: 20 },
+        left: { xs: 6, sm: 12, md: 20 },
         zIndex: 10,
         display: "flex",
         alignItems: "center",
-        gap: { xs: 0.75, sm: 1, md: 2 },
-        bgcolor: { xs: "rgba(255,255,255,0.92)", md: "transparent" },
+        gap: { xs: 0.5, sm: 1, md: 2 },
+        bgcolor: { xs: "rgba(255,255,255,0.95)", md: "transparent" },
         backdropFilter: { xs: "blur(12px)", md: "none" },
-        borderRadius: { xs: 2.5, md: 0 },
-        px: { xs: 1.25, sm: 1.5, md: 0 },
-        py: { xs: 0.6, sm: 0.75, md: 0 },
-        boxShadow: { xs: "0 2px 12px rgba(0,0,0,0.06)", md: "none" },
-        maxWidth: { xs: "calc(100vw - 110px)", sm: "calc(100vw - 120px)", md: "none" },
+        borderRadius: { xs: "10px", md: 0 },
+        border: { xs: "1px solid rgba(0,0,0,0.07)", md: "none" },
+        px: { xs: 1, sm: 1.5, md: 0 },
+        py: { xs: 0.5, sm: 0.75, md: 0 },
+        boxShadow: { xs: "none", md: "none" },
+        maxWidth: { xs: "calc(100vw - 130px)", sm: "calc(100vw - 120px)", md: "none" },
       }}
     >
       <Box
@@ -45,7 +46,7 @@ export const ConfiguratorHeader = memo(function ConfiguratorHeader({
         src="/logo.jpg"
         alt="MySeat Logo"
         sx={{
-          height: { xs: 24, sm: 28, md: 40 },
+          height: { xs: 20, sm: 26, md: 40 },
           width: "auto",
           flexShrink: 0,
         }}
@@ -84,13 +85,14 @@ export const ConfiguratorHeader = memo(function ConfiguratorHeader({
             onClick={onEditVehicle}
             size="small"
             sx={{
-              bgcolor: "rgba(0, 0, 0, 0.05)",
+              bgcolor: "rgba(0,0,0,0.05)",
+              border: "1px solid rgba(0,0,0,0.07)",
+              borderRadius: "8px",
               flexShrink: 0,
               width: { xs: 28, sm: 30, md: 34 },
               height: { xs: 28, sm: 30, md: 34 },
-              "&:hover": {
-                bgcolor: "rgba(0, 0, 0, 0.1)",
-              },
+              "&:hover": { bgcolor: "rgba(0,0,0,0.1)" },
+              "&:active": { transform: "scale(0.93)" },
             }}
           >
             <EditIcon sx={{ fontSize: { xs: 14, sm: 16, md: 18 } }} />

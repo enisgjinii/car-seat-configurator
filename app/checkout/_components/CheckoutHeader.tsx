@@ -35,15 +35,15 @@ export const CheckoutHeader = memo(function CheckoutHeader({ onBack }: CheckoutH
         zIndex: 20,
         borderBottom: "1px solid",
         borderColor: "divider",
-        bgcolor: "rgba(255,255,255,0.95)",
-        backdropFilter: "blur(16px)",
+        bgcolor: { xs: "rgba(255,255,255,0.98)", md: "rgba(255,255,255,0.95)" },
+        backdropFilter: { xs: "blur(20px)", md: "blur(16px)" },
         color: "text.primary",
       }}
     >
       <Toolbar
         sx={{
-          minHeight: { xs: 48, sm: 56 },
-          px: { xs: 2, sm: 3, lg: 5 },
+          minHeight: { xs: 54, sm: 56 },
+          px: { xs: 1.25, sm: 3, lg: 5 },
           display: "flex",
           alignItems: "center",
         }}
@@ -55,19 +55,19 @@ export const CheckoutHeader = memo(function CheckoutHeader({ onBack }: CheckoutH
           size="small"
           sx={{
             minWidth: 0,
-            px: { xs: 1.25, sm: 1.75 },
-            py: 0.6,
+            px: { xs: 1, sm: 1.75 },
+            py: { xs: 0.55, sm: 0.6 },
             fontSize: { xs: "0.76rem", sm: "0.82rem" },
             fontWeight: 600,
-            borderRadius: 2,
-            border: "1.5px solid",
+            borderRadius: { xs: 1.5, sm: 2 },
+            border: "1px solid",
             borderColor: "grey.300",
             color: "text.primary",
-            bgcolor: "transparent",
+            bgcolor: { xs: "rgba(0,0,0,0.03)", sm: "transparent" },
             "&:hover": {
               borderColor: "grey.500",
               bgcolor: "grey.50",
-              border: "1.5px solid",
+              border: "1px solid",
             },
           }}
         >

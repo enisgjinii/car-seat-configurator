@@ -1,9 +1,18 @@
 "use client"
 
-import { Alert, Box, Drawer, Slide, Snackbar, useMediaQuery, useTheme } from "@mui/material"
+import {
+  Alert,
+  Box,
+  Drawer,
+  Skeleton,
+  Slide,
+  Snackbar,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { useSeatConfigurator } from "../hooks/use-seat-configurator"
 import {
@@ -35,6 +44,10 @@ export default function SeatConfigurator() {
   const theme = useTheme()
   const isCompactLayout = useMediaQuery(theme.breakpoints.down("lg"))
   const router = useRouter()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    setMounted(true)
+  }, [])
   const [showARViewer, setShowARViewer] = useState(false)
   const [showPresetsDialog, setShowPresetsDialog] = useState(false)
   const [savedPresets, setSavedPresets] = useState<SavedCheckoutDesign[]>([])
@@ -183,12 +196,78 @@ export default function SeatConfigurator() {
     setSavedPresets(updated)
   }, [])
 
+  /* ── Pre-hydration skeleton — prevents SSR anchor flash ── */
+  if (!mounted) {
+    return (
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          height: "100dvh",
+          overflow: "hidden",
+          bgcolor: "grey.100",
+        }}
+      >
+        {/* Canvas area placeholder */}
+        <Box
+          sx={{
+            flex: 1,
+            position: "relative",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Skeleton
+            variant="rectangular"
+            width="100%"
+            height="100%"
+            sx={{ transform: "none", bgcolor: "grey.200" }}
+          />
+        </Box>
+
+        {/* Bottom sheet skeleton */}
+        <Box
+          sx={{
+            bgcolor: "background.paper",
+            borderRadius: "20px 20px 0 0",
+            boxShadow: "0 -4px 30px rgba(0,0,0,0.14)",
+            px: 2.5,
+            pt: 1.5,
+            pb: 4,
+            display: "flex",
+            flexDirection: "column",
+            gap: 1.5,
+          }}
+        >
+          {/* Handle */}
+          <Box sx={{ display: "flex", justifyContent: "center", mb: 0.5 }}>
+            <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: "grey.300" }} />
+          </Box>
+          {/* Logo */}
+          <Skeleton
+            variant="rectangular"
+            width={80}
+            height={28}
+            sx={{ mx: "auto", borderRadius: 1 }}
+          />
+          {/* Title */}
+          <Skeleton variant="text" width={140} height={24} />
+          {/* Dropdowns */}
+          <Skeleton variant="rectangular" height={44} sx={{ borderRadius: 1 }} />
+          <Skeleton variant="rectangular" height={44} sx={{ borderRadius: 1 }} />
+          <Skeleton variant="rectangular" height={44} sx={{ borderRadius: 1 }} />
+        </Box>
+      </Box>
+    )
+  }
+
   return (
     <Box sx={{ display: "flex", height: "100dvh", overflow: "hidden", bgcolor: "grey.100" }}>
       {/* 1. Left Sidebar: Brand/Model Selection */}
       {isCompactLayout ? (
         <Drawer
-          anchor="left"
+          anchor="bottom"
           open={showBrandSidebar || !isSelectionComplete}
           onClose={() => {
             if (isSelectionComplete) {
@@ -196,13 +275,15 @@ export default function SeatConfigurator() {
             }
           }}
           variant="temporary"
+          hideBackdrop={!isSelectionComplete}
           ModalProps={{ keepMounted: true }}
           PaperProps={{
             sx: {
-              width: { xs: "100vw", sm: sidebarWidth },
-              maxWidth: "100vw",
-              borderRight: "none",
-              boxShadow: "0 24px 60px rgba(15, 23, 42, 0.16)",
+              width: "100%",
+              maxHeight: "74dvh",
+              borderRadius: "20px 20px 0 0",
+              boxShadow: "0 -4px 30px rgba(0,0,0,0.14)",
+              overflow: "hidden",
             },
           }}
         >
@@ -268,30 +349,38 @@ export default function SeatConfigurator() {
       )}
 
       {/* 2. Main Configurator Area */}
-      <Box sx={{ flex: 1, position: "relative", height: "100%", minWidth: 0 }}>
-        {/* Header Overlay */}
-        {isSelectionComplete && selectedBrand && selectedModel && (
-          <ConfiguratorHeader
-            logo={undefined} // Logo not available in string-only mode
-            brand={selectedBrand}
-            model={selectedModel}
-            year={selectedYear || ""}
-            onEditVehicle={() => setShowBrandSidebar(true)}
-            showEditButton={!showBrandSidebar}
-          />
-        )}
-
-        {/* 3D Canvas — leaves room at the bottom for controls */}
+      <Box
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          height: "100%",
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        {/* 3D Canvas — full bleed everywhere */}
         <Box
           sx={{
             position: "absolute",
             top: 0,
             left: 0,
-            right: { xs: 0, md: showPartSelector ? partSelectorWidth : 0 },
             bottom: 0,
+            right: { xs: 0, md: showPartSelector ? partSelectorWidth : 0 },
             transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
           }}
         >
+          {/* Header Overlay */}
+          {isSelectionComplete && selectedBrand && selectedModel && (
+            <ConfiguratorHeader
+              logo={undefined}
+              brand={selectedBrand}
+              model={selectedModel}
+              year={selectedYear || ""}
+              onEditVehicle={() => setShowBrandSidebar(true)}
+              showEditButton={!showBrandSidebar}
+            />
+          )}
+
           {shouldShowSeatModel ? (
             <SeatCanvas
               ref={seatCanvasRef}
@@ -305,9 +394,6 @@ export default function SeatConfigurator() {
               sx={{
                 width: "100%",
                 height: "100%",
-                borderRadius: 6,
-                border: "1px solid",
-                borderColor: "grey.200",
                 background: (theme) =>
                   `linear-gradient(135deg, ${theme.palette.grey[100]} 0%, ${theme.palette.grey[200]} 100%)`,
               }}
@@ -315,74 +401,51 @@ export default function SeatConfigurator() {
           )}
         </Box>
 
-        {/* UI Controls (Visible only when selection complete) */}
+        {/* Mobile Controls (top-right) */}
+        <MobileControls
+          onToggleSidebar={() => setShowBrandSidebar(true)}
+          onTogglePartSelector={() => setShowPartSelector(true)}
+          showCustomizer={isSelectionComplete}
+        />
+
+        {/* ── Desktop-only floating controls ── */}
         {isSelectionComplete && (
           <>
-            {/* ── Unified bottom bar (all breakpoints) ── */}
+            {/* Desktop bottom bar */}
             <Box
               sx={{
+                display: { xs: "none", md: "block" },
                 position: "absolute",
-                bottom: {
-                  xs: "max(8px, env(safe-area-inset-bottom))",
-                  sm: 12,
-                  md: 16,
-                },
-                left: { xs: 6, sm: "50%", md: "auto" },
-                right: {
-                  xs: 6,
-                  sm: "auto",
-                  md: showPartSelector && !isCompactLayout ? partSelectorWidth + 16 : 16,
-                },
-                transform: { xs: "none", sm: "translateX(-50%)", md: "none" },
+                bottom: 16,
+                right: showPartSelector && !isCompactLayout ? partSelectorWidth + 16 : 16,
                 zIndex: 10,
                 transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                width: { xs: "auto", sm: "max-content" },
-                maxWidth: { xs: "calc(100% - 12px)", sm: "calc(100% - 24px)" },
               }}
             >
-              <Box
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: { xs: "1fr", sm: "auto auto" },
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: { xs: 0.75, sm: 1.25, md: 2 },
-                  width: "100%",
-                }}
-              >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                 <SeatSelectionTabs selectedSeat={individualSeat} onSelect={setIndividualSeat} />
                 <PriceDisplay
                   price={totalPrice}
                   onBuyNow={handleBuyNow}
                   onViewAR={() => setShowARViewer(true)}
-                  onSavePreset={isSelectionComplete ? handleSavePreset : undefined}
+                  onSavePreset={handleSavePreset}
                   onViewPresets={handleOpenPresets}
                 />
               </Box>
             </Box>
 
-            {/* Part Selection Icons */}
+            {/* Desktop part icons */}
             <Box
               sx={{
+                display: { xs: "none", md: "flex" },
                 position: "absolute",
-                display: "flex",
-                flexDirection: { xs: "row", md: "column" },
-                gap: { xs: 0.75, md: 1.5 },
-                flexWrap: "nowrap",
-                overflowX: { xs: "auto", md: "visible" },
+                flexDirection: "column",
+                gap: 1.5,
                 zIndex: 10,
-                bottom: { xs: 100, sm: 70, md: "auto" },
-                left: { xs: "50%", md: "auto" },
-                transform: { xs: "translateX(-50%)", md: "translateY(-50%)" },
-                top: { xs: "auto", md: "30%" },
-                right: {
-                  xs: "auto",
-                  md: showPartSelector && !isCompactLayout ? partSelectorWidth + 24 : 24,
-                },
+                top: "30%",
+                transform: "translateY(-50%)",
+                right: showPartSelector && !isCompactLayout ? partSelectorWidth + 24 : 24,
                 transition: "right 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                maxWidth: { xs: "calc(100% - 16px)", md: "none" },
-                scrollbarWidth: "none",
-                "&::-webkit-scrollbar": { display: "none" },
               }}
             >
               <PartSelectionIcons
@@ -394,32 +457,92 @@ export default function SeatConfigurator() {
                 partColors={partColors}
               />
             </Box>
-
-            {/* Mobile Controls (hamburger menu) */}
-            <MobileControls
-              onToggleSidebar={() => setShowBrandSidebar(true)}
-              onTogglePartSelector={() => setShowPartSelector(true)}
-              showCustomizer={isSelectionComplete}
-            />
           </>
+        )}
+
+        {/* ── Mobile compact bottom toolbar ── */}
+        {isSelectionComplete && (
+          <Box
+            sx={{
+              display: { xs: "flex", md: "none" },
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              flexDirection: "column",
+              zIndex: 10,
+              bgcolor: "rgba(255,255,255,0.97)",
+              backdropFilter: "blur(20px)",
+              borderTop: "1px solid rgba(0,0,0,0.07)",
+              pb: "max(8px, env(safe-area-inset-bottom))",
+              pt: 0.75,
+              px: 1,
+              gap: 0.75,
+            }}
+          >
+            {/* Row 1: Part icons | vertical rule | Seat tabs */}
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+              <Box sx={{ display: "flex", gap: 0.5, flexShrink: 0 }}>
+                <PartSelectionIcons
+                  activePart={activePart}
+                  onPartSelect={(part) => {
+                    setActivePart(part)
+                    setShowPartSelector(true)
+                  }}
+                  partColors={partColors}
+                />
+              </Box>
+
+              <Box sx={{ width: "1px", height: 24, bgcolor: "rgba(0,0,0,0.1)", flexShrink: 0 }} />
+
+              {/* Seat tabs — fill remaining */}
+              <Box sx={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+                <SeatSelectionTabs selectedSeat={individualSeat} onSelect={setIndividualSeat} />
+              </Box>
+            </Box>
+
+            {/* Row 2: Price + actions */}
+            <PriceDisplay
+              price={totalPrice}
+              onBuyNow={handleBuyNow}
+              onViewAR={() => setShowARViewer(true)}
+              onSavePreset={handleSavePreset}
+              onViewPresets={handleOpenPresets}
+            />
+          </Box>
         )}
       </Box>
 
       {/* 3. Right Sidebar: Part/Material Customization */}
       <Drawer
-        anchor="right"
+        anchor={isMobile ? "bottom" : "right"}
         open={showPartSelector}
         onClose={() => setShowPartSelector(false)}
         variant={isMobile ? "temporary" : "persistent"}
         PaperProps={{
-          sx: {
-            width: { xs: "100vw", sm: isTablet ? 360 : partSelectorWidth, md: partSelectorWidth },
-            maxWidth: "100vw",
-            borderLeft: "none",
-            boxShadow: "-4px 0 20px rgba(0,0,0,0.1)",
-          },
+          sx: isMobile
+            ? {
+                width: "100%",
+                maxHeight: "82dvh",
+                borderRadius: "20px 20px 0 0",
+                boxShadow: "0 -4px 30px rgba(0,0,0,0.14)",
+                overflow: "hidden",
+                display: "flex",
+                flexDirection: "column",
+              }
+            : {
+                width: isTablet ? 360 : partSelectorWidth,
+                borderLeft: "none",
+                boxShadow: "-4px 0 20px rgba(0,0,0,0.1)",
+              },
         }}
       >
+        {/* Bottom sheet handle — mobile only */}
+        {isMobile && (
+          <Box sx={{ display: "flex", justifyContent: "center", pt: 1.25, pb: 0.5, flexShrink: 0 }}>
+            <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: "grey.300" }} />
+          </Box>
+        )}
         <PartSelector
           activePart={activePart}
           setActivePart={setActivePart}

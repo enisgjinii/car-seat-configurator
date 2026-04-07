@@ -54,8 +54,8 @@ export const MaterialSelections = memo(function MaterialSelections({
       data-has-preview-images={hasSeatPreviewImages}
       sx={{
         display: "grid",
-        gridTemplateColumns: { xs: "1fr 1fr", sm: "1fr 1fr" },
-        gap: { xs: 0.6, sm: 0.85 },
+        gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+        gap: { xs: 0.7, sm: 0.85 },
       }}
     >
       {PARTS.map((part) => {
@@ -85,18 +85,18 @@ export const MaterialSelections = memo(function MaterialSelections({
               display: "flex",
               alignItems: "center",
               gap: { xs: 0.65, sm: 0.9 },
-              p: { xs: 0.7, sm: 0.9 },
-              borderRadius: 1.5,
+              p: { xs: 0.85, sm: 0.9 },
+              borderRadius: { xs: 1.5, sm: 1.5 },
               border: "1px solid",
               borderColor: "divider",
-              bgcolor: "background.paper",
+              bgcolor: { xs: "rgba(255,255,255,0.96)", sm: "background.paper" },
               minWidth: 0,
             }}
           >
             <Box
               sx={{
-                width: { xs: 30, sm: 36 },
-                height: { xs: 30, sm: 36 },
+                width: { xs: 34, sm: 36 },
+                height: { xs: 34, sm: 36 },
                 borderRadius: 1,
                 flexShrink: 0,
                 bgcolor: isTexture ? "action.hover" : colorCode || "action.hover",

@@ -17,14 +17,15 @@ export const MobileControls = memo(function MobileControls({
   showCustomizer = false,
 }: MobileControlsProps) {
   const buttonStyles = {
-    bgcolor: "rgba(255,255,255,0.92)",
+    bgcolor: "rgba(255,255,255,0.95)",
     backdropFilter: "blur(12px)",
-    boxShadow: "0 4px 16px rgba(15, 23, 42, 0.1)",
-    border: "1px solid rgba(15, 23, 42, 0.06)",
-    width: { xs: 38, sm: 42 },
-    height: { xs: 38, sm: 42 },
-    "&:hover": { bgcolor: "grey.100" },
-    "&:active": { transform: "scale(0.92)" },
+    boxShadow: "0 2px 12px rgba(0,0,0,0.1)",
+    border: "1px solid rgba(0,0,0,0.08)",
+    borderRadius: "10px",
+    width: { xs: 34, sm: 38 },
+    height: { xs: 34, sm: 38 },
+    "&:hover": { bgcolor: "rgba(0,0,0,0.05)" },
+    "&:active": { transform: "scale(0.93)" },
     transition: "all 0.15s ease",
   } as const
 
@@ -33,19 +34,19 @@ export const MobileControls = memo(function MobileControls({
       sx={{
         position: "absolute",
         top: { xs: 10, sm: 12 },
-        right: { xs: 10, sm: 12 },
+        right: { xs: 6, sm: 12 },
         zIndex: 20,
         display: { md: "none" },
       }}
     >
-      <Stack direction="row" spacing={0.75}>
+      <Stack direction="row" spacing={0.5}>
         {showCustomizer ? (
           <IconButton onClick={onTogglePartSelector} size="small" sx={buttonStyles}>
-            <TuneIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />
+            <TuneIcon sx={{ fontSize: { xs: 16, sm: 18 } }} />
           </IconButton>
         ) : null}
         <IconButton onClick={onToggleSidebar} size="small" sx={buttonStyles}>
-          <MenuIcon sx={{ fontSize: { xs: 18, sm: 20 } }} />
+          <MenuIcon sx={{ fontSize: { xs: 16, sm: 18 } }} />
         </IconButton>
       </Stack>
     </Box>

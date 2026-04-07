@@ -36,8 +36,8 @@ export const PartSelectionIcons = memo(function PartSelectionIcons({
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: 0.3,
-            minWidth: { xs: 46, md: "auto" },
+            gap: { xs: 0, md: 0.3 },
+            minWidth: { xs: "auto", md: "auto" },
           }}
         >
           <Box
@@ -45,38 +45,38 @@ export const PartSelectionIcons = memo(function PartSelectionIcons({
             role="button"
             aria-label={part.label}
             sx={{
-              width: { xs: 40, sm: 44, md: 52 },
-              height: { xs: 40, sm: 44, md: 52 },
-              borderRadius: { xs: 2, md: 3 },
-              bgcolor: activePart === part.id ? "black" : "rgba(255,255,255,0.92)",
+              width: { xs: 32, sm: 38, md: 52 },
+              height: { xs: 32, sm: 38, md: 52 },
+              borderRadius: "8px",
+              bgcolor: activePart === part.id ? "black" : "rgba(0,0,0,0.05)",
               color: activePart === part.id ? "white" : "text.secondary",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
-              boxShadow: "0 2px 12px rgba(0,0,0,0.08)",
+              boxShadow: "none",
               transition: "all 0.15s ease",
               position: "relative",
-              border: "1.5px solid",
-              borderColor: activePart === part.id ? "black" : "rgba(0,0,0,0.06)",
+              border: "1px solid",
+              borderColor: activePart === part.id ? "black" : "rgba(0,0,0,0.07)",
               backdropFilter: "blur(8px)",
-              "& svg": { fontSize: { xs: 18, sm: 20, md: 24 } },
+              "& svg": { fontSize: { xs: 15, sm: 18, md: 24 } },
               "&:hover": {
-                transform: "scale(1.08)",
-                color: activePart === part.id ? "white" : "black",
+                bgcolor: activePart === part.id ? "black" : "rgba(0,0,0,0.09)",
+                color: activePart === part.id ? "white" : "text.primary",
               },
               "&:active": {
-                transform: "scale(0.94)",
+                transform: "scale(0.93)",
               },
             }}
           >
             <Box
               sx={{
                 position: "absolute",
-                top: -3,
-                right: -3,
-                width: { xs: 10, sm: 12, md: 14 },
-                height: { xs: 10, sm: 12, md: 14 },
+                top: -2,
+                right: -2,
+                width: { xs: 8, sm: 10, md: 14 },
+                height: { xs: 8, sm: 10, md: 14 },
                 borderRadius: "50%",
                 bgcolor:
                   partColors[part.id] && !partColors[part.id].startsWith("/")
@@ -96,9 +96,11 @@ export const PartSelectionIcons = memo(function PartSelectionIcons({
             {part.icon}
           </Box>
 
+          {/* Label: hide on xs, show on md+ */}
           <Typography
             sx={{
-              fontSize: { xs: 9, sm: 10, md: 11 },
+              display: { xs: "none", md: "block" },
+              fontSize: 11,
               lineHeight: 1.1,
               fontWeight: activePart === part.id ? 700 : 600,
               color: activePart === part.id ? "text.primary" : "text.secondary",

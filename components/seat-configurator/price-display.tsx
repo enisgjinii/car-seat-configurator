@@ -16,6 +16,21 @@ interface PriceDisplayProps {
   onViewPresets?: () => void
 }
 
+// Shared icon button style — consistent across all mobile controls
+const iconBtnSx = {
+  width: { xs: 32, sm: 34, md: 36 },
+  height: { xs: 32, sm: 34, md: 36 },
+  borderRadius: "8px",
+  bgcolor: "rgba(0,0,0,0.05)",
+  border: "1px solid rgba(0,0,0,0.07)",
+  color: "text.secondary",
+  flexShrink: 0,
+  transition: "all 0.15s ease",
+  "& svg": { fontSize: { xs: 15, sm: 16, md: 18 } },
+  "&:hover": { bgcolor: "rgba(0,0,0,0.1)", color: "text.primary" },
+  "&:active": { transform: "scale(0.93)" },
+} as const
+
 export const PriceDisplay = memo(function PriceDisplay({
   price,
   onBuyNow,
@@ -35,148 +50,112 @@ export const PriceDisplay = memo(function PriceDisplay({
   return (
     <Box
       sx={{
-        bgcolor: "rgba(255, 255, 255, 0.92)",
-        backdropFilter: "blur(12px)",
-        borderRadius: { xs: 2.5, md: 3.5 },
-        p: 0.4,
-        boxShadow: "0 4px 24px rgba(0,0,0,0.08)",
+        bgcolor: { xs: "rgba(0,0,0,0.04)", md: "rgba(255,255,255,0.92)" },
+        backdropFilter: { xs: "none", md: "blur(12px)" },
+        border: { xs: "1px solid rgba(0,0,0,0.07)", md: "none" },
+        borderRadius: { xs: "10px", md: "14px" },
+        px: { xs: 0.75, md: 0.4 },
+        py: { xs: 0.5, md: 0.4 },
+        boxShadow: { xs: "none", md: "0 4px 24px rgba(0,0,0,0.08)" },
         display: "flex",
         alignItems: "center",
-        gap: 0.4,
+        gap: { xs: 0.75, md: 0.4 },
         justifyContent: "space-between",
-        width: { xs: "100%", sm: "auto" },
-        maxWidth: "100%",
+        width: "100%",
         flexShrink: 0,
       }}
     >
-      {onViewAR && (
-        <Tooltip title="View in AR" arrow>
-          <IconButton
-            onClick={onViewAR}
+      {/* Left: AR + total price */}
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, flex: 1 }}>
+        {onViewAR && (
+          <Tooltip title="View in AR" arrow>
+            <IconButton onClick={onViewAR} size="small" sx={iconBtnSx}>
+              <ViewInArIcon />
+            </IconButton>
+          </Tooltip>
+        )}
+        <Box>
+          <Typography
             sx={{
-              minHeight: { xs: 34, md: 40 },
-              minWidth: { xs: 34, md: 40 },
-              borderRadius: 2.5,
-              bgcolor: "rgba(0, 0, 0, 0.04)",
-              transition: "all 0.15s ease",
-              "&:hover": {
-                bgcolor: "rgba(0, 0, 0, 0.08)",
-                transform: "scale(1.05)",
-              },
+              fontSize: { xs: "0.58rem", sm: "0.65rem" },
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.06em",
+              lineHeight: 1,
+              color: "text.secondary",
             }}
           >
-            <ViewInArIcon sx={{ fontSize: { xs: 16, sm: 18, md: 24 } }} />
-          </IconButton>
-        </Tooltip>
-      )}
-
-      {/* Save preset button */}
-      {onSavePreset && (
-        <Tooltip title={saved ? "Saved!" : "Save preset"} arrow>
-          <IconButton
-            onClick={handleSave}
+            Total
+          </Typography>
+          <Typography
             sx={{
-              minHeight: { xs: 34, md: 40 },
-              minWidth: { xs: 34, md: 40 },
-              borderRadius: 2.5,
-              bgcolor: saved ? "rgba(76,175,80,0.12)" : "rgba(0, 0, 0, 0.04)",
-              color: saved ? "success.main" : "text.secondary",
-              transition: "all 0.2s ease",
-              "&:hover": {
-                bgcolor: saved ? "rgba(76,175,80,0.18)" : "rgba(0, 0, 0, 0.08)",
-                transform: "scale(1.05)",
-              },
+              fontSize: { xs: "0.88rem", sm: "0.92rem", lg: "0.95rem" },
+              fontWeight: 700,
+              lineHeight: 1.2,
+              color: "text.primary",
             }}
           >
-            {saved ? (
-              <BookmarkAddedIcon sx={{ fontSize: { xs: 16, sm: 18, md: 22 } }} />
-            ) : (
-              <BookmarkBorderIcon sx={{ fontSize: { xs: 16, sm: 18, md: 22 } }} />
-            )}
-          </IconButton>
-        </Tooltip>
-      )}
-
-      {/* View saved presets */}
-      {onViewPresets && (
-        <Tooltip title="View saved presets" arrow>
-          <IconButton
-            onClick={onViewPresets}
-            sx={{
-              minHeight: { xs: 34, md: 40 },
-              minWidth: { xs: 34, md: 40 },
-              borderRadius: 2.5,
-              bgcolor: "rgba(0, 0, 0, 0.04)",
-              transition: "all 0.15s ease",
-              "&:hover": {
-                bgcolor: "rgba(0, 0, 0, 0.08)",
-                transform: "scale(1.05)",
-              },
-            }}
-          >
-            <FolderOpenIcon sx={{ fontSize: { xs: 16, sm: 18, md: 22 } }} />
-          </IconButton>
-        </Tooltip>
-      )}
-
-      <Box
-        sx={{
-          minHeight: { xs: 34, md: 40 },
-          borderRadius: 2.5,
-          px: { xs: 0.75, sm: 1.25, lg: 2.5 },
-          display: "flex",
-          alignItems: "center",
-          gap: 0.5,
-          whiteSpace: "nowrap",
-          minWidth: 0,
-          flex: { xs: 1, sm: "initial" },
-        }}
-      >
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          fontWeight={600}
-          sx={{
-            textTransform: "none",
-            fontSize: { xs: "0.65rem", sm: "0.75rem", lg: "0.85rem" },
-            display: { xs: "none", sm: "block" },
-          }}
-        >
-          TOTAL
-        </Typography>
-        <Typography
-          variant="body1"
-          fontWeight={700}
-          color="black"
-          sx={{ fontSize: { xs: "0.78rem", sm: "0.82rem", lg: "0.9rem" } }}
-        >
-          ${price.toLocaleString()}
-        </Typography>
+            ${price.toLocaleString()}
+          </Typography>
+        </Box>
       </Box>
 
-      <Button
-        variant="contained"
-        endIcon={<ShoppingCartIcon sx={{ fontSize: { xs: 14, sm: 16, md: 20 } }} />}
-        onClick={onBuyNow}
-        sx={{
-          minHeight: { xs: 34, md: 40 },
-          borderRadius: 2.5,
-          textTransform: "none",
-          fontWeight: 700,
-          fontSize: { xs: "0.7rem", sm: "0.78rem", lg: "0.88rem" },
-          px: { xs: 1.25, sm: 1.75, lg: 2.5 },
-          bgcolor: "black",
-          color: "white",
-          whiteSpace: "nowrap",
-          flexShrink: 0,
-          transition: "all 0.15s ease",
-          "&:hover": {
-            bgcolor: "#222",
-          },
-        }}
-      >
-        Buy Now
-      </Button>
+      {/* Right: Save + Folder + divider + Buy Now — all one inline row */}
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
+        {onSavePreset && (
+          <Tooltip title={saved ? "Saved!" : "Save preset"} arrow>
+            <IconButton
+              onClick={handleSave}
+              size="small"
+              sx={{
+                ...iconBtnSx,
+                bgcolor: saved ? "rgba(76,175,80,0.1)" : "rgba(0,0,0,0.05)",
+                border: saved ? "1px solid rgba(76,175,80,0.3)" : "1px solid rgba(0,0,0,0.07)",
+                color: saved ? "success.main" : "text.secondary",
+                "&:hover": {
+                  bgcolor: saved ? "rgba(76,175,80,0.18)" : "rgba(0,0,0,0.1)",
+                  color: saved ? "success.dark" : "text.primary",
+                },
+              }}
+            >
+              {saved ? <BookmarkAddedIcon /> : <BookmarkBorderIcon />}
+            </IconButton>
+          </Tooltip>
+        )}
+        {onViewPresets && (
+          <Tooltip title="Saved presets" arrow>
+            <IconButton onClick={onViewPresets} size="small" sx={iconBtnSx}>
+              <FolderOpenIcon />
+            </IconButton>
+          </Tooltip>
+        )}
+
+        <Box sx={{ width: "1px", height: 20, bgcolor: "rgba(0,0,0,0.1)", flexShrink: 0 }} />
+
+        <Button
+          variant="contained"
+          endIcon={<ShoppingCartIcon sx={{ fontSize: { xs: 14, sm: 15, md: 17 } }} />}
+          onClick={onBuyNow}
+          sx={{
+            height: { xs: 32, md: 36 },
+            borderRadius: "8px",
+            textTransform: "none",
+            fontWeight: 700,
+            fontSize: { xs: "0.72rem", sm: "0.78rem", lg: "0.88rem" },
+            px: { xs: 1.25, sm: 1.75, lg: 2.5 },
+            bgcolor: "black",
+            color: "white",
+            whiteSpace: "nowrap",
+            flexShrink: 0,
+            boxShadow: "none",
+            transition: "all 0.15s ease",
+            "&:hover": { bgcolor: "#222", boxShadow: "none" },
+            "&:active": { transform: "scale(0.97)" },
+          }}
+        >
+          Buy Now
+        </Button>
+      </Box>
     </Box>
   )
 })

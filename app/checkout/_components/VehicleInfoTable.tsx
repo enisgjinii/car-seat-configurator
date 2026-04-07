@@ -32,15 +32,15 @@ export const VehicleInfoTable = memo(function VehicleInfoTable({
     <Box
       sx={{
         display: "grid",
-        gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(2, minmax(0, 1fr))" },
-        gap: { xs: 0.6, sm: 1 },
+        gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+        gap: { xs: 0.75, sm: 1 },
       }}
     >
       <Box
         sx={{
           gridColumn: "1 / -1",
-          p: { xs: 1.25, sm: 1.5 },
-          borderRadius: 2,
+          p: { xs: 1.15, sm: 1.5 },
+          borderRadius: { xs: 1.5, sm: 2 },
           bgcolor: "grey.900",
           color: "white",
           border: "1px solid",
@@ -72,8 +72,8 @@ export const VehicleInfoTable = memo(function VehicleInfoTable({
         <Box
           key={row.label}
           sx={{
-            p: { xs: 0.9, sm: 1.15 },
-            borderRadius: 1.5,
+            p: { xs: 1, sm: 1.15 },
+            borderRadius: { xs: 1.5, sm: 1.5 },
             bgcolor: "background.paper",
             border: "1px solid",
             borderColor: "divider",

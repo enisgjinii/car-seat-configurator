@@ -6,6 +6,7 @@ import CheckIcon from "@mui/icons-material/Check"
 import CloseIcon from "@mui/icons-material/Close"
 import ContentCopyIcon from "@mui/icons-material/ContentCopy"
 import IosShareIcon from "@mui/icons-material/IosShare"
+import MoreHorizIcon from "@mui/icons-material/MoreHoriz"
 import RestartAltIcon from "@mui/icons-material/RestartAlt"
 import {
   Alert,
@@ -16,12 +17,17 @@ import {
   CircularProgress,
   Collapse,
   Dialog,
+  Fab,
   IconButton,
   InputAdornment,
   Snackbar,
+  SpeedDial,
+  SpeedDialAction,
   TextField,
   Tooltip,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material"
 import { useRouter, useSearchParams } from "next/navigation"
 import { type ReactNode, Suspense, useCallback, useEffect, useState } from "react"
@@ -95,6 +101,8 @@ function CheckoutPageFallback() {
 }
 
 function CheckoutPageContent() {
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"))
   const router = useRouter()
   const searchParams = useSearchParams()
   const [loading, setLoading] = useState(true)
@@ -109,14 +117,9 @@ function CheckoutPageContent() {
   const [shareUrl, setShareUrl] = useState("")
   const [shareCopied, setShareCopied] = useState(false)
   const [lightboxImg, setLightboxImg] = useState<string | null>(null)
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false)
 
-  // Advanced viewport lock:
-  // 1. Write the real available height as a CSS custom property directly on <html>
-  //    so the container uses it without any React re-render.
-  // 2. Lock overflow on BOTH <html> AND <body> — locking only body is not enough
-  //    because the html element is itself a scroll container in some browsers.
-  // 3. Listen to visualViewport (handles mobile browser chrome resize) AND
-  //    window resize (desktop / fallback).
+  // Keep desktop as a fixed viewport shell; on mobile allow natural document scrolling.
   useEffect(() => {
     const rootEl = document.documentElement
 
@@ -135,15 +138,17 @@ function CheckoutPageContent() {
     }
     window.addEventListener("resize", writeHeight)
 
-    // Freeze both html and body so no ancestor can scroll
     const prevHtmlOverflow = rootEl.style.overflow
     const prevHtmlHeight = rootEl.style.height
     const prevBodyOverflow = document.body.style.overflow
     const prevBodyHeight = document.body.style.height
-    rootEl.style.overflow = "hidden"
-    rootEl.style.height = "100%"
-    document.body.style.overflow = "hidden"
-    document.body.style.height = "100%"
+
+    if (!isMobile) {
+      rootEl.style.overflow = "hidden"
+      rootEl.style.height = "100%"
+      document.body.style.overflow = "hidden"
+      document.body.style.height = "100%"
+    }
 
     return () => {
       rootEl.style.overflow = prevHtmlOverflow
@@ -157,7 +162,7 @@ function CheckoutPageContent() {
       }
       window.removeEventListener("resize", writeHeight)
     }
-  }, [])
+  }, [isMobile])
 
   /* eslint-disable react-hooks/set-state-in-effect -- checkout hydration intentionally syncs local component state from URL/session */
   useEffect(() => {
@@ -282,6 +287,92 @@ function CheckoutPageContent() {
     }
   }, [data])
 
+  const closeMobileActions = useCallback(() => {
+    setMobileActionsOpen(false)
+  }, [])
+
+  const mobileActions = [
+    {
+      key: "buy-now",
+      name: "Buy Now",
+      icon: <CallMadeIcon sx={{ fontSize: 18 }} />,
+      onClick: () => {
+        closeMobileActions()
+        handleBuyNow()
+      },
+      sx: {
+        bgcolor: "grey.900",
+        color: "white",
+        "&:hover": { bgcolor: "grey.800" },
+      },
+      tooltipSx: {
+        bgcolor: "rgba(17,17,17,0.94)",
+        color: "white",
+        fontWeight: 700,
+      },
+    },
+    {
+      key: "share",
+      name: "Share",
+      icon: <IosShareIcon sx={{ fontSize: 18 }} />,
+      onClick: () => {
+        closeMobileActions()
+        void handleSaveAndShare()
+      },
+      sx: {
+        bgcolor: shareExpanded ? "primary.50" : "white",
+        color: shareExpanded ? "primary.main" : "text.primary",
+        border: "1px solid rgba(0,0,0,0.1)",
+      },
+      tooltipSx: {
+        bgcolor: "rgba(255,255,255,0.96)",
+        color: shareExpanded ? theme.palette.primary.main : theme.palette.text.primary,
+        border: "1px solid rgba(0,0,0,0.08)",
+        fontWeight: 600,
+      },
+    },
+    {
+      key: "save",
+      name: "Save",
+      icon: <BookmarkBorderIcon sx={{ fontSize: 18 }} />,
+      onClick: () => {
+        closeMobileActions()
+        handleSaveDesign()
+      },
+      sx: {
+        bgcolor: "white",
+        color: "text.primary",
+        border: "1px solid rgba(0,0,0,0.1)",
+      },
+      tooltipSx: {
+        bgcolor: "rgba(255,255,255,0.96)",
+        color: theme.palette.text.primary,
+        border: "1px solid rgba(0,0,0,0.08)",
+        fontWeight: 600,
+      },
+    },
+    {
+      key: "new",
+      name: "New",
+      icon: <RestartAltIcon sx={{ fontSize: 18 }} />,
+      onClick: () => {
+        closeMobileActions()
+        handleStartNewDesign()
+      },
+      sx: {
+        bgcolor: "white",
+        color: "text.primary",
+        border: "1px solid rgba(0,0,0,0.1)",
+      },
+      tooltipSx: {
+        bgcolor: "rgba(255,255,255,0.96)",
+        color: theme.palette.text.primary,
+        border: "1px solid rgba(0,0,0,0.08)",
+        fontWeight: 600,
+      },
+    },
+  ]
+
   if (loading) {
     return (
       <Box
@@ -340,16 +431,17 @@ function CheckoutPageContent() {
 
   return (
     <Box
-      style={{ height: "var(--checkout-vh, 100dvh)" }}
       sx={{
+        minHeight: { xs: "100dvh", md: "unset" },
+        height: { xs: "auto", md: "var(--checkout-vh, 100dvh)" },
         bgcolor: "background.default",
         display: "grid",
-        gridTemplateRows: "auto 1fr",
-        overflow: "hidden",
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
+        gridTemplateRows: { xs: "auto auto", md: "auto 1fr" },
+        overflow: { xs: "visible", md: "hidden" },
+        position: { xs: "relative", md: "fixed" },
+        top: { md: 0 },
+        left: { md: 0 },
+        right: { md: 0 },
       }}
     >
       <CheckoutHeader onBack={handleBackToConfigurator} />
@@ -357,15 +449,15 @@ function CheckoutPageContent() {
       <Box
         sx={{
           minHeight: 0,
-          overflowY: { xs: "auto", md: "hidden" },
+          overflowY: { xs: "visible", md: "hidden" },
           overflowX: "hidden",
-          px: { xs: 1.5, sm: 2.5, lg: 5 },
-          pt: { xs: 1.5, sm: 2, lg: 2.5 },
-          pb: { xs: 1, sm: 1.5, lg: 2 },
+          px: { xs: 1, sm: 2.5, lg: 5 },
+          pt: { xs: 1, sm: 2, lg: 2.5 },
+          pb: { xs: 7, sm: 1.5, lg: 2 },
           display: "grid",
           gridTemplateColumns: { xs: "1fr", md: "320px minmax(0, 1fr)" },
           gridTemplateRows: { xs: "auto", md: "1fr" },
-          gap: { xs: 1.5, sm: 2, lg: 2.5 },
+          gap: { xs: 1, sm: 2, lg: 2.5 },
           alignItems: "stretch",
           width: "100%",
         }}
@@ -375,7 +467,7 @@ function CheckoutPageContent() {
           sx={{
             display: "flex",
             flexDirection: "column",
-            gap: { xs: 1.5, sm: 2 },
+            gap: { xs: 1, sm: 2 },
             order: { xs: 2, md: 1 },
             alignSelf: "stretch",
             minHeight: 0,
@@ -399,7 +491,7 @@ function CheckoutPageContent() {
           sx={{
             display: "flex",
             flexDirection: "column",
-            gap: { xs: 1.25, sm: 1.75 },
+            gap: { xs: 1, sm: 1.75 },
             order: { xs: 1, md: 2 },
             alignSelf: "stretch",
             minHeight: 0,
@@ -411,10 +503,11 @@ function CheckoutPageContent() {
               display: "flex",
               flexDirection: "column",
               minHeight: 0,
-              border: "1.5px solid",
+              border: "1px solid",
               borderColor: "divider",
-              boxShadow: "0 2px 20px rgba(0,0,0,0.06)",
-              borderRadius: { xs: 2.5, sm: 3 },
+              boxShadow: { xs: "none", sm: "0 2px 20px rgba(0,0,0,0.06)" },
+              borderRadius: { xs: 2, sm: 3 },
+              bgcolor: { xs: "rgba(255,255,255,0.96)", sm: "background.paper" },
             }}
           >
             <CardContent
@@ -487,11 +580,11 @@ function CheckoutPageContent() {
               <Box
                 sx={{
                   mt: 1.25,
-                  display: "flex",
+                  display: { xs: "none", md: "flex" },
                   alignItems: "center",
                   justifyContent: "flex-end",
-                  gap: { xs: 0.5, sm: 0.75 },
-                  flexWrap: "wrap",
+                  gap: { md: 0.75 },
+                  flexWrap: { md: "wrap" },
                 }}
               >
                 <Button
@@ -500,19 +593,20 @@ function CheckoutPageContent() {
                   variant="outlined"
                   size="small"
                   sx={{
-                    py: 0.5,
+                    py: { xs: 0.7, sm: 0.5 },
                     px: 1.25,
-                    fontSize: "0.75rem",
+                    width: { xs: "100%", sm: "auto" },
+                    fontSize: { xs: "0.72rem", sm: "0.75rem" },
                     fontWeight: 600,
                     borderRadius: 1.5,
-                    border: "1.5px solid",
+                    border: "1px solid",
                     borderColor: "grey.300",
                     color: "text.primary",
                     whiteSpace: "nowrap",
                     "&:hover": {
                       borderColor: "grey.500",
                       bgcolor: "grey.50",
-                      border: "1.5px solid",
+                      border: "1px solid",
                     },
                   }}
                 >
@@ -524,19 +618,20 @@ function CheckoutPageContent() {
                   variant="outlined"
                   size="small"
                   sx={{
-                    py: 0.5,
+                    py: { xs: 0.7, sm: 0.5 },
                     px: 1.25,
-                    fontSize: "0.75rem",
+                    width: { xs: "100%", sm: "auto" },
+                    fontSize: { xs: "0.72rem", sm: "0.75rem" },
                     fontWeight: 600,
                     borderRadius: 1.5,
-                    border: "1.5px solid",
+                    border: "1px solid",
                     borderColor: "grey.300",
                     color: "text.primary",
                     whiteSpace: "nowrap",
                     "&:hover": {
                       borderColor: "grey.500",
                       bgcolor: "grey.50",
-                      border: "1.5px solid",
+                      border: "1px solid",
                     },
                   }}
                 >
@@ -548,12 +643,13 @@ function CheckoutPageContent() {
                   variant="outlined"
                   size="small"
                   sx={{
-                    py: 0.5,
+                    py: { xs: 0.7, sm: 0.5 },
                     px: 1.25,
-                    fontSize: "0.75rem",
+                    width: { xs: "100%", sm: "auto" },
+                    fontSize: { xs: "0.72rem", sm: "0.75rem" },
                     fontWeight: 600,
                     borderRadius: 1.5,
-                    border: "1.5px solid",
+                    border: "1px solid",
                     borderColor: shareExpanded ? "primary.main" : "grey.300",
                     color: shareExpanded ? "primary.main" : "text.primary",
                     bgcolor: shareExpanded ? "primary.50" : "transparent",
@@ -562,7 +658,7 @@ function CheckoutPageContent() {
                       borderColor: "primary.main",
                       bgcolor: "rgba(25,118,210,0.06)",
                       color: "primary.main",
-                      border: "1.5px solid",
+                      border: "1px solid",
                     },
                   }}
                 >
@@ -574,12 +670,13 @@ function CheckoutPageContent() {
                   variant="contained"
                   size="small"
                   sx={{
-                    py: 0.5,
+                    py: { xs: 0.7, sm: 0.5 },
                     px: 1.5,
-                    fontSize: "0.75rem",
+                    width: { xs: "100%", sm: "auto" },
+                    fontSize: { xs: "0.72rem", sm: "0.75rem" },
                     fontWeight: 700,
                     borderRadius: 1.5,
-                    border: "1.5px solid transparent",
+                    border: "1px solid transparent",
                     bgcolor: "grey.900",
                     color: "white",
                     whiteSpace: "nowrap",
@@ -657,6 +754,80 @@ function CheckoutPageContent() {
           </Card>
         </Box>
       </Box>
+
+      {/* Mobile FAB action dock */}
+      {isMobile && (
+        <SpeedDial
+          ariaLabel="Checkout actions"
+          icon={
+            mobileActionsOpen ? (
+              <CloseIcon sx={{ fontSize: 20 }} />
+            ) : (
+              <MoreHorizIcon sx={{ fontSize: 22 }} />
+            )
+          }
+          onOpen={() => setMobileActionsOpen(true)}
+          onClose={closeMobileActions}
+          open={mobileActionsOpen}
+          direction="up"
+          FabProps={{
+            sx: {
+              width: 52,
+              height: 52,
+              borderRadius: "16px",
+              bgcolor: mobileActionsOpen ? "grey.900" : "rgba(255,255,255,0.97)",
+              color: mobileActionsOpen ? "white" : "text.primary",
+              border: mobileActionsOpen
+                ? "1px solid rgba(0,0,0,0.9)"
+                : "1px solid rgba(0,0,0,0.12)",
+              backdropFilter: "blur(18px)",
+              boxShadow: "0 10px 24px rgba(0,0,0,0.18)",
+              "&:hover": {
+                bgcolor: mobileActionsOpen ? "grey.800" : "white",
+              },
+            },
+          }}
+          sx={{
+            position: "fixed",
+            right: 12,
+            bottom: "max(12px, env(safe-area-inset-bottom))",
+            zIndex: 35,
+            "& .MuiSpeedDial-actions": {
+              pb: 1,
+            },
+          }}
+        >
+          {mobileActions.map((action) => (
+            <SpeedDialAction
+              key={action.key}
+              icon={action.icon}
+              tooltipTitle={action.name}
+              tooltipOpen
+              onClick={action.onClick}
+              FabProps={{
+                sx: {
+                  width: 46,
+                  height: 46,
+                  minHeight: 46,
+                  borderRadius: "14px",
+                  boxShadow: "0 8px 18px rgba(0,0,0,0.14)",
+                  ...action.sx,
+                },
+              }}
+              tooltipPlacement="left"
+              sx={{
+                "& .MuiSpeedDialAction-staticTooltipLabel": {
+                  borderRadius: "999px",
+                  px: 1,
+                  py: 0.55,
+                  boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
+                  ...action.tooltipSx,
+                },
+              }}
+            />
+          ))}
+        </SpeedDial>
+      )}
 
       {/* Lightbox modal */}
       <Dialog

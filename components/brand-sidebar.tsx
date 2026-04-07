@@ -531,7 +531,7 @@ export function BrandSidebar({
   return (
     <Box
       sx={{
-        height: "100%",
+        height: { xs: "auto", lg: "100%" },
         minHeight: 0,
         display: "flex",
         flexDirection: "column",
@@ -544,6 +544,11 @@ export function BrandSidebar({
         scrollbarGutter: "stable",
       }}
     >
+      {/* Bottom-sheet handle indicator (mobile only) */}
+      <Box sx={{ display: { xs: "flex", lg: "none" }, justifyContent: "center", mb: 0.25 }}>
+        <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: "grey.300" }} />
+      </Box>
+
       <Box sx={{ display: "flex", justifyContent: "center" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
