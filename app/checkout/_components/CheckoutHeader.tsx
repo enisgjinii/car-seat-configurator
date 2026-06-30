@@ -18,7 +18,7 @@ export const CheckoutHeader = memo(function CheckoutHeader({ onBack }: CheckoutH
       return
     }
 
-    if (typeof window !== "undefined" && window.history.length > 1) {
+    if (globalThis.window !== undefined && globalThis.window.history.length > 1) {
       router.back()
       return
     }

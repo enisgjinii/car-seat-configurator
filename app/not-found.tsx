@@ -35,7 +35,7 @@ export default function NotFound() {
         color="text.secondary"
         sx={{ textAlign: "center", maxWidth: 380, fontSize: { xs: "0.875rem", sm: "1rem" } }}
       >
-        The page you're looking for doesn't exist or has been moved.
+        The page you are looking for does not exist or has been moved.
       </Typography>
       <Button
         variant="contained"

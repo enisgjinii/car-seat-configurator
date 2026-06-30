@@ -30,8 +30,8 @@ const isTextureSource = (value: string): boolean => {
 }
 
 const hasSurfaceId = (materialName: string, surfaceId: number): boolean => {
-  const escapedId = String(surfaceId).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-  const re = new RegExp(`(?:poly|ply)surface${escapedId}(?!\\d)`, "i")
+  const escapedId = String(surfaceId).replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
+  const re = new RegExp(String.raw`(?:poly|ply)surface${escapedId}(?!\d)`, "i")
   return re.test(materialName)
 }
 

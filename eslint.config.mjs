@@ -17,7 +17,7 @@ const __dirname = path.dirname(__filename)
 
 const eslintConfig = [
   {
-    ignores: ["global.d.ts", "scripts/**", ".next/**"],
+    ignores: ["global.d.ts", "scripts/**", ".next/**", "public/draco/**"],
   },
   ...nextConfig, // It's an array
   prettier,

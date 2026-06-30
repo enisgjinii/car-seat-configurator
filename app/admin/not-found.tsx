@@ -34,7 +34,7 @@ export default function AdminNotFound() {
         color="text.secondary"
         sx={{ textAlign: "center", maxWidth: 360, fontSize: { xs: "0.85rem", sm: "0.95rem" } }}
       >
-        This page doesn't exist. Check the URL or go back to the dashboard.
+        This page does not exist. Check the URL or go back to the dashboard.
       </Typography>
       <Button
         variant="contained"
